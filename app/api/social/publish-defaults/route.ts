@@ -21,6 +21,7 @@ import { projectThumbnailUrl } from "@/lib/utils/thumbnail-url";
 import { chatText } from "@/lib/api/perplexity-chat";
 import { FAIR_HOUSING_SHORT } from "@/lib/utils/fair-housing";
 import { fitCaption } from "@/lib/utils/social-platforms";
+import { withoutCameraNotes } from "@/lib/utils/camera-notes";
 
 export const dynamic = "force-dynamic";
 
@@ -255,8 +256,9 @@ export async function GET(req: NextRequest) {
      * the image quietly changed it everywhere except on YouTube.
      */
     youtubeVideoId,
-    title: vidMeta?.publish_title || seo.youtube_title || proj?.title || "Untitled Video",
-    description: vidMeta?.publish_description || description,
+    // Camera notes never reach a post (2026-11-28), saved before the fix or not.
+    title: withoutCameraNotes(vidMeta?.publish_title || seo.youtube_title || proj?.title || "") || "Untitled Video",
+    description: withoutCameraNotes(vidMeta?.publish_description || description),
     caption,
     tags: seo.hashtags ?? seo.keywords ?? ai.hashtags ?? ai.keywords ?? [],
     // Where this video's article lives on the agent's own site, if they have

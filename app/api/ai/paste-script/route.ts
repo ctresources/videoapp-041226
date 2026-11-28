@@ -6,6 +6,7 @@ import { topTerms } from "@/lib/utils/script-keywords";
 import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { learnMyVoice } from "@/lib/api/my-voice";
+import { withoutCameraNotes } from "@/lib/utils/camera-notes";
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
@@ -40,7 +41,12 @@ export async function POST(req: NextRequest) {
     };
   };
 
-  const { script, city = "", state = "" } = body;
+  // Camera notes ("**[Open: smile, look at camera]**") off first (2026-11-28):
+  // they became the opening line, the YouTube title and the card's text.
+  const script = withoutCameraNotes(body.script ?? "");
+  if (body.hook) body.hook = withoutCameraNotes(body.hook);
+  if (body.title) body.title = withoutCameraNotes(body.title);
+  const { city = "", state = "" } = body;
   const like = body.like && typeof body.like === "object" ? body.like : null;
   const likeFields = like ? {
     ...(like.platform === "reel" || like.platform === "youtube" ? { video_platform: like.platform } : {}),

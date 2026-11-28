@@ -22,6 +22,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, Suspense } from "react";
 import toast from "react-hot-toast";
 import { projectThumbnailUrl } from "@/lib/utils/thumbnail-url";
+import { withoutCameraNotes } from "@/lib/utils/camera-notes";
 import { RenderQueueNotice } from "@/components/videos/render-queue-notice";
 import { AutopilotBanner } from "@/components/autopilot/autopilot-banner";
 import { videoStatus, type PostRow } from "@/lib/utils/video-status";
@@ -1162,7 +1163,12 @@ function VideosContent() {
             const StatusIcon = status.icon;
             const isHighlighted = video.id === highlightId;
             const isRendering = video.render_status === "rendering" || video.render_status === "pending" || video.render_status === "storing";
-            const hookText = (video.projects as { title: string; ai_script?: { hook?: string } | null } | null)?.ai_script?.hook;
+            // A thumbnail they made already carries its own words, so the card
+            // shows it alone (2026-11-28, the owner's ask). Without one, the
+            // opening line goes on top, minus any camera notes.
+            const hookText = video.projects?.thumbnail_url
+              ? ""
+              : withoutCameraNotes((video.projects as { title: string; ai_script?: { hook?: string } | null } | null)?.ai_script?.hook ?? "");
 
             // Split hook at narrative break (em-dash or colon) for two-line thumbnail effect
             let hookTopLine = "";

@@ -1,3 +1,5 @@
+import { withoutCameraNotes } from "./camera-notes";
+
 /**
  * Convert AI/research-formatted text into plain speakable prose for TTS.
  *
@@ -10,7 +12,8 @@
  */
 export function sanitizeNarration(text: string): string {
   if (!text) return text;
-  let out = text;
+  // Camera notes ("[Lean in]") are directions, not words to say (2026-11-28).
+  let out = withoutCameraNotes(text);
 
   // Markdown links: keep the visible text, drop the URL.
   out = out.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");

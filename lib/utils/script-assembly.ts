@@ -12,6 +12,8 @@
  * they should not have to be regenerated to stop stuttering.
  */
 
+import { withoutCameraNotes } from "./camera-notes";
+
 /** Punctuation and spacing removed, so "Just listed!" matches "Just listed". */
 function normalise(text: string): string {
   return text
@@ -186,7 +188,7 @@ export function dropRepeatedSentences(script: string, alreadySaid: string[]): st
  * every way into a render gets it, drafts written before the fix included.
  */
 export function dropRepeatsOfOpening(script: string, title?: string): string {
-  const s = (script ?? "").trim();
+  const s = withoutCameraNotes(script ?? "").trim();
   const split = s.search(/\n\s*\n/);
   if (split < 0) return s;
   const opening = s.slice(0, split).trim();
@@ -204,8 +206,9 @@ export function dropRepeatsOfOpening(script: string, title?: string): string {
  * of its own.
  */
 export function scriptWithoutRepeats(script: string, hook?: string | null): string {
-  const h = (hook ?? "").trim();
-  let s = (script ?? "").trim();
+  // Camera notes too (2026-11-28): never spoken, never shown as script.
+  const h = withoutCameraNotes(hook ?? "").trim();
+  let s = withoutCameraNotes(script ?? "").trim();
   if (h) s = dropRepeatedSentences(dropDuplicateHook(h, s), [h]);
   return dropRepeatedLines(s);
 }
@@ -217,8 +220,8 @@ export function scriptWithoutRepeats(script: string, hook?: string | null): stri
  * paragraph break, so the pacing is unchanged from before this existed.
  */
 export function joinHookAndScript(hook: string, script: string): string {
-  const h = hook.trim();
-  const body = dropDuplicateHook(h, script ?? "");
+  const h = withoutCameraNotes(hook ?? "").trim();
+  const body = dropDuplicateHook(h, withoutCameraNotes(script ?? ""));
   return dropRepeatedLines([h, body].filter(Boolean).join("\n\n"));
 }
 
