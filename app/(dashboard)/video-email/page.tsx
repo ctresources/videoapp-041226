@@ -24,6 +24,23 @@ const eyebrow = "mb-2 text-[11.5px] font-bold uppercase tracking-[0.12em] text-s
 const input = "w-full rounded-[10px] border border-spark-rule bg-[#fdfbf7] px-3 py-2 text-[16px] text-spark-ink outline-none focus:border-[#A3660F] sm:text-[14px]";
 const firstOf = (c?: Contact) => greetingName(c?.name);
 
+/** One person on a send, with how it went (2026-11-28, docs/mockups/email-delivery-status.html). */
+type SentTo = { name: string; email?: string; sent: boolean; via?: "boldtrail" | "sparkreels"; email_id?: string; delivery?: string };
+
+/**
+ * The mark after a name: Delivered, Didn't arrive or Sending for an email
+ * SparkReels sent; BoldTrail for one BoldTrail sent (it reports nothing back).
+ * Sends from before tracking have no id and no mark.
+ */
+function DeliveryMark({ r }: { r: SentTo }) {
+  if (r.via === "boldtrail") return <span className="text-spark-ink-faint"> · BoldTrail</span>;
+  if (!r.email_id) return null;
+  const d = r.delivery ?? "sent";
+  if (d === "delivered") return <span className="font-semibold text-green-700"> ✓ Delivered</span>;
+  if (d === "bounced" || d === "complained") return <span className="font-semibold text-red-700"> ✕ Didn&apos;t arrive</span>;
+  return <span className="text-spark-ink-faint"> … Sending</span>;
+}
+
 export default function VideoEmailPage() {
   const [videoId, setVideoId] = useState("");
   const [video, setVideo] = useState<(SellerVideo & { title: string }) | null>(null);
@@ -32,7 +49,7 @@ export default function VideoEmailPage() {
   const [picks, setPicks] = useState<Contact[]>([]);
   const [lastSent, setLastSent] = useState<{ at: string; to: { name: string; sent: boolean }[] } | null>(null);
   /** Every send of this video, newest first (2026-10-29). */
-  const [history, setHistory] = useState<{ at: string; subject: string | null; to: { name: string; email?: string; sent: boolean }[] }[]>([]);
+  const [history, setHistory] = useState<{ at: string; subject: string | null; to: SentTo[] }[]>([]);
   /** Just sent: the panel with Done and Send to more people (2026-10-29). */
   const [justSent, setJustSent] = useState<{ name: string; sent: boolean }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -130,7 +147,7 @@ export default function VideoEmailPage() {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d?.error || "Couldn't send it.");
-      const results = (d.results ?? []) as { name: string; sent: boolean }[];
+      const results = (d.results ?? []) as SentTo[];
       setLastSent({ at: d.sentAt, to: results });
       setHistory((h) => [{ at: d.sentAt, subject, to: results }, ...h]);
       if (results.some((r) => r.sent)) setJustSent(results);
@@ -304,12 +321,23 @@ export default function VideoEmailPage() {
                   <div className="mt-2">
                     <p className="text-[12.5px] font-semibold text-green-700">✉ Sent {history.length} {history.length === 1 ? "time" : "times"}</p>
                     <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto text-[12.5px] text-spark-ink-muted">
-                      {history.map((h, i) => (
-                        <li key={i}>
-                          {when(h.at)} · {h.to.filter((r) => r.sent).map((r) => r.name || r.email).join(", ") || "nobody"}
-                          {h.subject ? <span className="text-spark-ink-faint"> · &ldquo;{h.subject}&rdquo;</span> : null}
-                        </li>
-                      ))}
+                      {history.map((h, i) => {
+                        const people = h.to.filter((r) => r.sent);
+                        const turnedAway = people.filter((r) => r.delivery === "bounced" || r.delivery === "complained");
+                        return (
+                          <li key={i}>
+                            {when(h.at)} · {people.length ? people.map((r, j) => (
+                              <span key={j}>{j ? ", " : ""}{r.name || r.email}<DeliveryMark r={r} /></span>
+                            )) : "nobody"}
+                            {h.subject ? <span className="text-spark-ink-faint"> · &ldquo;{h.subject}&rdquo;</span> : null}
+                            {turnedAway.length ? (
+                              <span className="ml-3.5 block text-[12px] text-red-700">
+                                {turnedAway.every((r) => r.delivery === "complained") ? "They marked it as spam." : "Their email system turned it away."}
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ) : lastSent ? (

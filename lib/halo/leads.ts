@@ -10,7 +10,7 @@ import { FONT, INK, MUTED, esc, emailButton, emailShell, emailSignatureHtml, ema
 import { videoBlock, greetingName, type SellerVideo } from "@/lib/utils/newsletter-html";
 import { emailPosterFor } from "@/lib/video/email-poster";
 import { loadBoldTrailToken, findOrCreateContact, sendBoldTrailEmail } from "@/lib/api/boldtrail";
-import { sendAgentEmailViaSparkReels } from "@/lib/email";
+import { sendAgentEmailTracked } from "@/lib/email";
 import { makeDraftVideo } from "@/lib/halo/make";
 import { sparkleeSetup } from "@/lib/halo/sparklee";
 import { HALO_PROFILE_SELECT, type HaloProfile, type HaloSetup } from "@/lib/halo";
@@ -708,10 +708,11 @@ export async function sendLead(admin: Admin, user: { id: string; email: string |
       await admin.from("halo_leads").update({ status: "ready", error: `Up to ${SPARKREELS_PER_DAY} a day. Try again tomorrow.` }).eq("id", l.id);
       return { ok: false, error: `Up to ${SPARKREELS_PER_DAY} a day. Try again tomorrow.` };
     }
-    ok = await sendAgentEmailViaSparkReels({
+    // Tracked (2026-11-28): saved for a Didn't arrive mark on Halo leads later.
+    ok = (await sendAgentEmailTracked({
       to: l.email, agentName: built.signature.name ?? null, replyTo: user.email ?? null,
-      subject: built.subject, html: built.html, text: built.text,
-    });
+      subject: built.subject, html: built.html, text: built.text, userId: user.id,
+    })).ok;
   }
   if (!ok) {
     const error = via === "boldtrail" ? "BoldTrail didn't send it. Check BoldTrail is still connected in Settings." : "It didn't send. Try again.";

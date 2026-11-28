@@ -3,7 +3,7 @@ import { loadBoldTrailToken, sendBoldTrailEmail } from "@/lib/api/boldtrail";
 import { loadAgentSignature } from "@/lib/utils/agent-signature";
 import { greetingName, videoEmailAsHtml, videoEmailAsText } from "@/lib/utils/newsletter-html";
 import { emailPosterFor } from "@/lib/video/email-poster";
-import { sendAgentEmailViaSparkReels } from "@/lib/email";
+import { sendAgentEmailTracked, sendAgentEmailViaSparkReels } from "@/lib/email";
 import { isHeygenUrl } from "@/lib/utils/video-url";
 
 /**
@@ -32,7 +32,7 @@ export type VideoEmailInput = {
   copyMe?: boolean;
   reviewButton?: boolean;
 };
-export type VideoEmailResult = VideoEmailContact & { sent: boolean; via: "boldtrail" | "sparkreels"; error?: string };
+export type VideoEmailResult = VideoEmailContact & { sent: boolean; via: "boldtrail" | "sparkreels"; email_id?: string; error?: string };
 
 /** Cleans the people list the same way for every caller. */
 export function cleanVideoEmailContacts(raw: unknown): VideoEmailContact[] {
@@ -110,8 +110,9 @@ export async function sendVideoEmail(
       if (!r.ok) console.error("[video-email] send failed", id, r.status, r.text);
     } else {
       const text = videoEmailAsText({ note, firstName: first, video: v, signature, reviewUrl });
-      const ok = await sendAgentEmailViaSparkReels({ to: c.email, agentName: signature.name ?? null, replyTo, subject, html, text });
-      results.push({ ...c, sent: ok, via: "sparkreels", ...(ok ? {} : { error: "Couldn't send it." }) });
+      // Tracked (2026-11-28): the sent list shows delivered or didn't arrive.
+      const { ok, id: emailId } = await sendAgentEmailTracked({ to: c.email, agentName: signature.name ?? null, replyTo, subject, html, text, userId: user.id });
+      results.push({ ...c, sent: ok, via: "sparkreels", ...(emailId ? { email_id: emailId } : {}), ...(ok ? {} : { error: "Couldn't send it." }) });
     }
   }
 

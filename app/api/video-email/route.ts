@@ -82,6 +82,19 @@ export async function POST(req: NextRequest) {
   ]);
 
   const last = (sends ?? []).find((s) => s.video_id === videoId);
+
+  // Delivered or didn't arrive, per person (2026-11-28): the emails SparkReels
+  // sent carry the mail service's id, and its webhook saves the answer.
+  type Sent = { email_id?: string; delivery?: string };
+  const ids = (sends ?? []).flatMap((s) => ((s.sent_to ?? []) as Sent[]).map((r) => r?.email_id)).filter((x): x is string => typeof x === "string");
+  if (ids.length) {
+    const { data: rows } = await admin.from("email_deliveries").select("email_id, status").eq("user_id", user.id).in("email_id", ids);
+    const byId = new Map((rows ?? []).map((r) => [r.email_id as string, r.status as string]));
+    for (const s of sends ?? []) {
+      for (const r of (s.sent_to ?? []) as Sent[]) if (r?.email_id) r.delivery = byId.get(r.email_id) ?? "sent";
+    }
+  }
+
   return NextResponse.json({
     // The Google review button (2026-10-29): the agent's link, and whether
     // this video was made to ask for a review, which ticks it to begin with.

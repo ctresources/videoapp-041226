@@ -990,10 +990,23 @@ export async function sendAutopilotWeek({
  * BoldTrail (2026-10-27, Ask for Google Review Video Email). From
  * "<Agent> via SparkReels", so it is plainly theirs; replies go to the agent.
  */
-export async function sendAgentEmailViaSparkReels({ to, agentName, replyTo, subject, html, text }: {
+export async function sendAgentEmailViaSparkReels(args: {
   to: string; agentName: string | null; replyTo: string | null; subject: string; html: string; text: string;
 }): Promise<boolean> {
-  if (!RESEND_API_KEY) return false;
+  return (await sendAgentEmailTracked(args)).ok;
+}
+
+/**
+ * The same email, with its delivery tracked (2026-11-28, the owner's approved
+ * mockup docs/mockups/email-delivery-status.html). Returns the mail service's
+ * id; with `userId`, an email_deliveries row is saved for the webhook
+ * (/api/webhooks/resend) to mark delivered, bounced, complained or delayed.
+ * For emails to someone else only: copies and tests to the agent aren't tracked.
+ */
+export async function sendAgentEmailTracked({ to, agentName, replyTo, subject, html, text, userId }: {
+  to: string; agentName: string | null; replyTo: string | null; subject: string; html: string; text: string; userId?: string;
+}): Promise<{ ok: boolean; id: string | null }> {
+  if (!RESEND_API_KEY) return { ok: false, id: null };
   const name = (agentName || "Your agent").replace(/[<>"]/g, "").trim().slice(0, 60);
   const res = await resendPost({
     method: "POST",
@@ -1007,7 +1020,16 @@ export async function sendAgentEmailViaSparkReels({ to, agentName, replyTo, subj
       text,
     }),
   }).catch(() => null);
-  return !!res?.ok;
+  if (!res?.ok) return { ok: false, id: null };
+  const id = await res.json().then((d: { id?: unknown }) => (typeof d?.id === "string" ? d.id : null)).catch(() => null);
+  // Not for an Admin → Emails preview ("preview" is the captured stand-in).
+  if (id && id !== "preview" && userId) {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    await createAdminClient().from("email_deliveries")
+      .insert({ email_id: id, user_id: userId, to_email: to.toLowerCase() })
+      .then(({ error }) => { if (error) console.error("[email-deliveries] save failed", error.message); });
+  }
+  return { ok: true, id };
 }
 
 /**

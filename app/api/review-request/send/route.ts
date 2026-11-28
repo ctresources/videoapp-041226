@@ -7,7 +7,7 @@ import { loadAgentSignature } from "@/lib/utils/agent-signature";
 import { greetingName, reviewRequestAsHtml, reviewRequestAsText } from "@/lib/utils/newsletter-html";
 import { isHeygenUrl } from "@/lib/utils/video-url";
 import { emailPosterFor } from "@/lib/video/email-poster";
-import { sendAgentEmailViaSparkReels } from "@/lib/email";
+import { sendAgentEmailTracked, sendAgentEmailViaSparkReels } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const results: (Person & { sent: boolean; via: "boldtrail" | "sparkreels"; error?: string })[] = [];
+  const results: (Person & { sent: boolean; via: "boldtrail" | "sparkreels"; email_id?: string; error?: string })[] = [];
   for (const person of people) {
     const first = greetingName(person.name);
     const m = build(first);
@@ -110,8 +110,9 @@ export async function POST(req: NextRequest) {
       const r = await sendBoldTrailEmail(token, id, subject, m.html);
       results.push({ ...person, id, sent: r.ok, via: "boldtrail", ...(r.ok ? {} : { error: `BoldTrail said ${r.status}` }) });
     } else {
-      const ok = await sendAgentEmailViaSparkReels({ to: person.email, agentName, replyTo, subject, html: m.html, text: m.text });
-      results.push({ ...person, sent: ok, via: "sparkreels", ...(ok ? {} : { error: "Couldn't send it." }) });
+      // Tracked (2026-11-28): the sent list shows delivered or didn't arrive.
+      const { ok, id: emailId } = await sendAgentEmailTracked({ to: person.email, agentName, replyTo, subject, html: m.html, text: m.text, userId: user.id });
+      results.push({ ...person, sent: ok, via: "sparkreels", ...(emailId ? { email_id: emailId } : {}), ...(ok ? {} : { error: "Couldn't send it." }) });
     }
   }
 
