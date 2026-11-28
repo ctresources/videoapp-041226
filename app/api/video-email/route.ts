@@ -88,8 +88,18 @@ export async function POST(req: NextRequest) {
   type Sent = { email_id?: string; delivery?: string };
   const ids = (sends ?? []).flatMap((s) => ((s.sent_to ?? []) as Sent[]).map((r) => r?.email_id)).filter((x): x is string => typeof x === "string");
   if (ids.length) {
-    const { data: rows } = await admin.from("email_deliveries").select("email_id, status").eq("user_id", user.id).in("email_id", ids);
-    const byId = new Map((rows ?? []).map((r) => [r.email_id as string, r.status as string]));
+    const { data: rows } = await admin.from("email_deliveries")
+      .select("email_id, status, opened_at, clicked_at, watched_at, review_clicked_at")
+      .eq("user_id", user.id).in("email_id", ids);
+    // The furthest it got (2026-11-28, docs/mockups/email-open-click.html):
+    // didn't arrive, then clicked review, watched, opened, delivered, sending.
+    const furthest = (r: { status: string; opened_at: string | null; clicked_at: string | null; watched_at: string | null; review_clicked_at: string | null }) =>
+      r.status === "bounced" || r.status === "complained" ? r.status
+        : r.review_clicked_at ? "review"
+          : r.watched_at ? "watched"
+            : r.opened_at || r.clicked_at ? "opened"
+              : r.status;
+    const byId = new Map((rows ?? []).map((r) => [r.email_id as string, furthest(r as Parameters<typeof furthest>[0])]));
     for (const s of sends ?? []) {
       for (const r of (s.sent_to ?? []) as Sent[]) if (r?.email_id) r.delivery = byId.get(r.email_id) ?? "sent";
     }

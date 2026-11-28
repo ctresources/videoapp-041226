@@ -111,7 +111,7 @@ export async function sendVideoEmail(
     } else {
       const text = videoEmailAsText({ note, firstName: first, video: v, signature, reviewUrl });
       // Tracked (2026-11-28): the sent list shows delivered or didn't arrive.
-      const { ok, id: emailId } = await sendAgentEmailTracked({ to: c.email, agentName: signature.name ?? null, replyTo, subject, html, text, userId: user.id });
+      const { ok, id: emailId } = await sendAgentEmailTracked({ to: c.email, agentName: signature.name ?? null, replyTo, subject, html, text, userId: user.id, watchUrl: url, reviewUrl });
       results.push({ ...c, sent: ok, via: "sparkreels", ...(emailId ? { email_id: emailId } : {}), ...(ok ? {} : { error: "Couldn't send it." }) });
     }
   }

@@ -28,7 +28,8 @@ const firstOf = (c?: Contact) => greetingName(c?.name);
 type SentTo = { name: string; email?: string; sent: boolean; via?: "boldtrail" | "sparkreels"; email_id?: string; delivery?: string };
 
 /**
- * The mark after a name: Delivered, Didn't arrive or Sending for an email
+ * The mark after a name: the furthest it got (Clicked review, Watched,
+ * Opened, Delivered, Didn't arrive or Sending) for an email
  * SparkReels sent; BoldTrail for one BoldTrail sent (it reports nothing back).
  * Sends from before tracking have no id and no mark.
  */
@@ -36,6 +37,10 @@ function DeliveryMark({ r }: { r: SentTo }) {
   if (r.via === "boldtrail") return <span className="text-spark-ink-faint"> · BoldTrail</span>;
   if (!r.email_id) return null;
   const d = r.delivery ?? "sent";
+  // Opens and clicks (2026-11-28, docs/mockups/email-open-click.html).
+  if (d === "review") return <span className="font-bold text-[#A3660F]"> ★ Clicked review</span>;
+  if (d === "watched") return <span className="font-bold text-[#A3660F]"> ▶ Watched</span>;
+  if (d === "opened") return <span className="font-semibold text-green-700"> ✓ Opened</span>;
   if (d === "delivered") return <span className="font-semibold text-green-700"> ✓ Delivered</span>;
   if (d === "bounced" || d === "complained") return <span className="font-semibold text-red-700"> ✕ Didn&apos;t arrive</span>;
   return <span className="text-spark-ink-faint"> … Sending</span>;

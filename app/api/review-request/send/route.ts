@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       results.push({ ...person, id, sent: r.ok, via: "boldtrail", ...(r.ok ? {} : { error: `BoldTrail said ${r.status}` }) });
     } else {
       // Tracked (2026-11-28): the sent list shows delivered or didn't arrive.
-      const { ok, id: emailId } = await sendAgentEmailTracked({ to: person.email, agentName, replyTo, subject, html: m.html, text: m.text, userId: user.id });
+      const { ok, id: emailId } = await sendAgentEmailTracked({ to: person.email, agentName, replyTo, subject, html: m.html, text: m.text, userId: user.id, watchUrl: url, reviewUrl });
       results.push({ ...person, sent: ok, via: "sparkreels", ...(emailId ? { email_id: emailId } : {}), ...(ok ? {} : { error: "Couldn't send it." }) });
     }
   }

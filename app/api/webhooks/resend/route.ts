@@ -46,13 +46,42 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Bad signature" }, { status: 401 });
   }
 
-  let event: { type?: string; data?: { email_id?: string; bounce?: { message?: string }; failed?: { reason?: string } } };
+  let event: { type?: string; created_at?: string; data?: { email_id?: string; bounce?: { message?: string }; failed?: { reason?: string }; click?: { link?: string } } };
   try { event = JSON.parse(body); } catch { return NextResponse.json({ error: "Bad body" }, { status: 400 }); }
 
-  const status = STATUS[event.type ?? ""];
   const emailId = event.data?.email_id;
-  // Other events (sent, opened, clicked) and emails we don't track: nothing to do.
-  if (!status || typeof emailId !== "string") return NextResponse.json({ ok: true });
+  if (typeof emailId !== "string") return NextResponse.json({ ok: true });
+
+  // Opened and clicked (2026-11-28, docs/mockups/email-open-click.html):
+  // the first time of each is kept. A click on the video is Watched, on the
+  // review button Clicked review; any click means it was opened too.
+  if (event.type === "email.opened" || event.type === "email.clicked") {
+    const admin = createAdminClient();
+    const { data: row } = await admin.from("email_deliveries")
+      .select("watch_url, review_url, opened_at, clicked_at, watched_at, review_clicked_at")
+      .eq("email_id", emailId).maybeSingle();
+    if (!row) return NextResponse.json({ ok: true }); // not one we track
+    const at = event.created_at && !Number.isNaN(Date.parse(event.created_at)) ? new Date(event.created_at).toISOString() : new Date().toISOString();
+    const patch: Record<string, string> = {};
+    if (!row.opened_at) patch.opened_at = at;
+    if (event.type === "email.clicked") {
+      const link = (event.data?.click?.link ?? "").trim();
+      if (!row.clicked_at) patch.clicked_at = at;
+      if (link && row.watch_url && link === row.watch_url && !row.watched_at) patch.watched_at = at;
+      if (link && row.review_url && link === row.review_url && !row.review_clicked_at) patch.review_clicked_at = at;
+    }
+    if (!Object.keys(patch).length) return NextResponse.json({ ok: true });
+    const { error } = await admin.from("email_deliveries").update({ ...patch, updated_at: new Date().toISOString() }).eq("email_id", emailId);
+    if (error) {
+      console.error("[resend-webhook] open/click save failed", error.message);
+      return NextResponse.json({ error: "Not saved" }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  const status = STATUS[event.type ?? ""];
+  // Other events (sent and the like): nothing to do.
+  if (!status) return NextResponse.json({ ok: true });
 
   // Kept for us, never shown as is: the list shows plain words by status.
   const reason = (event.data?.bounce?.message || event.data?.failed?.reason || "").slice(0, 300) || null;
@@ -63,6 +92,8 @@ export async function POST(req: NextRequest) {
   // delivered never overwrites a bounce or a spam report.
   if (status === "delayed") q = q.eq("status", "sent");
   if (status === "delivered") q = q.in("status", ["sent", "delayed"]);
+  // An open or click arriving before "delivered" already proves it arrived;
+  // the list shows the furthest step either way.
   const { error } = await q;
   if (error) {
     console.error("[resend-webhook] update failed", error.message);

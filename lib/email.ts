@@ -1003,8 +1003,10 @@ export async function sendAgentEmailViaSparkReels(args: {
  * (/api/webhooks/resend) to mark delivered, bounced, complained or delayed.
  * For emails to someone else only: copies and tests to the agent aren't tracked.
  */
-export async function sendAgentEmailTracked({ to, agentName, replyTo, subject, html, text, userId }: {
+export async function sendAgentEmailTracked({ to, agentName, replyTo, subject, html, text, userId, watchUrl, reviewUrl }: {
   to: string; agentName: string | null; replyTo: string | null; subject: string; html: string; text: string; userId?: string;
+  /** The video and review links in the email, so a click can be told apart: Watched or Clicked review (2026-11-28). */
+  watchUrl?: string | null; reviewUrl?: string | null;
 }): Promise<{ ok: boolean; id: string | null }> {
   if (!RESEND_API_KEY) return { ok: false, id: null };
   const name = (agentName || "Your agent").replace(/[<>"]/g, "").trim().slice(0, 60);
@@ -1026,7 +1028,7 @@ export async function sendAgentEmailTracked({ to, agentName, replyTo, subject, h
   if (id && id !== "preview" && userId) {
     const { createAdminClient } = await import("@/lib/supabase/admin");
     await createAdminClient().from("email_deliveries")
-      .insert({ email_id: id, user_id: userId, to_email: to.toLowerCase() })
+      .insert({ email_id: id, user_id: userId, to_email: to.toLowerCase(), watch_url: watchUrl || null, review_url: reviewUrl || null })
       .then(({ error }) => { if (error) console.error("[email-deliveries] save failed", error.message); });
   }
   return { ok: true, id };
