@@ -11,8 +11,10 @@ export const dynamic = "force-dynamic";
  * from "sent"; the Email it list shows the result after each name.
  *
  * Signed the Svix way: HMAC-SHA256 of "<id>.<timestamp>.<body>" with the
- * secret after "whsec_", base64. Refused unless RESEND_WEBHOOK_SECRET is set
- * and one signature matches, and the timestamp is within five minutes.
+ * secret after "whsec_", base64. Refused unless RESEND_DELIVERY_WEBHOOK_SECRET
+ * is set and one signature matches, and the timestamp is within five minutes.
+ * Its own name: RESEND_WEBHOOK_SECRET belongs to forward-to-import's webhook
+ * (/api/email/inbound), and each webhook has its own secret.
  */
 
 const STATUS: Record<string, "delivered" | "bounced" | "complained" | "delayed"> = {
@@ -24,7 +26,7 @@ const STATUS: Record<string, "delivered" | "bounced" | "complained" | "delayed">
 };
 
 function verified(body: string, id: string | null, ts: string | null, sigHeader: string | null): boolean {
-  const secret = process.env.RESEND_WEBHOOK_SECRET;
+  const secret = process.env.RESEND_DELIVERY_WEBHOOK_SECRET;
   if (!secret || !id || !ts || !sigHeader) return false;
   const seconds = Number(ts);
   if (!Number.isFinite(seconds) || Math.abs(Date.now() / 1000 - seconds) > 300) return false;
