@@ -1370,10 +1370,13 @@ function VideosContent() {
                       only way to reach them: the Blog posts list above skips
                       any project that has a video, by design, which left an
                       article belonging to a video with no button anywhere. */}
-                  {video.project_id && video.projects?.ai_script?.blog_body?.trim() && (
+                  {/* A finished video with no article yet opens the same
+                      Share Kit (2026-11-29, the owner's ask): it writes the
+                      article there, and Publish to blog follows. */}
+                  {video.project_id && (video.projects?.ai_script?.blog_body?.trim() || (video.render_status === "completed" && video.video_url)) && (
                     <Link href={`/create/${video.project_id}?step=5`} className="mt-2 block">
                       <Button variant="outline" size="sm" className="w-full gap-1.5">
-                        <FileText size={13} /> Open the article
+                        <FileText size={13} /> {video.projects?.ai_script?.blog_body?.trim() ? "Open the article" : "Share Kit"}
                       </Button>
                     </Link>
                   )}
