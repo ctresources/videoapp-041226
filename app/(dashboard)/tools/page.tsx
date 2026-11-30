@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Tag, FileText, Heading, ScrollText, Tv2, Image, Copy, Check,
   Sparkles, ChevronDown, Save, Loader2, HelpCircle, Video, X, User, Upload,
-  Megaphone, Bot, Camera, ImagePlus, Download, RefreshCw, Type, Newspaper, Share2, BriefcaseBusiness, Send, Star, Home, Contact, Wand2,
+  Megaphone, Bot, Camera, ImagePlus, Download, RefreshCw, Type, Newspaper, Share2, BriefcaseBusiness, Send, Star, Home, Contact, Wand2, Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -2679,6 +2679,23 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
   }
   useEffect(() => { void loadMine(); }, []);
 
+  /** Delete: off the list; the file stays for anything already using it. */
+  async function removeMine(img: MadeImage) {
+    if (!confirm("Delete this image?")) return;
+    setMine((prev) => prev.filter((x) => x.url !== img.url));
+    try {
+      const res = await fetch("/api/tools/image", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: img.id }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      toast.error("Couldn't delete it. Try again.");
+      void loadMine();
+    }
+  }
+
   /** A fresh image goes to the top of My images straight away. */
   function addToMine(imgs: MadeImage[], ai: boolean) {
     const now = new Date().toISOString();
@@ -3296,6 +3313,10 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
                   <button type="button" onClick={() => setPosting(img)}
                     className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1.5 text-xs font-medium text-slate-600 hover:border-spark-amber hover:text-spark-amber">
                     <Send size={12} /> Post it
+                  </button>
+                  <button type="button" onClick={() => void removeMine(img)} aria-label="Delete" title="Delete"
+                    className="flex flex-none items-center justify-center rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-slate-500 hover:border-red-300 hover:text-red-600">
+                    <Trash2 size={12} />
                   </button>
                 </div>
               </div>

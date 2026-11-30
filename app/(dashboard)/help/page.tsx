@@ -1744,6 +1744,13 @@ function FullGuide() {
                 <strong>Post it</strong> sends the finished graphic to your connected accounts as a
                 photo post, with a caption you write, instead of downloading it first.
               </span>
+              {/* My images (2026-11-30). */}
+              <span className="block mt-1.5">
+                <strong>My images</strong>, under the Make image button, keeps every image you&apos;ve
+                made, newest first. Each one has <strong>Download</strong>, <strong>Post it</strong> and
+                a trash can to delete it. Deleting takes it off the list only: an article or post already
+                using it keeps it, and an AI image still counts against your allowance.
+              </span>
               {/* Photo Touch-Up (2026-11-15). Paid plans only. */}
               <span className="block mt-1.5 scroll-mt-20" id="photo-touch-up" data-paid-only="true">
                 <strong>Photo Touch-Up</strong>, next to the Image Generator, edits a real listing photo:{" "}

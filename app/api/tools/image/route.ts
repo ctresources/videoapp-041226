@@ -78,6 +78,7 @@ export async function GET(req: NextRequest) {
     .from("generated_images")
     .select("id, image_url, background_url, ai_background, created_at")
     .eq("user_id", user.id)
+    .is("hidden_at", null)
     .order("created_at", { ascending: false })
     .limit(PAGE + 1);
   if (before && !Number.isNaN(Date.parse(before))) q = q.lt("created_at", before);
@@ -91,6 +92,28 @@ export async function GET(req: NextRequest) {
     })),
     more: rows.length > PAGE,
   });
+}
+
+/**
+ * DELETE /api/tools/image  { id }
+ *
+ * My images → Delete: hides it from the list (migration 122). The row stays,
+ * so it still counts against the AI image allowance, and the file stays, so an
+ * article header or a post that uses it keeps working.
+ */
+export async function DELETE(req: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = (await req.json().catch(() => ({}))) as { id?: string };
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Which image?" }, { status: 400 });
+  const { error } = await createAdminClient()
+    .from("generated_images")
+    .update({ hidden_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) return NextResponse.json({ error: "Couldn't delete it. Try again." }, { status: 500 });
+  return NextResponse.json({ ok: true });
 }
 
 /**
