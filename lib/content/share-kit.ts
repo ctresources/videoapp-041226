@@ -4,6 +4,7 @@ import { generateBlogFromScript } from "@/lib/api/blog-writer";
 import { freeTrialGateResponse } from "@/lib/utils/free-trial";
 import { spokenWords } from "@/lib/content/spoken";
 import { fromResponse, type ServiceResult } from "@/lib/content/service-result";
+import { metaFromArticle, placeholderSlug, weakMeta } from "@/lib/utils/meta-description";
 
 /**
  * Writes what the Share Kit shows for a video from the words spoken in it:
@@ -50,8 +51,10 @@ export async function writeShareKit(
     return { status: 422, body: { error: "There aren't enough words in this video yet to write the posts from." } };
   }
 
+  // No hashtags is a gap too: a pasted script never had any (2026-11-29).
   const socialMissing = force
-    || !seoExisting.linkedin_post || !seoExisting.facebook_post || !seoExisting.instagram_caption;
+    || !seoExisting.linkedin_post || !seoExisting.facebook_post || !seoExisting.instagram_caption
+    || !(Array.isArray(seoExisting.hashtags) && seoExisting.hashtags.length);
   const blogMissing = (force || !String(script.blog_body ?? "").trim()) && spoken.length >= 200;
 
   const title = String(script.title ?? project.title ?? "").trim();
@@ -87,14 +90,26 @@ export async function writeShareKit(
     seo = { ...seoExisting, ...fresh };
     if (!force) {
       for (const [k, v] of Object.entries(seoExisting)) {
+        // A pasted script's placeholders aren't wording anyone chose (2026-11-29).
+        if (k === "meta_description" && weakMeta(String(v ?? ""), script as { hook?: string; script?: string })) continue;
+        if (k === "slug" && placeholderSlug(String(v ?? ""), project.title)) continue;
         if (v !== null && v !== undefined && String(v).trim() !== "") seo[k] = v;
       }
     }
   }
+  // The meta description, when it's still a placeholder: the article's
+  // opening, the way sparkreels.ai/blog describes a post (2026-11-29).
+  const intro = blogNew?.intro ?? String(script.blog_intro ?? "");
+  const metaNow = String(seo.meta_description ?? "");
+  let metaFixed = false;
+  if (metaFromArticle(intro) && weakMeta(metaNow, script as { hook?: string; script?: string })) {
+    seo = { ...seo, meta_description: metaFromArticle(intro) };
+    metaFixed = true;
+  }
 
-  if (seoNew || blogNew) {
+  if (seoNew || blogNew || metaFixed) {
     const update: Record<string, unknown> = {};
-    if (seoNew) update.seo_data = seo;
+    if (seoNew || metaFixed) update.seo_data = seo;
     if (blogNew) {
       update.ai_script = {
         ...script,

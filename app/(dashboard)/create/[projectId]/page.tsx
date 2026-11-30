@@ -22,6 +22,8 @@ import { canUseTwinInFullVideo } from "@/lib/utils/plan-features";
 import { blogAsHtml } from "@/lib/utils/blog-html";
 import { emailAsHtml, emailAsText, type EmailVersion } from "@/lib/utils/email-html";
 import { articleHeadline } from "@/lib/utils/article-headline";
+import { metaFromArticle, placeholderSlug, slugOf, weakMeta } from "@/lib/utils/meta-description";
+import { withoutCameraNotes } from "@/lib/utils/camera-notes";
 import { PublishToBlog } from "@/components/blog/publish-to-blog";
 import { SendToWebsiteButton } from "@/components/website/send-to-website";
 import { BlogSocialButton } from "@/components/social/blog-social";
@@ -607,6 +609,9 @@ export default function ProjectEditorPage() {
   // ask). Hashtags are edited as one line of text and stored as a list.
   const [editedMeta, setEditedMeta] = useState("");
   const [editedTags, setEditedTags] = useState("");
+  // The URL Slug, editable since 2026-11-29 (the owner's ask). Empty means it
+  // follows the title.
+  const [editedSlug, setEditedSlug] = useState("");
   const [savedFlash, setSavedFlash] = useState(false);
   const [contactInfo, setContactInfo] = useState<{
     full_name: string | null;
@@ -1318,10 +1323,28 @@ export default function ProjectEditorPage() {
   function initContentEdits(p: Project, defaultHook?: string) {
     const seo = p.seo_data as SeoData | null;
     const ai = p.ai_script as AiScript | null;
-    setEditedTitle(defaultHook || seo?.youtube_title || ai?.title || p.title || "");
+    const title = defaultHook || seo?.youtube_title || ai?.title || p.title || "";
+    setEditedTitle(title);
     setEditedDescription(seo?.youtube_description || ai?.description || "");
-    setEditedMeta(seo?.meta_description || "");
+    setEditedMeta(seedMeta(seo?.meta_description, ai));
     setEditedTags(tagsToText(seo?.hashtags?.length ? seo.hashtags : ai?.hashtags ?? []));
+    setEditedSlug(seedSlug(seo?.slug, p.title, title));
+  }
+
+  /**
+   * The meta description to show (2026-11-29): the placeholder a pasted
+   * script left (its first line, camera notes and all) gives way to the
+   * article's opening, the way sparkreels.ai/blog describes a post.
+   */
+  function seedMeta(meta: string | null | undefined, ai: AiScript | null | undefined): string {
+    const fromArticle = metaFromArticle(ai?.blog_intro);
+    if (fromArticle && weakMeta(meta, ai)) return fromArticle;
+    return withoutCameraNotes(meta ?? "").trim();
+  }
+  /** "" when the slug should follow the title: none chosen, or it already does. */
+  function seedSlug(slug: string | null | undefined, projectTitle: string | null | undefined, title: string): string {
+    if (placeholderSlug(slug, projectTitle) || slug === slugOf(title)) return "";
+    return slug ?? "";
   }
 
   /**
@@ -1338,9 +1361,11 @@ export default function ProjectEditorPage() {
     const ai = (p.ai_script ?? {}) as AiScript;
     const oldTags = seo.hashtags?.length ? seo.hashtags : ai.hashtags ?? [];
     const tagsChanged = tagsToText(tags) !== tagsToText(oldTags);
+    // The slug as shown: typed, or following the title (2026-11-29).
+    const slug = slugOf(editedSlug) || slugOf(title || p.title || "");
     // Nothing typed and nothing to overwrite — skip the write entirely.
     if ((!title || title === seo.youtube_title) && (!desc || desc === seo.youtube_description)
-      && (!meta || meta === seo.meta_description) && !tagsChanged) return;
+      && (!meta || meta === seo.meta_description) && !tagsChanged && (!slug || slug === seo.slug)) return;
 
     // Merged onto what is saved NOW, not onto the page's copy: Save and Done
     // save the article first, and the page's copy of the project still holds
@@ -1358,6 +1383,7 @@ export default function ProjectEditorPage() {
       // Publish reads seo_data.hashtags first (videos/page.tsx), so this is
       // what reaches the post. Emptying the box clears them on purpose.
       ...(tagsChanged && { hashtags: tags }),
+      ...(slug && { slug }),
     };
     const newAi = {
       ...freshAi,
@@ -1579,8 +1605,9 @@ export default function ProjectEditorPage() {
       setSelectedHook(aiScript.hook || freshDefaultHook);
       setEditedTitle(freshDefaultHook || seoData?.youtube_title || aiScript.title || "");
       setEditedDescription(seoData?.youtube_description || aiScript.description || "");
-      setEditedMeta(seoData?.meta_description || "");
+      setEditedMeta(seedMeta(seoData?.meta_description, aiScript));
       setEditedTags(tagsToText(seoData?.hashtags?.length ? seoData.hashtags : aiScript.hashtags ?? []));
+      setEditedSlug(seedSlug(seoData?.slug, project?.title, freshDefaultHook || seoData?.youtube_title || aiScript.title || ""));
       toast.success("Script regenerated!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to regenerate");
@@ -1640,8 +1667,9 @@ export default function ProjectEditorPage() {
       setSelectedHook(aiScript.hook || freshDefaultHook);
       setEditedTitle(freshDefaultHook || seoData?.youtube_title || aiScript.title || "");
       setEditedDescription(seoData?.youtube_description || aiScript.description || "");
-      setEditedMeta(seoData?.meta_description || "");
+      setEditedMeta(seedMeta(seoData?.meta_description, aiScript));
       setEditedTags(tagsToText(seoData?.hashtags?.length ? seoData.hashtags : aiScript.hashtags ?? []));
+      setEditedSlug(seedSlug(seoData?.slug, project?.title, freshDefaultHook || seoData?.youtube_title || aiScript.title || ""));
       toast.success("Script regenerated!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to regenerate");
@@ -2989,6 +3017,8 @@ export default function ProjectEditorPage() {
           blog_conclusion: blog.conclusion,
         } as typeof p.ai_script,
       } : p);
+      // A placeholder meta description gives way to the article's opening (2026-11-29).
+      setEditedMeta((m) => (weakMeta(m, project.ai_script as AiScript | null) ? metaFromArticle(blog.intro) || m : m));
       toast.success("Article ready — Copy as HTML drops it into your site.");
     } catch (err) {
       if (!opts?.auto) toast.error(err instanceof Error ? err.message : "Couldn't write the article.");
@@ -3032,6 +3062,11 @@ export default function ProjectEditorPage() {
           ? { ...(prev.ai_script ?? {}), blog_headline: data.blog.headline ?? "", blog_intro: data.blog.intro, blog_body: data.blog.body, blog_conclusion: data.blog.conclusion }
           : prev.ai_script) as Project["ai_script"],
       } : prev);
+      // The boxes take what was just written (2026-11-29). An empty Hashtags
+      // box otherwise saved over the new ones on the next blur or Done.
+      const newSeo = data.seo as SeoData | undefined;
+      if (newSeo?.hashtags?.length) setEditedTags((t) => (textToTags(t).length ? t : tagsToText(newSeo.hashtags ?? [])));
+      if (newSeo?.meta_description) setEditedMeta(newSeo.meta_description);
       toast.success("Posts and blog are ready.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't write the posts just now.");
@@ -4945,7 +4980,6 @@ export default function ProjectEditorPage() {
                     // Superseded by the Email card wherever there is an
                     // article to write it from; kept for the projects without one.
                     ...(seo.email_blurb && !(script.blog_intro || script.blog_body) ? [{ label: "Email Newsletter Blurb", value: seo.email_blurb }] : []),
-                    { label: "URL Slug", value: seo.slug },
                   ].filter(({ value }) => !!value?.trim()).map(({ label, value }) => (
                     <div key={label}>
                       <p className="text-xs font-medium text-slate-500 mb-1">{label}</p>
@@ -4957,11 +4991,35 @@ export default function ProjectEditorPage() {
                       </div>
                     </div>
                   ))}
-                  {(!seo.linkedin_post || !seo.facebook_post || !seo.instagram_caption) && (
+                  {(!seo.linkedin_post || !seo.facebook_post || !seo.instagram_caption) ? (
                     <Button size="sm" variant="outline" loading={shareKitWriting} onClick={() => void writeShareKit()} className="self-start">
                       Write the missing social posts
                     </Button>
+                  ) : !seo.hashtags?.length && !textToTags(editedTags).length && (
+                    // A pasted script never had any (2026-11-29).
+                    <Button size="sm" variant="outline" loading={shareKitWriting} onClick={() => void writeShareKit()} className="self-start">
+                      Write the hashtags
+                    </Button>
                   )}
+                  {/* Editable, follows the title until typed in (2026-11-29). */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <p className="text-xs font-medium text-slate-500">URL Slug</p>
+                      <button onClick={() => copyToClipboard(slugOf(editedSlug) || slugOf(editedTitle), "URL Slug")} title="Copy slug">
+                        <Copy size={12} className="text-slate-400 hover:text-slate-600" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={editedSlug || slugOf(editedTitle)}
+                      onChange={(e) => setEditedSlug(e.target.value.toLowerCase().replace(/&/g, "-and-").replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 81))}
+                      onBlur={() => {
+                        setEditedSlug((s) => (slugOf(s) === slugOf(editedTitle) ? "" : slugOf(s)));
+                        if (project) void saveContentEdits(project);
+                      }}
+                      className="w-full text-sm text-slate-700 bg-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 border border-slate-100"
+                    />
+                  </div>
                   {/* Editable, saved as you go (2026-10-20, the owner's ask). */}
                   <div>
                     <p className="text-xs font-medium text-slate-500 mb-1">Meta Description</p>
