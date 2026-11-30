@@ -62,6 +62,38 @@ interface ProjectRow {
 const isHttp = (u: unknown): u is string => typeof u === "string" && /^https?:\/\//.test(u);
 
 /**
+ * GET /api/tools/image?before=<iso>
+ *
+ * My images (2026-11-30, the owner's approved mockup): this account's images,
+ * newest first, twelve at a time. `before` is the oldest one already shown.
+ */
+const PAGE = 12;
+export async function GET(req: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const before = req.nextUrl.searchParams.get("before");
+  let q = createAdminClient()
+    .from("generated_images")
+    .select("id, image_url, background_url, ai_background, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(PAGE + 1);
+  if (before && !Number.isNaN(Date.parse(before))) q = q.lt("created_at", before);
+  const { data, error } = await q;
+  if (error) return NextResponse.json({ error: "Couldn't load your images." }, { status: 500 });
+
+  const rows = (data ?? []) as { id: string; image_url: string; background_url: string | null; ai_background: boolean | null; created_at: string }[];
+  return NextResponse.json({
+    images: rows.slice(0, PAGE).map((r) => ({
+      id: r.id, url: r.image_url, backgroundUrl: r.background_url ?? "", ai: !!r.ai_background, createdAt: r.created_at,
+    })),
+    more: rows.length > PAGE,
+  });
+}
+
+/**
  * POST /api/tools/image
  *
  * generate: one image, over an AI background or the agent's own photo.

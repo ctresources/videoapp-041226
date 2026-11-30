@@ -2547,7 +2547,8 @@ const IMAGE_SHAPE_PX: Record<string, string> = {
 };
 type ImageShapeId = "post_4x5" | "story_9x16" | "wide_16x9";
 type ImageBgSource = "ai" | "listing" | "upload";
-interface MadeImage { id: string; url: string; backgroundUrl: string }
+/** `ai` and `createdAt` come with an image from My images (2026-11-30). */
+interface MadeImage { id: string; url: string; backgroundUrl: string; ai?: boolean; createdAt?: string }
 
 const IMAGE_TEMPLATE_OPTIONS: {
   id: ImageTemplateId; label: string; note: string; kicker: string; shape: ImageShapeId;
@@ -2653,6 +2654,39 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
   const [fromArticle, setFromArticle] = useState<string | null>(null);
   const [usage, setUsage] = useState<{ used: number; limit: number; unlimited: boolean; beforeVideo: boolean } | null>(null);
   const seeded = useRef(false);
+  /** My images (2026-11-30): every image this account made, newest first. */
+  const [mine, setMine] = useState<MadeImage[]>([]);
+  const [mineMore, setMineMore] = useState(false);
+  const [mineLoading, setMineLoading] = useState(false);
+
+  async function loadMine(before?: string) {
+    setMineLoading(true);
+    try {
+      const res = await fetch(`/api/tools/image${before ? `?before=${encodeURIComponent(before)}` : ""}`);
+      const d = res.ok ? await res.json() : null;
+      if (!d) return;
+      const page = (d.images ?? []) as MadeImage[];
+      setMine((prev) => {
+        const all = before ? [...prev, ...page] : page;
+        return all.filter((img, i) => all.findIndex((x) => x.url === img.url) === i);
+      });
+      setMineMore(!!d.more);
+    } catch {
+      // The list is a convenience; the generator works without it.
+    } finally {
+      setMineLoading(false);
+    }
+  }
+  useEffect(() => { void loadMine(); }, []);
+
+  /** A fresh image goes to the top of My images straight away. */
+  function addToMine(imgs: MadeImage[], ai: boolean) {
+    const now = new Date().toISOString();
+    setMine((prev) => [
+      ...imgs.map((img) => ({ ...img, ai, createdAt: now })),
+      ...prev.filter((p) => !imgs.some((img) => img.url === p.url)),
+    ]);
+  }
 
   const project = projects.find((p) => p.id === projectId) ?? null;
   const listingPhotos = (project?.listing_data?.photoUrls ?? [])
@@ -2856,6 +2890,7 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
       const data = await call({ action: "generate", ...fields(), photoUrl: photoForRequest || undefined });
       if (!data) return;
       setResults(data.images as MadeImage[]);
+      addToMine(data.images as MadeImage[], bgSource === "ai" && !!data.aiBackground);
       // What the article asked for, when the box was left empty. Shown rather
       // than kept server-side: it is a suggestion, and the next press of New
       // background should build on the words on screen.
@@ -2878,6 +2913,7 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
       const data = await call({ action: "rerender", ...fields(), backgroundUrl: img.backgroundUrl, newBackground });
       if (!data) return;
       setResults((prev) => prev.map((r) => (r.id === img.id ? (data.image as MadeImage) : r)));
+      addToMine([data.image as MadeImage], bgSource === "ai");
       toast.success(newBackground ? "New background ready." : "Text updated.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "The image could not be updated");
@@ -2916,7 +2952,9 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${template.replace(/_/g, "-")}-${shape.replace(/_/g, "-")}.jpg`;
+      a.download = img.createdAt
+        ? `sparkreels-image-${img.createdAt.slice(0, 10)}.jpg`
+        : `${template.replace(/_/g, "-")}-${shape.replace(/_/g, "-")}.jpg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3206,10 +3244,11 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
       {posting && (
         <PhotoPostDialog
           photos={[posting.url]}
-          defaultCaption={headline}
+          // One from My images was made earlier: today's headline box isn't its words.
+          defaultCaption={posting.createdAt ? "" : headline}
           // Only when the picture itself was generated. A graphic built on the
           // agent's own photo is their photo with words on it.
-          aiMade={bgSource === "ai"}
+          aiMade={posting.ai ?? bgSource === "ai"}
           onClose={() => setPosting(null)}
         />
       )}
@@ -3238,8 +3277,48 @@ function ImageGenerator({ projects, initialProjectId }: { projects: Project[]; i
           Update text redraws your words on the same background and costs nothing. New background makes another AI photo, and counts as one.
         </p>
       )}
+
+      {/* My images (2026-11-30, the owner's approved mockup). */}
+      {mine.length > 0 && (
+        <div className="mt-8">
+          <h3 className="mb-3 text-base font-bold text-spark-ink">My images</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {mine.map((img) => (
+              <div key={img.url} className="rounded-xl border border-slate-200 bg-white p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.url} alt="" loading="lazy" className="w-full rounded-lg border border-slate-100" />
+                <p className="mx-0.5 my-1.5 text-[11.5px] text-slate-500">{shortDay(img.createdAt)}</p>
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={() => void download(img)}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1.5 text-xs font-medium text-slate-600 hover:border-spark-amber hover:text-spark-amber">
+                    <Download size={12} /> Download
+                  </button>
+                  <button type="button" onClick={() => setPosting(img)}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-1 py-1.5 text-xs font-medium text-slate-600 hover:border-spark-amber hover:text-spark-amber">
+                    <Send size={12} /> Post it
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {mineMore && (
+            <button type="button" disabled={mineLoading} onClick={() => void loadMine(mine[mine.length - 1]?.createdAt)}
+              className="mt-3.5 flex items-center gap-1.5 rounded-[10px] border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-semibold text-slate-600 hover:border-spark-amber disabled:opacity-60">
+              {mineLoading && <Loader2 size={13} className="animate-spin" />} Show more
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
+}
+
+/** "Today", or "Nov 28". */
+function shortDay(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (d.toDateString() === new Date().toDateString()) return "Today";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 // ─── MAIN PAGE (cont.) ─────────────────────────────────────────────────────────

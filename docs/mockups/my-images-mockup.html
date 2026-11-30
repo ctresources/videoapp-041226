@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My images mockup</title>
+<style>
+  :root { --ink:#1f1a14; --muted:#64748b; --rule:#e2e8f0; --amber:#d97706; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#faf7f2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); }
+  .page { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .card { background:#fff; border:1px solid var(--rule); border-radius:16px; padding:20px; }
+  .faded { opacity:.45; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+  .cta { border:0; border-radius:12px; padding:10px 20px; font-weight:600; font-size:14px; color:#fff; background:linear-gradient(90deg,#f59e0b,#ea580c); }
+  .hint { font-size:12px; color:var(--muted); }
+  h3 { margin:28px 0 12px; font-size:16px; font-weight:700; }
+  .grid { display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  .tile { border:1px solid var(--rule); border-radius:12px; padding:8px; background:#fff; }
+  .img { aspect-ratio: 4 / 5; border-radius:8px; display:flex; align-items:flex-end; padding:10px; color:#fff; font-weight:800; font-size:14px; line-height:1.15; text-shadow:0 1px 3px rgba(0,0,0,.4); }
+  .a { background:linear-gradient(160deg,#9ca3af,#374151); }
+  .b { background:linear-gradient(160deg,#fcd34d,#b45309); }
+  .c { background:linear-gradient(160deg,#93c5fd,#1e3a8a); }
+  .d { background:linear-gradient(160deg,#86efac,#166534); }
+  .e { background:linear-gradient(160deg,#fca5a5,#7f1d1d); }
+  .f { background:linear-gradient(160deg,#c4b5fd,#4c1d95); }
+  .g { background:linear-gradient(160deg,#fdba74,#9a3412); }
+  .h { background:linear-gradient(160deg,#a5b4fc,#312e81); }
+  .date { font-size:11.5px; color:var(--muted); margin:6px 2px 6px; }
+  .btns { display:flex; gap:6px; }
+  .btn { flex:1; display:flex; align-items:center; justify-content:center; gap:4px; border:1px solid var(--rule); background:#fff; border-radius:8px; padding:6px 4px; font-size:12px; font-weight:500; color:#475569; }
+  .more { margin-top:14px; border:1px solid var(--rule); background:#fff; border-radius:10px; padding:8px 14px; font-size:13px; font-weight:600; color:#475569; }
+  svg { width:12px; height:12px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="card">
+    <div class="faded">
+      <div class="row">
+        <button class="cta">Make image</button>
+        <span class="hint">Free with your own photo.</span>
+      </div>
+    </div>
+
+    <h3>My images</h3>
+    <div class="grid">
+      <div class="tile"><div class="img a">Just Listed in Cary</div><p class="date">Today</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+      <div class="tile"><div class="img b">Open House Sunday</div><p class="date">Today</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+      <div class="tile"><div class="img c">Get AI Search by ChatGPT</div><p class="date">Nov 28</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+      <div class="tile"><div class="img d">Market Update</div><p class="date">Nov 26</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+      <div class="tile"><div class="img e">Sold!</div><p class="date">Nov 24</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+      <div class="tile"><div class="img f">Happy Thanksgiving</div><p class="date">Nov 22</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+      <div class="tile"><div class="img g">Price Improved</div><p class="date">Nov 20</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+      <div class="tile"><div class="img h">Buyer Tips</div><p class="date">Nov 18</p>
+        <div class="btns"><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>Download</span><span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Post it</span></div></div>
+    </div>
+    <button class="more">Show more</button>
+  </div>
+</div>
+</body>
+</html>
