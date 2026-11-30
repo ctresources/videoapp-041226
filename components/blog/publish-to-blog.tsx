@@ -8,6 +8,10 @@ interface Status { slug: string; title: string; topic: string | null; author_nam
 
 const slugOf = (t: string) =>
   t.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+/** While typing in the Web address box: a space or hyphen at the end stays, so
+ *  the next word can follow (2026-11-29). Publish trims it with slugOf. */
+const slugTyping = (t: string) =>
+  t.toLowerCase().replace(/&/g, "-and-").replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 81);
 
 /**
  * "Publish to SparkReels blog" (2026-10-22, the owner's approved mockup).
@@ -51,7 +55,7 @@ export function PublishToBlog({ projectId, headline, defaultAuthor }: { projectI
       const res = await fetch("/api/blog/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, title, slug, topic, author }),
+        body: JSON.stringify({ projectId, title, slug: slugOf(slug), topic, author }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "Couldn't publish it.");
@@ -130,7 +134,7 @@ export function PublishToBlog({ projectId, headline, defaultAuthor }: { projectI
               <span className="mb-1 block text-xs font-bold text-spark-ink">Web address</span>
               <span className="flex items-center gap-1 text-sm text-spark-ink-muted">
                 sparkreels.ai/blog/
-                <input className={field} value={slug} onChange={(e) => setSlug(slugOf(e.target.value))} />
+                <input className={field} value={slug} onChange={(e) => setSlug(slugTyping(e.target.value))} onBlur={() => setSlug((s) => slugOf(s))} />
               </span>
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -147,7 +151,7 @@ export function PublishToBlog({ projectId, headline, defaultAuthor }: { projectI
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
-                disabled={busy || !title.trim() || !slug}
+                disabled={busy || !title.trim() || !slugOf(slug)}
                 onClick={() => void publish()}
                 className="flex items-center gap-1.5 rounded-lg spark-cta-gradient px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
               >
