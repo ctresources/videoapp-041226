@@ -70,6 +70,20 @@ function steps(id: DesignId, v: boolean): Step[] {
       ["chip2", { scale: 0.7, opacity: 0, transformOrigin: "50% 50%" }, 1.7, 0.45, "back.out(2)"],
       ["contact", { opacity: 0 }, 1.9, 0.7],
     ];
+    // Your Own (2026-11-30): each piece in turn; a missing piece is simply skipped.
+    case "your_own": return [
+      ["panel", v ? { y: -160, opacity: 0 } : { opacity: 0 }, 0, 0.8, "power3.out"],
+      ["label", { x: -70, opacity: 0 }, 0.3, 0.7, "back.out(1.6)"],
+      ["title", rise, 0.7, 0.7, "power3.out"],
+      ["line2", { y: 16, opacity: 0 }, 1.1, 0.6],
+      ["when", { scaleX: 0.2, opacity: 0, transformOrigin: "0% 50%" }, 1.4, 0.6, "back.out(1.8)"],
+      ["pt0", { x: -30, opacity: 0 }, 1.8, 0.45],
+      ["pt1", { x: -30, opacity: 0 }, 2.0, 0.45],
+      ["pt2", { x: -30, opacity: 0 }, 2.2, 0.45],
+      ["pt3", { x: -30, opacity: 0 }, 2.4, 0.45],
+      ["foot", { opacity: 0 }, 2.4, 0.6],
+      ["contact", contactIn, 2.6, 0.7, "power2.out"],
+    ];
     default: return [
       ["kicker", { y: -10, opacity: 0 }, 0.5, 0.6],
       ["name", rise, 0.8, 0.7, "power3.out"],

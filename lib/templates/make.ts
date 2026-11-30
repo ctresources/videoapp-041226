@@ -18,8 +18,9 @@ import { ensureProjectThumbnail } from "@/lib/utils/thumbnail-render";
 import { announceVideoReady } from "@/lib/video/ready-notice";
 import { canUseDigitalTwin } from "@/lib/utils/plan-features";
 import { hasAdminPerks } from "@/lib/utils/roles";
-import { designById, introBackground, SIZE, wordsLayer, type Circle, type DesignId, type Shape } from "@/lib/templates/designs";
-import { addWords, composeClean, faststart, photoTiming, secondsOf, type TemplateMedia } from "@/lib/templates/compose";
+import { designById, introBackground, isStyleKey, SIZE, STYLE_KEYS, wordsLayer, type Circle, type DesignId, type Shape } from "@/lib/templates/designs";
+import { scenesFromScript } from "@/lib/templates/scenes";
+import { addWords, cameraToMp4, composeClean, faststart, photoTiming, secondsOf, type TemplateMedia } from "@/lib/templates/compose";
 import { animatedProject, renderAnimatedWords } from "@/lib/templates/animated";
 import { OPEN_PLACE, templateLine } from "@/lib/templates/opener";
 import { makeAgentOpener } from "@/lib/api/agent-opener";
@@ -50,6 +51,7 @@ const MUSIC: Record<DesignId, string> = {
   market_update: "modern corporate news",
   neighborhood: "warm acoustic upbeat",
   agent_intro: "warm inspiring corporate",
+  your_own: "warm upbeat inspiring",
 };
 async function pickMusic(design: DesignId): Promise<string | null> {
   try {
@@ -72,7 +74,7 @@ async function writePostCopy(admin: Admin, projectId: string | null, title: stri
     const { data } = await admin.from("projects").select("ai_script, seo_data").eq("id", projectId).single();
     const pr = data as { ai_script: { script?: string } | null; seo_data: Record<string, unknown> | null } | null;
     if (pr?.seo_data && Object.keys(pr.seo_data).length) return;
-    const onScreen = Object.entries(rec.fields).filter(([k, v]) => k !== "bg" && v?.trim()).map(([, v]) => v).join(". ");
+    const onScreen = Object.entries(rec.fields).filter(([k, v]) => !isStyleKey(k) && v?.trim()).map(([, v]) => v).join(". ");
     const source = [pr?.ai_script?.script ?? "", onScreen].filter(Boolean).join("\n");
     const keywords = [rec.fields.address, rec.fields.title, rec.fields.name].filter((x): x is string => !!x?.trim());
     const seo = await Promise.race([
@@ -116,6 +118,10 @@ export interface TemplateRecord {
   moving?: boolean;
   /** How many photos actually moved in the finished video (town clips count too). */
   movedCount?: number;
+  /** Me on camera (Your Own, 2026-11-30): the agent's own clip, not a render. */
+  camera?: boolean;
+  /** How many stock scenes played behind a Your Own video with no photos. */
+  sceneCount?: number;
 }
 
 const PROFILE = `${ALLOWANCE_SELECT}, role, subscription_tier, full_name, company_name, phone, company_phone, mobile_phone, website, location_city, location_state, brand_colors, logo_url, photo_wide_url, photo_tall_url, avatar_url, heygen_voice_id, voice_sample_url, heygen_look_wide, heygen_look_tall, heygen_digital_twin_look_id, twin_consent_needed, heygen_photo_id, heygen_twin2_look_id, twin_outfit_look_ids, twin2_consent_needed`;
@@ -160,11 +166,16 @@ export async function writeTemplateScript(o: { design: DesignId; shape: Shape; f
   const d = designById(o.design)!;
   const words = o.shape === "vertical" ? 75 : 105;
   // Open House (2026-11-06): the day and time said plainly, and an invitation to stop by.
+  const own = o.design === "your_own";
+  const event = own && !!((o.fields.when ?? "").trim() || (o.fields.where ?? "").trim());
   const ask = o.design === "open_house"
     ? "Say the open house day and time clearly, and end with one short line inviting viewers to stop by, or to call or message the agent with questions."
-    : "End with one short line inviting viewers to call or message the agent.";
-  const system = `You write short spoken scripts for a real estate agent's ${d.name} video. First person, warm and confident, plain spoken English, short sentences, no stage directions, no emojis, no hashtags. About ${words} words (never more than ${words + 15}). Use only the facts given; never invent numbers, features or promises. ${ask} Return ONLY JSON: {"script":"..."}`;
-  const facts = Object.entries(o.fields).filter(([k, v]) => k !== "bg" && v?.trim()).map(([k, v]) => `${k}: ${v}`).join("\n");
+    : event
+      ? "Say when and where clearly, and end with one short line inviting viewers to come, or to call or message the agent."
+      : "End with one short line inviting viewers to call or message the agent.";
+  const kind = own ? "short social" : d.name;
+  const system = `You write short spoken scripts for a real estate agent's ${kind} video. First person, warm and confident, plain spoken English, short sentences, no stage directions, no emojis, no hashtags. About ${words} words (never more than ${words + 15}). Use only the facts given; never invent numbers, features or promises. ${ask} Return ONLY JSON: {"script":"..."}`;
+  const facts = Object.entries(o.fields).filter(([k, v]) => !isStyleKey(k) && v?.trim()).map(([k, v]) => `${k}: ${v}`).join("\n");
   const user = `Agent: ${o.name ?? "the agent"}${o.city ? `, ${o.city}` : ""}\nWords on screen:\n${facts}`;
   const out = await openaiChatJson(system, [{ role: "user", content: user }], { label: "template-script", maxTokens: 600, timeoutMs: 30_000 });
   const s = typeof out?.script === "string" ? out.script.trim() : "";
@@ -185,6 +196,12 @@ export async function makeTemplateVideo(admin: Admin, user: { id: string }, o: {
   lookId?: string;
   /** Moving photos (2026-11-16): paid plans only; ignored otherwise. */
   moving?: boolean;
+  /**
+   * Me on camera (Your Own, 2026-11-30): the agent's own recorded or uploaded
+   * clip, already in storage. No render, nothing charged; the caller runs
+   * finishTemplateVideo with this URL.
+   */
+  cameraUrl?: string;
 }): Promise<{ videoId: string; projectId: string } | { error: string; status: number; code?: string }> {
   const d = designById(o.design);
   if (!d) return { error: "Pick a design.", status: 400 };
@@ -199,6 +216,35 @@ export async function makeTemplateVideo(admin: Admin, user: { id: string }, o: {
 
   const p = await templateProfile(admin, user.id);
   if (!p) return { error: "Profile not found.", status: 400 };
+
+  if (o.cameraUrl) {
+    if (o.design !== "your_own") return { error: "Pick Your Own to use your own camera.", status: 400 };
+    const { data: project } = await admin.from("projects").insert({
+      user_id: user.id, title: o.title, project_type: "location_script", status: "draft",
+      ai_script: { kind: "template", title: o.title, hook: "", script, cta: "", description: "", hashtags: [], template: { design: o.design, shape: o.shape } },
+    }).select("id").single();
+    if (!project) return { error: "Couldn't start the video.", status: 500 };
+    const projectId = (project as { id: string }).id;
+    const record: TemplateRecord = {
+      design: o.design, shape: o.shape, fields: o.fields, photos, accent: accentOf(p), logo: p.logo_url, musicOn: o.music !== false, camera: true,
+      ...(o.moving && isPaidLevel(getAccessLevel(p)) && { moving: true }),
+    };
+    const { w, h } = SIZE[o.shape];
+    const { data: row } = await admin.from("generated_videos").insert({
+      project_id: projectId, user_id: user.id, video_type: o.shape === "vertical" ? "reel_9x16" : "youtube_16x9",
+      render_provider: "template", render_status: "rendering",
+      metadata: { title: o.title, dimension: { width: w, height: h }, orientation: o.shape === "vertical" ? "portrait" : "landscape", template: record, source: "camera", credit_cost: 0, template_finishing_at: new Date().toISOString() },
+    }).select("id").single();
+    if (!row) {
+      await admin.from("projects").delete().eq("id", projectId);
+      return { error: "Couldn't start the video.", status: 500 };
+    }
+    const videoId = (row as { id: string }).id;
+    // A job id only so the status check's hour limit can fail it if finishing dies.
+    await admin.from("generated_videos").update({ render_job_id: `tplcam-${videoId}` }).eq("id", videoId);
+    return { videoId, projectId };
+  }
+
   const isAdmin = hasAdminPerks(p.role);
   if (!isAdmin && availableFor(p as never, "short") < 1) return { error: "You don't have a short video left this month.", status: 402, code: "out_of_videos" };
 
@@ -233,7 +279,8 @@ export async function makeTemplateVideo(admin: Admin, user: { id: string }, o: {
     design: o.design, shape: o.shape, fields: o.fields, photos, accent: accentOf(p), logo: p.logo_url, musicOn: o.music !== false,
     ...(o.moving && d.photos !== "none" && isPaidLevel(getAccessLevel(p)) && { moving: true }),
     // Only the twin has the agent's own voice linked, so only the twin talks.
-    ...(o.openWithMe && { openWith: { lookId, line: twinOk ? templateLine(o.design, o.fields, p.company_name) : null } }),
+    // Never on Your Own (2026-11-30, the owner's call).
+    ...(o.openWithMe && o.design !== "your_own" && { openWith: { lookId, line: twinOk ? templateLine(o.design, o.fields, p.company_name) : null } }),
   };
   const { w, h } = SIZE[o.shape];
   const { data: row } = await admin.from("generated_videos").insert({
@@ -330,7 +377,8 @@ export async function finishTemplateVideo(admin: Admin, rowId: string, renderUrl
 
     let photos = rec.photos;
     // The render first: its length decides how much moving footage is needed.
-    const avatar = await download(renderUrl, path.join(work, "avatar.mp4"));
+    const fetched = await download(renderUrl, path.join(work, rec.camera ? "take" : "avatar.mp4"));
+    const avatar = rec.camera ? await cameraToMp4(work, fetched) : fetched;
     const total = Math.max(3, await secondsOf(avatar));
     const place = rec.fields.name || rec.fields.title || "a friendly American town";
     // Moving photos (2026-11-16): with no photo of the place, moving shots of it.
@@ -340,6 +388,20 @@ export async function finishTemplateVideo(admin: Admin, rowId: string, renderUrl
       // Still made with town footage too: the opener's backdrop, and the fallback.
       const url = await placePhoto(admin, row.user_id, rec.shape, place);
       if (url) photos = [url];
+    }
+    // Your Own with no photos: free stock scenes picked from the script (2026-11-30).
+    let scenes: Awaited<ReturnType<typeof scenesFromScript>> = null;
+    if (d.photos === "own" && photos.length === 0) {
+      const { data: pr } = row.project_id
+        ? await admin.from("projects").select("ai_script").eq("id", row.project_id).single()
+        : { data: null };
+      const said = String((pr as { ai_script: { script?: string } | null } | null)?.ai_script?.script ?? "")
+        || [rec.fields.title, rec.fields.line2, rec.fields.points].filter(Boolean).join(". ");
+      scenes = said ? await scenesFromScript(said, total, rec.shape, rowId).catch(() => null) : null;
+      if (!scenes) {
+        const url = await placePhoto(admin, row.user_id, rec.shape, rec.fields.where || "a friendly American neighborhood");
+        if (url) photos = [url];
+      }
     }
     // "Open with me": the cinematic shot, made while the rest is put together.
     const openerMaking = rec.openWith
@@ -363,6 +425,7 @@ export async function finishTemplateVideo(admin: Admin, rowId: string, renderUrl
     let media: TemplateMedia[] | undefined;
     let segment: number | undefined;
     let movedCount = 0;
+    let sceneCount = 0;
     const townMade = await townMaking;
     if (townMade?.clips.length) {
       const size = clipSize(rec.shape === "vertical" ? "9:16" : "16:9");
@@ -373,6 +436,10 @@ export async function finishTemplateVideo(admin: Admin, rowId: string, renderUrl
       });
       segment = Math.max(3, townMade.seconds - 1);
       movedCount = townMade.clips.length;
+    } else if (scenes) {
+      const got = await Promise.all(scenes.clips.map((c, i) => download(c.url, path.join(work, `scene-${i}.mp4`)).then((file) => ({ file, clip: { w: c.w, h: c.h } })).catch(() => null)));
+      const ok = got.filter((x): x is { file: string; clip: { w: number; h: number } } => !!x);
+      if (ok.length) { media = ok; segment = scenes.segment; sceneCount = ok.length; }
     } else if (rec.moving && !town && usable.length) {
       const { clipSeconds } = photoTiming(total, usable.length);
       // Started no later than 4 minutes in, so a slow day can't hold the video up for long.
@@ -423,7 +490,7 @@ export async function finishTemplateVideo(admin: Admin, rowId: string, renderUrl
       metadata: {
         ...row.metadata,
         ...(openerClip && { opener_seconds: openerClip.seconds }),
-        template: { ...rec, photos, clean: pub(cleanPath), animated: !!animated, circle, music: music ?? null, musicAt: "final", openerClip, ...(rec.moving && { movedCount }) },
+        template: { ...rec, photos, clean: pub(cleanPath), animated: !!animated, circle, music: music ?? null, musicAt: "final", openerClip, ...(rec.moving && { movedCount }), ...(sceneCount && { sceneCount }) },
       },
     }).eq("id", rowId);
     await postCopy;
@@ -449,8 +516,8 @@ export async function rewordTemplateVideo(admin: Admin, userId: string, rowId: s
   const design = designById(rec.design)!;
   const clean: Record<string, string> = {};
   for (const f of design.fields) clean[f.key] = String(fields[f.key] ?? rec.fields[f.key] ?? "").slice(0, 160);
-  // The background color rides with the words.
-  clean.bg = String(fields.bg ?? rec.fields.bg ?? "").slice(0, 20);
+  // The background color (and Your Own's words color and circle side) ride with the words.
+  for (const k of STYLE_KEYS) clean[k] = String(fields[k] ?? rec.fields[k] ?? "").slice(0, 20);
   const work = tmp("tplw-");
   try {
     const cleanFile = await download(rec.clean, path.join(work, "clean.mp4"));

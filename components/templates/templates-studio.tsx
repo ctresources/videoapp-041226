@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { BackgroundPicker } from "@/components/templates/background-picker";
 import { LookPicker } from "@/components/halo/halo-sites-card";
+import { SparkleeIdeas, type Idea } from "@/components/templates/sparklee-ideas";
+import { TemplateCamera } from "@/components/templates/template-camera";
+import { putCameraTake } from "@/lib/utils/camera-upload";
 
 /**
  * Video templates (2026-11-02, the owner's approved mockup): pick a design,
@@ -15,9 +18,10 @@ import { LookPicker } from "@/components/halo/halo-sites-card";
  * photos, see a live preview, then the script, then make. The words stay
  * editable after it's made (My Sparks → Edit the words).
  */
-type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro";
+type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro" | "your_own";
 interface Field { key: string; label: string; placeholder?: string }
-interface Design { id: DesignId; name: string; blurb: string; photos: "listing" | "place" | "none"; fields: Field[]; defaults: Record<string, string> }
+interface Design { id: DesignId; name: string; blurb: string; photos: "listing" | "place" | "none" | "own"; fields: Field[]; defaults: Record<string, string> }
+const GOLD = "#e7b84a";
 interface Listing { id: string; address: string; price: string | number; beds: string | number; baths: string | number; sqft: string | number; photos: string[] }
 interface Setup { designs: Design[]; listings: Listing[]; videosLeft: number | null; accent: string; faces?: { twin: boolean; avatar: boolean }; paid?: boolean }
 interface Found { period: string; source: string; sourceUrl: string }
@@ -61,6 +65,15 @@ export function TemplatesStudio() {
   const [twinIds, setTwinIds] = useState<string[]>([]);
   const [lookId, setLookId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Your Own (2026-11-30): who's on screen, the words color and the circle's corner.
+  const [onScreen, setOnScreen] = useState<"avatar" | "camera">("avatar");
+  const [wc, setWc] = useState("");
+  const [side, setSide] = useState<"left" | "right">("right");
+  const [recording, setRecording] = useState(false);
+  const [sending, setSending] = useState(false);
+  const clipRef = useRef<HTMLInputElement>(null);
+  const own = design === "your_own";
+  const camera = own && onScreen === "camera";
 
   const d = setup?.designs.find((x) => x.id === design) ?? null;
   const pickedLook = design === "agent_intro" ? looks?.find((l) => l.id === lookId) ?? null : null;
@@ -84,8 +97,9 @@ export function TemplatesStudio() {
       setLookId(start ?? ready[0]?.id ?? null);
     }).catch(() => setLooks([]));
   }, [design, looks, setup, shape]);
-  // The background color travels with the words (fields.bg), kept across designs.
-  const words = bg ? { ...fields, bg } : fields;
+  // The background color travels with the words (fields.bg), kept across designs;
+  // Your Own's words color and circle side too.
+  const words: Record<string, string> = { ...fields, ...(bg ? { bg } : {}), ...(own ? { wc, side } : {}) };
 
   useEffect(() => {
     fetch("/api/templates").then((r) => (r.ok ? r.json() : null)).then((s: Setup | null) => {
@@ -129,7 +143,7 @@ export function TemplatesStudio() {
     }, 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setup, design, shape, fields, photos, bg, pickedLook?.preview_image_url]);
+  }, [setup, design, shape, fields, photos, bg, wc, side, pickedLook?.preview_image_url]);
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
@@ -192,7 +206,36 @@ export function TemplatesStudio() {
     } finally { setMaking(false); }
   }
 
+  /** Sparklee's Use this: her words into the boxes; When and Where only when she gave them. */
+  function applyIdea(i: Idea) {
+    setFields((f) => ({
+      ...f, headline: i.label, title: i.headline, line2: i.line2, points: i.points.join(", "),
+      ...(i.when && { when: i.when }), ...(i.where && { where: i.where }),
+    }));
+    setScript(null); setMade(null);
+  }
+
+  /** Me on camera: the take into storage, then the video put together from it. Free. */
+  async function makeFromTake(take: Blob) {
+    setRecording(false);
+    setSending(true);
+    try {
+      const put = await putCameraTake(take, crypto.randomUUID());
+      if (!("path" in put)) throw new Error("Couldn't upload the clip. Try again.");
+      const r = await fetch("/api/templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "make", design, shape, fields: words, photos, script, music, moving: moving && !!setup?.paid, cameraPath: put.path }) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) { toast.error(out.error || "Couldn't make the video."); return; }
+      setMade(out.videoId);
+      toast.success("Your video is being made.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't upload the clip.");
+    } finally { setSending(false); }
+  }
+
   if (!setup || !d) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-spark-amber" /></div>;
+  const brand = setup.accent.toLowerCase() !== GOLD;
+  const swatches = [{ k: "gold", c: GOLD, name: "Gold" }, { k: "white", c: "#ffffff", name: "White" }, ...(brand ? [{ k: "brand", c: setup.accent, name: "My brand" }] : [])];
+  const swatchOn = (k: string) => wc === k || (!wc && k === (brand ? "brand" : "gold"));
   const needsPhotos = d.photos === "listing" && photos.length === 0;
   const needsNumbers = d.id === "market_update" && !["s1", "s2", "s3"].some((k) => (fields[k] ?? "").trim());
   const needsWhen = d.id === "open_house" && !((fields.date ?? "").trim() && (fields.time ?? "").trim());
@@ -225,6 +268,16 @@ export function TemplatesStudio() {
               </select>
             </>
           )}
+          {own && (
+            <>
+              <SparkleeIdeas onUse={applyIdea} />
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">On screen</p>
+              <div className="mb-4 flex flex-wrap gap-2">
+                <button type="button" className={chip(onScreen === "avatar")} onClick={() => setOnScreen("avatar")}>AI Avatar in Circle</button>
+                <button type="button" className={chip(onScreen === "camera")} onClick={() => setOnScreen("camera")}>Me on camera</button>
+              </div>
+            </>
+          )}
           <p className="mb-1 text-[17px] font-bold text-spark-ink">Words on screen</p>
           <div className="grid gap-x-3 sm:grid-cols-2">
             {d.fields.map((f) => (
@@ -246,7 +299,7 @@ export function TemplatesStudio() {
                     )}
                   </div>
                 )}
-                <label className={`block ${(d.id === "market_update" && /^s\d/.test(f.key)) || (d.id === "open_house" && (f.key === "date" || f.key === "time")) ? "" : "sm:col-span-2"}`}>
+                <label className={`block ${(d.id === "market_update" && /^s\d/.test(f.key)) || (d.id === "open_house" && (f.key === "date" || f.key === "time")) || (own && (f.key === "when" || f.key === "where")) ? "" : "sm:col-span-2"}`}>
                   <span className="mb-1 mt-2 block text-[14px] font-semibold text-spark-ink-soft">{f.label}</span>
                   <input className={input} value={fields[f.key] ?? ""} placeholder={f.placeholder} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />
                 </label>
@@ -256,7 +309,7 @@ export function TemplatesStudio() {
 
           {d.photos !== "none" && (
             <>
-              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">{d.photos === "listing" ? "Photos" : "Photo of the place (optional)"}</p>
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">{d.photos === "listing" ? "Photos" : own ? "Photos (optional)" : "Photo of the place (optional)"}</p>
               <div className="flex flex-wrap gap-2">
                 {photos.map((u, i) => (
                   <div key={u + i} className="relative h-16 w-24 overflow-hidden rounded-lg bg-spark-rule">
@@ -289,6 +342,23 @@ export function TemplatesStudio() {
             </>
           )}
 
+          {own && (
+            <>
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Words color</p>
+              <div className="flex flex-wrap gap-2.5">
+                {swatches.map((s) => (
+                  <button key={s.k} type="button" title={s.name} aria-label={s.name} aria-pressed={swatchOn(s.k)} onClick={() => setWc(s.k)}
+                    className={`h-8 w-8 rounded-full border-2 border-white ${swatchOn(s.k) ? "shadow-[0_0_0_2px_#e7a33a]" : "shadow-[0_0_0_1px_#ece3d6]"}`} style={{ background: s.c }} />
+                ))}
+              </div>
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Circle</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={chip(side === "left")} onClick={() => setSide("left")}>Bottom left</button>
+                <button type="button" className={chip(side === "right")} onClick={() => setSide("right")}>Bottom right</button>
+              </div>
+            </>
+          )}
+
           <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Shape</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={chip(shape === "vertical")} onClick={() => setShape("vertical")}>Vertical 9:16</button>
@@ -304,14 +374,18 @@ export function TemplatesStudio() {
             <button type="button" className={chip(!music)} onClick={() => setMusic(false)}>Off</button>
           </div>
 
-          {/* A short cinematic shot of the agent first, talking with their twin (2026-11-03). */}
-          <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Open with me</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={chip(openWithMe)} onClick={() => setOpenWithMe(true)}>On</button>
-            <button type="button" className={chip(!openWithMe)} onClick={() => setOpenWithMe(false)}>Off</button>
-          </div>
+          {/* A short cinematic shot of the agent first, talking with their twin (2026-11-03). Not on Your Own. */}
+          {!own && (
+            <>
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Open with me</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={chip(openWithMe)} onClick={() => setOpenWithMe(true)}>On</button>
+                <button type="button" className={chip(!openWithMe)} onClick={() => setOpenWithMe(false)}>Off</button>
+              </div>
+            </>
+          )}
 
-          {d.id === "agent_intro" && looks && looks.length > 0 ? (
+          {own ? null : d.id === "agent_intro" && looks && looks.length > 0 ? (
             <>
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Your photo</p>
               <div className="flex flex-wrap gap-2">
@@ -339,7 +413,7 @@ export function TemplatesStudio() {
           {script === null ? (
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
               <Button onClick={() => void writeScript()} loading={writing} disabled={!!blocked}>Next · script</Button>
-              <span className="text-[14px] text-spark-ink-muted">{blocked ?? "Uses 1 short video"}</span>
+              <span className="text-[14px] text-spark-ink-muted">{blocked ?? (camera ? "Free" : "Uses 1 short video")}</span>
             </div>
           ) : (
             <div className="mt-4 flex flex-1 flex-col">
@@ -348,6 +422,17 @@ export function TemplatesStudio() {
               <div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
                 {made ? (
                   <p className="text-[15px] font-semibold text-[#0f7a52]">✓ Being made. <Link href={`/videos?highlight=${made}`} className="underline">Watch for it in My Sparks</Link></p>
+                ) : camera ? (
+                  // Me on camera (2026-11-30): record with the script as a teleprompter, or use a clip.
+                  <>
+                    <Button onClick={() => setRecording(true)} disabled={!script.trim() || sending}>Record</Button>
+                    <button type="button" onClick={() => clipRef.current?.click()} disabled={sending} className={chip(false)}>
+                      {sending ? <Loader2 size={15} className="inline animate-spin" /> : "Upload a clip"}
+                    </button>
+                    <input ref={clipRef} type="file" accept="video/*" className="hidden"
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void makeFromTake(f); }} />
+                    <button type="button" onClick={() => void writeScript()} disabled={writing} className="text-[14px] font-semibold text-[#A3660F] underline">Write it again</button>
+                  </>
                 ) : (
                   <>
                     <Button onClick={() => void make()} loading={making} disabled={!script.trim() || !!blocked}>Make video</Button>
@@ -360,6 +445,7 @@ export function TemplatesStudio() {
           )}
         </section>
       </div>
+      {recording && script && <TemplateCamera script={script} onUse={(take) => void makeFromTake(take)} onClose={() => setRecording(false)} />}
     </div>
   );
 }

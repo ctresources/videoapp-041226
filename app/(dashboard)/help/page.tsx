@@ -1309,8 +1309,9 @@ function FullGuide() {
               <span className="block mt-1.5">
                 <strong>Quick Reels Templates</strong>, the button on Spark Studio&apos;s first screen,
                 makes a short designed reel. Pick <strong>Just Listed</strong>, <strong>Open
-                House</strong>, <strong>Luxury Listing</strong>, <strong>Market Update</strong>,{" "}
-                <strong>Neighborhood Spotlight</strong> or <strong>Agent Introduction</strong>. Your name,
+                House</strong>, <strong>Market Update</strong>,{" "}
+                <strong>Neighborhood Spotlight</strong>, <strong>Agent Introduction</strong> or{" "}
+                <strong>Your Own</strong>. Your name,
                 brokerage, phones and a saved listing fill in the words on screen, and you can change any
                 of them. On Open House, add the <strong>Date</strong> and <strong>Time</strong>; they go
                 on the video in a gold bar, and the script invites people to stop by. On Market Update,{" "}
@@ -1320,6 +1321,20 @@ function FullGuide() {
                 and month go on the video under the numbers, as <strong>Source:</strong>; edit or clear
                 it in the <strong>Source</strong> box. On Agent Introduction, <strong>Your photo</strong>{" "}
                 picks which of your looks is in the big circle.
+              </span>
+              {/* Your Own (2026-11-30, the owner's approved mockup). */}
+              <span className="block mt-1.5" id="your-own-template">
+                <strong>Your Own</strong> is for any topic or event. <strong>Ask Sparklee</strong> for
+                ideas by typing or with the mic, and <strong>Use this</strong> fills in the words. Every
+                box is optional: <strong>Label</strong>, <strong>Headline</strong>, <strong>Line 2</strong>,{" "}
+                <strong>When</strong> and <strong>Where</strong> (shown in a bar, and the script invites
+                people to come), <strong>Points</strong>, and your name and phones. Pick the{" "}
+                <strong>Words color</strong> and whether your <strong>Circle</strong> sits bottom left or
+                bottom right. Add your own photos, or leave them out and scenes are picked from your
+                script. Under <strong>On screen</strong>, choose <strong>AI Avatar in Circle</strong>,
+                which uses one video, or <strong>Me on camera</strong>, which is free: after the script,{" "}
+                <strong>Record</strong> reads it to you as a teleprompter, or{" "}
+                <strong>Upload a clip</strong> you already have.
               </span>
               <span className="block mt-1.5">
                 Add up to 12 photos; each slowly zooms and fades into the next.{" "}

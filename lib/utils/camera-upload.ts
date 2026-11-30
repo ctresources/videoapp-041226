@@ -95,18 +95,7 @@ export async function uploadCameraRecording(
     purpose?: string;
   } = {},
 ): Promise<{ videoId: string; title: string; projectId: string | null; alreadySaved?: boolean }> {
-  const ext = videoExtensionForType(blob.type);
-
-  const urlRes = await fetch("/api/video/camera-upload-url", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ext, key: opts.idempotencyKey }),
-  });
-  const urlData = await urlRes.json();
-  if (!urlRes.ok) {
-    throw stagedError(urlData.error || "Failed to prepare upload", "before-upload", urlData.code);
-  }
-
+  const put = await putCameraTake(blob, opts.idempotencyKey);
   /**
    * The save already worked, and this browser never heard.
    *
@@ -115,13 +104,53 @@ export async function uploadCameraRecording(
    * Returning here is what lets the caller drop its device copy instead of
    * saving the same recording a second time.
    */
+  if ("alreadySaved" in put) {
+    return { videoId: put.videoId, title: opts.title || "Camera Recording", projectId: put.projectId, alreadySaved: true };
+  }
+
+  const res = await fetch("/api/video/save-camera-recording", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ storagePath: put.path, ...opts }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    // The gate's `code` is the difference between a toast someone can act on
+    // and one they cannot, and throwing a bare Error threw it away. Attached
+    // to the error so the recorder can offer the plan page. The file is in
+    // storage by now, which is what the stage says.
+    throw stagedError(data.error || "Failed to save video", "after-upload", data.code);
+  }
+
+  return {
+    videoId: data.videoId as string,
+    title: (data.title as string) || opts.title || "Camera Recording",
+    // The project this recording belongs to, so the caller can offer the
+    // Share Kit — the titles, description, hashtags and blog article that are
+    // written for a camera video as much as for a rendered one.
+    projectId: (data.projectId as string | undefined) ?? null,
+  };
+}
+
+/**
+ * The first half of a camera save: the take into this account's camera
+ * folder by a signed URL, never through our server. Also used on its own by
+ * Your Own's Me on camera (2026-11-30), which makes a template video from the
+ * take instead of saving it as a video of its own.
+ */
+export async function putCameraTake(blob: Blob, key?: string): Promise<{ path: string } | { alreadySaved: true; videoId: string; projectId: string | null }> {
+  const ext = videoExtensionForType(blob.type);
+  const urlRes = await fetch("/api/video/camera-upload-url", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ext, key }),
+  });
+  const urlData = await urlRes.json();
+  if (!urlRes.ok) {
+    throw stagedError(urlData.error || "Failed to prepare upload", "before-upload", urlData.code);
+  }
   if (urlData.alreadySaved && urlData.videoId) {
-    return {
-      videoId: urlData.videoId as string,
-      title: opts.title || "Camera Recording",
-      projectId: (urlData.projectId as string | undefined) ?? null,
-      alreadySaved: true,
-    };
+    return { alreadySaved: true, videoId: urlData.videoId as string, projectId: (urlData.projectId as string | undefined) ?? null };
   }
 
   const supabase = createClient();
@@ -145,27 +174,5 @@ export async function uploadCameraRecording(
     }
     throw stagedError(raw || "Upload failed", "before-upload");
   }
-
-  const res = await fetch("/api/video/save-camera-recording", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ storagePath: urlData.path, ...opts }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    // The gate's `code` is the difference between a toast someone can act on
-    // and one they cannot, and throwing a bare Error threw it away. Attached
-    // to the error so the recorder can offer the plan page. The file is in
-    // storage by now, which is what the stage says.
-    throw stagedError(data.error || "Failed to save video", "after-upload", data.code);
-  }
-
-  return {
-    videoId: data.videoId as string,
-    title: (data.title as string) || opts.title || "Camera Recording",
-    // The project this recording belongs to, so the caller can offer the
-    // Share Kit — the titles, description, hashtags and blog article that are
-    // written for a camera video as much as for a rendered one.
-    projectId: (data.projectId as string | undefined) ?? null,
-  };
+  return { path: urlData.path as string };
 }

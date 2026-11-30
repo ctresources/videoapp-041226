@@ -7,6 +7,11 @@ import { accentOf, facesOf, hasNumbers, makeTemplateVideo, previewImage, rewordT
 import { ALLOWANCE_SELECT, availableFor } from "@/lib/utils/video-allowance";
 import { hasAdminPerks } from "@/lib/utils/roles";
 import { getAccessLevel, isPaidLevel } from "@/lib/access";
+import { waitUntil } from "@vercel/functions";
+import { cameraGateResponse } from "@/lib/utils/free-trial";
+import { finishTemplateVideo } from "@/lib/templates/make";
+import { openaiChatJson } from "@/lib/api/openai-chat";
+import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 
 export const dynamic = "force-dynamic";
 // Changing the words re-makes the video's picture (about a minute).
@@ -36,7 +41,7 @@ export async function GET() {
   const prof = { name: p?.full_name, mobile: p?.mobile_phone || p?.phone, office: p?.company_phone, company: p?.company_name, website: p?.website, city: p?.location_city, state: p?.location_state };
   const { data: allow } = await s.admin.from("profiles").select(ALLOWANCE_SELECT).eq("id", s.user.id).single();
   return NextResponse.json({
-    designs: DESIGNS.map((d) => ({ ...d, defaults: defaultFields(d.id, prof) })),
+    designs: DESIGNS.filter((d) => !d.hidden).map((d) => ({ ...d, defaults: defaultFields(d.id, prof) })),
     profile: prof, accent: accentOf(p), listings, faces: facesOf(p),
     // Moving photos are paid plans only (2026-11-16).
     paid: isPaidLevel(getAccessLevel(p)),
@@ -58,7 +63,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(r);
   }
   if (!designById(design)) return NextResponse.json({ error: "Pick a design." }, { status: 400 });
+  // A hidden design (Luxury Listing) only for videos already made with it.
+  if (designById(design)!.hidden && b.action !== "preview") return NextResponse.json({ error: "Pick a design." }, { status: 400 });
   const p = await templateProfile(s.admin, s.user.id);
+
+  /**
+   * Ask Sparklee (Your Own, 2026-11-30, the owner's approved mockup): a short
+   * chat for ideas. Each idea comes back as the words on screen, so Use this
+   * fills them in.
+   */
+  if (b.action === "ideas") {
+    const turns = (Array.isArray(b.messages) ? b.messages : []).slice(-10)
+      .map((m) => ({ role: (m as { role?: string })?.role === "assistant" ? "assistant" as const : "user" as const, content: String((m as { content?: unknown })?.content ?? "").slice(0, 1500) }))
+      .filter((m) => m.content.trim());
+    if (!turns.length || turns[turns.length - 1].role !== "user") return NextResponse.json({ error: "Ask for ideas first." }, { status: 400 });
+    const month = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
+    const where = [p?.location_city, p?.location_state].filter(Boolean).join(", ");
+    const system = `You are Sparklee, the friendly helper inside SparkReels. You give a real estate agent${where ? ` in ${where}` : ""} ideas for a short social video with words on screen. It is ${month}. Reply with exactly 3 ideas unless asked for something else, each different. Keep words short: label up to 3 words in capitals, headline up to 6 words, line2 up to 8 words, up to 3 points of 1 to 4 words each. Fill when and where only for an event the agent described; never invent dates, places, prices or numbers. ${FAIR_HOUSING_GUARDRAIL}
+Return ONLY JSON: {"reply":"one short friendly sentence","ideas":[{"label":"...","headline":"...","line2":"...","points":["..."],"when":"","where":""}]}`;
+    const out = await openaiChatJson(system, turns, { label: "your-own-ideas", maxTokens: 900, timeoutMs: 40_000 }).catch(() => null);
+    const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+    const ideas = (Array.isArray(out?.ideas) ? (out!.ideas as Record<string, unknown>[]) : []).slice(0, 5).map((i) => ({
+      label: str(i.label, 30), headline: str(i.headline, 80), line2: str(i.line2, 100),
+      points: (Array.isArray(i.points) ? i.points : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 4),
+      when: str(i.when, 60), where: str(i.where, 60),
+    })).filter((i) => i.headline);
+    if (!ideas.length && !str(out?.reply, 300)) return NextResponse.json({ error: "Sparklee couldn't answer just now. Try again." }, { status: 502 });
+    return NextResponse.json({ reply: str(out?.reply, 300), ideas });
+  }
 
   if (b.action === "preview") {
     const photo = typeof b.photo === "string" && /^https:\/\//.test(b.photo) ? b.photo : null;
@@ -92,9 +124,20 @@ export async function POST(req: NextRequest) {
     const head = (fields.headline || d.name).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
     const title = String(b.title ?? "").trim().slice(0, 100) || [head, fields.address || fields.name || fields.title].filter(Boolean).join(": ");
     const face = b.face === "avatar" ? "avatar" : b.face === "twin" ? "twin" : undefined;
+    // Me on camera (Your Own, 2026-11-30): a take already uploaded to this account's camera folder.
+    let cameraUrl: string | undefined;
+    if (b.cameraPath !== undefined) {
+      const cp = String(b.cameraPath);
+      if (!new RegExp(`^camera-recordings/${s.user.id}/[A-Za-z0-9-]+\\.(webm|mp4|mov)$`).test(cp)) return NextResponse.json({ error: "That clip can't be used. Record or upload it again." }, { status: 400 });
+      const gate = await cameraGateResponse(s.user.id);
+      if (gate) return gate;
+      cameraUrl = s.admin.storage.from("assets").getPublicUrl(cp).data.publicUrl;
+    }
     const r = await makeTemplateVideo(s.admin, s.user, { design, shape, fields, photos, script: String(b.script ?? ""), title, face, music: b.music !== false, openWithMe: b.openWithMe === true, moving: b.moving === true,
-      lookId: typeof b.lookId === "string" ? b.lookId.slice(0, 80) : undefined });
+      lookId: typeof b.lookId === "string" ? b.lookId.slice(0, 80) : undefined, cameraUrl });
     if ("error" in r) return NextResponse.json({ error: r.error, code: r.code }, { status: r.status });
+    // No render to wait for: put it together now, after the reply.
+    if (cameraUrl) waitUntil(finishTemplateVideo(s.admin, r.videoId, cameraUrl));
     return NextResponse.json(r);
   }
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });

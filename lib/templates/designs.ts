@@ -16,17 +16,29 @@ const opentype = ((opentypeNs as unknown as { default?: typeof opentypeNs }).def
  */
 
 export const TEMPLATE_FEATURE = "video_templates";
-export type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro";
+export type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro" | "your_own";
 export type Shape = "vertical" | "horizontal";
 export const SIZE: Record<Shape, { w: number; h: number }> = { horizontal: { w: 1280, h: 720 }, vertical: { w: 720, h: 1280 } };
 
 export interface Field { key: string; label: string; placeholder?: string }
 export interface Design {
   id: DesignId; name: string; blurb: string;
-  /** Listing designs use the listing's photos; Market and Neighborhood one place photo; Agent Intro none. */
-  photos: "listing" | "place" | "none";
+  /**
+   * Listing designs use the listing's photos; Market and Neighborhood one place
+   * photo; Agent Intro none; Your Own any photos, or scenes from the script.
+   */
+  photos: "listing" | "place" | "none" | "own";
   fields: Field[];
+  /** Off the picker; kept so videos already made with it can still have their words changed. */
+  hidden?: boolean;
 }
+
+/**
+ * Choices that ride with the words (like the background color, fields.bg) so
+ * Edit the words keeps them: Your Own's words color and circle side.
+ */
+export const STYLE_KEYS = ["bg", "wc", "side"] as const;
+export const isStyleKey = (k: string) => (STYLE_KEYS as readonly string[]).includes(k);
 
 /**
  * The agent's name, brokerage and both phones on every design (2026-11-03,
@@ -44,7 +56,8 @@ export const DESIGNS: Design[] = [
   { id: "open_house", name: "Open House", blurb: "Gold label, address, and the day and time in a gold bar.", photos: "listing",
     fields: [{ key: "headline", label: "Label" }, { key: "address", label: "Address" }, { key: "date", label: "Date", placeholder: "Saturday, Nov 8" }, { key: "time", label: "Time", placeholder: "1–4 PM" },
       { key: "price", label: "Price" }, { key: "details", label: "Details", placeholder: "3 beds · 2.5 baths · 2,140 sq ft" }, ...CONTACT] },
-  { id: "luxury", name: "Luxury Listing", blurb: "Cinema bars, elegant type, gold accents.", photos: "listing",
+  // Off the picker since 2026-11-30 (the owner's ask: Just Listed covers it).
+  { id: "luxury", name: "Luxury Listing", blurb: "Cinema bars, elegant type, gold accents.", photos: "listing", hidden: true,
     fields: [{ key: "headline", label: "Headline" }, { key: "address", label: "Address" }, { key: "price", label: "Price line" }, { key: "details", label: "Details" }, ...CONTACT] },
   { id: "market_update", name: "Market Update", blurb: "Three numbers on screen while the agent explains them.", photos: "place",
     fields: [{ key: "headline", label: "Label" }, { key: "title", label: "Title" },
@@ -57,6 +70,11 @@ export const DESIGNS: Design[] = [
     fields: [{ key: "headline", label: "Label" }, { key: "name", label: "Neighborhood" }, { key: "highlights", label: "Highlights (comma between)", placeholder: "Walkable, Top schools, Riverfront park" }, ...CONTACT] },
   { id: "agent_intro", name: "Agent Introduction", blurb: "Big portrait, name, brokerage, phones and website, with their logo.", photos: "none",
     fields: [{ key: "headline", label: "Label" }, { key: "name", label: "Your name" }, { key: "role", label: "Title and brokerage" }, { key: "phones", label: "Phones" }, { key: "website", label: "Website" }] },
+  // Your Own (2026-11-30, the owner's approved mockup): any topic or event, every box optional.
+  { id: "your_own", name: "Your Own", blurb: "Any topic, your words, your look.", photos: "own",
+    fields: [{ key: "headline", label: "Label", placeholder: "DECEMBER TIP" }, { key: "title", label: "Headline" }, { key: "line2", label: "Line 2" },
+      { key: "when", label: "When", placeholder: "Sat, Dec 13 · 10 AM" }, { key: "where", label: "Where", placeholder: "Cary Library" },
+      { key: "points", label: "Points (comma between)", placeholder: "Free coffee, Q&A, Lender on site" }, ...CONTACT] },
 ];
 export const designById = (id: string) => DESIGNS.find((d) => d.id === id) ?? null;
 
@@ -395,6 +413,71 @@ export function layout(id: DesignId, shape: Shape, f: Record<string, string>, ac
       contact(W * 0.96, H * 0.085, "end", W * 0.45, 20);
     }
     ring = "#ffffff";
+  } else if (id === "your_own") {
+    // Your Own (2026-11-30): label, headline, line 2, a When · Where bar and
+    // points, each only when filled in. Words color and circle side are the
+    // agent's (fields.wc, fields.side); the circle stays in a bottom corner.
+    const A = f.wc === "white" ? "#ffffff" : f.wc === "gold" ? "#e7b84a" : accent;
+    ring = A;
+    const right = f.side !== "left";
+    const x = v ? W * 0.06 : right ? W * 0.045 : W * 0.43;
+    const maxW = v ? W * 0.88 : W * 0.52;
+    put("panel"); // drawn first, sized once the words are placed
+    let y = v ? H * 0.05 : H * 0.08;
+    const lt = g("headline").toUpperCase();
+    if (lt) {
+      const ks = fit(lt, maxW * 0.9, v ? 40 : 34, 18, "display", 2);
+      const kw = width(lt, ks, "display", 2) + ks * 1.1;
+      put("label", `<rect x="${x}" y="${y}" width="${kw}" height="${ks * 1.6}" rx="${ks * 0.18}" fill="${A}"/>`);
+      put("label", line(lt, x + ks * 0.55, y + ks * 1.17, ks, ink(A), "display", "start", 2));
+      y += ks * 1.6 + (v ? 30 : 24);
+    }
+    const t = wrap(g("title"), maxW, v ? 66 : 56, v ? 34 : 30, 3, "display");
+    t.lines.forEach((l, i) => put("title", line(l, x, y + t.size * 0.9 + i * t.size * 1.08, t.size, "#fff", "display")));
+    if (t.lines.length) y += t.lines.length * t.size * 1.08 + (v ? 12 : 10);
+    const l2 = wrap(g("line2"), maxW, v ? 32 : 26, 18, 2, "text");
+    l2.lines.forEach((l, i) => put("line2", line(l, x, y + l2.size * 0.95 + i * l2.size * 1.3, l2.size, "#f1e6cf", "text")));
+    if (l2.lines.length) y += l2.lines.length * l2.size * 1.3 + (v ? 18 : 14);
+    // When and Where in a bar of the words color: one line, or one above the other.
+    const ww = [g("when"), g("where")].filter(Boolean);
+    if (ww.length) {
+      const pad = v ? 20 : 16;
+      const one = ww.join("  ·  ");
+      const os = fit(one, maxW - pad * 2, v ? 36 : 30, 20, "display");
+      const two = ww.length === 2 && width(one, os, "display") > maxW - pad * 2;
+      const wl = two ? ww : [one];
+      const ws = two ? Math.min(...wl.map((l) => fit(l, maxW - pad * 2, v ? 36 : 30, 16, "display"))) : os;
+      const lh = ws * 1.2, py = ws * 0.36;
+      const bh = wl.length * lh + py * 2;
+      const bw = Math.max(...wl.map((l) => width(l, ws, "display"))) + pad * 2;
+      put("when", `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="${ws * 0.22}" fill="${A}"/>`);
+      wl.forEach((l, i) => put("when", line(l, x + pad, y + py + i * lh + ws * 0.95, ws, ink(A), "display")));
+      y += bh + (v ? 22 : 16);
+    }
+    const ps = v ? 30 : 24;
+    g("points").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 4).forEach((p, i) => {
+      const s = fit(p, maxW - ps * 1.2, ps, 16, "text");
+      put(`pt${i}`, `<circle cx="${x + ps * 0.3}" cy="${y + s * 0.62}" r="${ps * 0.2}" fill="${A}"/>`);
+      put(`pt${i}`, line(p, x + ps * 1.1, y + s * 0.95, s, "#fff", "text"));
+      y += s * 1.55;
+    });
+    // A dark panel behind the words so they read over any picture.
+    if (v) {
+      defs.push(`<linearGradient id="pan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh("#0e121a")}" stop-opacity="0.85"/><stop offset="0.75" stop-color="${sh("#0e121a")}" stop-opacity="0.7"/><stop offset="1" stop-color="${sh("#0e121a")}" stop-opacity="0"/></linearGradient>`);
+      groups.panel.push(`<rect x="0" y="0" width="${W}" height="${Math.max(H * 0.35, y + 70)}" fill="url(#pan)"/>`);
+      const cd = W * 0.36;
+      circle = { cx: right ? W - W * 0.05 - cd / 2 : W * 0.05 + cd / 2, cy: H * 0.85 - cd / 2, d: cd };
+      defs.push(`<linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh("#000")}" stop-opacity="0"/><stop offset="1" stop-color="${sh("#000")}" stop-opacity="0.8"/></linearGradient>`);
+      put("foot", `<rect x="0" y="${H * 0.84}" width="${W}" height="${H * 0.16}" fill="url(#foot)"/>`);
+      contact(x, H * 0.915, "start", maxW, 22);
+    } else {
+      const [o0, o1] = right ? ["0", "1"] : ["1", "0"];
+      defs.push(`<linearGradient id="pan" x1="${o0}" y1="0" x2="${o1}" y2="0"><stop offset="0" stop-color="${sh("#0e121a")}" stop-opacity="0.92"/><stop offset="0.72" stop-color="${sh("#0e121a")}" stop-opacity="0.85"/><stop offset="1" stop-color="${sh("#0e121a")}" stop-opacity="0"/></linearGradient>`);
+      groups.panel.push(`<rect x="${right ? 0 : W * 0.38}" y="0" width="${W * 0.62}" height="${H}" fill="url(#pan)"/>`);
+      const cd = W * 0.22;
+      circle = { cx: right ? W - W * 0.035 - cd / 2 : W * 0.035 + cd / 2, cy: H - W * 0.035 - cd / 2, d: cd };
+      contact(x, H * 0.885, "start", maxW, 20);
+    }
   } else {
     // agent_intro: the background is drawn here too, with a hole for the agent's
     // circle, so a new color can be laid on later without a new video (2026-11-03).
@@ -497,6 +580,7 @@ export function defaultFields(id: DesignId, p: {
     case "luxury": return { headline: "Luxury Listing", address: listing?.address ?? "", price: price ? `Offered at ${price}` : "", details, ...contact };
     case "market_update": return { headline: `Market Update · ${month}`, title: `${town} Housing Market`, s1: "", s1l: "Median price", s1c: "", s2: "", s2l: "Days on market", s2c: "", s3: "", s3l: "Homes sold", s3c: "", source: "", ...contact };
     case "neighborhood": return { headline: "Neighborhood Spotlight", name: town, highlights: "", ...contact };
+    case "your_own": return { headline: "", title: "", line2: "", when: "", where: "", points: "", ...contact };
     default: return { headline: "Meet your agent", name: p.name ?? "", role: [p.city ? `Your ${p.city} REALTOR®` : "REALTOR®", p.company].filter(Boolean).join(" · "), phones, website: (p.website ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "") };
   }
 }

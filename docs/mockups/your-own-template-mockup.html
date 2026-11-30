@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Own template mockup</title>
+<style>
+  :root { --ink:#1f1a14; --soft:#4a4036; --muted:#7a6f63; --rule:#ece3d6; --amber:#e7a33a; --gold:#A3660F; --cream:#faf7f2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+  .page { max-width:1240px; margin:24px auto; padding:0 16px; }
+  h1 { font-size:26px; margin:0 0 16px; }
+  .designs { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; margin-bottom:20px; }
+  @media (max-width:1100px) { .designs { grid-template-columns:repeat(4,1fr); } }
+  @media (max-width:640px) { .designs { grid-template-columns:repeat(2,1fr); } }
+  .d { background:#fff; border:2px solid var(--rule); border-radius:12px; padding:12px; }
+  .d b { display:block; font-size:16px; }
+  .d span { display:block; font-size:13px; color:var(--muted); margin-top:2px; line-height:1.3; }
+  .d.on { border-color:var(--amber); box-shadow:0 0 0 3px #fbeacc; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch; }
+  @media (max-width:900px) { .cols { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--rule); border-radius:16px; padding:16px; display:flex; flex-direction:column; }
+  .h { font-size:17px; font-weight:700; margin:18px 0 6px; }
+  .h:first-child { margin-top:0; }
+  .lab { display:block; font-size:14px; font-weight:600; color:var(--soft); margin:8px 0 4px; }
+  input, textarea { width:100%; border:1px solid var(--rule); border-radius:10px; padding:9px 11px; font-size:15px; font-family:inherit; color:var(--ink); background:#fff; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--rule); border-radius:999px; padding:6px 14px; font-size:14px; font-weight:600; color:var(--soft); background:#fff; }
+  .chip.on { border-color:var(--amber); background:#fff6e6; color:#7a4a08; }
+  .sw { width:30px; height:30px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--rule); display:inline-block; }
+  .sw.on { box-shadow:0 0 0 2px var(--amber); }
+  /* Sparklee */
+  .sparklee { border:1px solid #f1d9ad; background:#fffaf1; border-radius:14px; padding:12px; }
+  .sp-head { display:flex; align-items:center; gap:8px; font-weight:700; font-size:16px; margin-bottom:8px; }
+  .star { width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,#f5c25b,#c98a1e); display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; }
+  .msgs { max-height:250px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+  .me { align-self:flex-end; background:var(--gold); color:#fff; border-radius:14px 14px 4px 14px; padding:8px 12px; font-size:14px; max-width:80%; }
+  .her { align-self:flex-start; background:#fff; border:1px solid var(--rule); border-radius:14px 14px 14px 4px; padding:10px 12px; font-size:14px; max-width:92%; }
+  .idea { border-top:1px solid var(--rule); padding:8px 0 4px; display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+  .idea:first-of-type { border-top:0; padding-top:4px; }
+  .idea b { display:block; font-size:14px; }
+  .idea small { color:var(--muted); font-size:12.5px; }
+  .use { flex:none; border:1px solid var(--amber); color:#7a4a08; background:#fff6e6; border-radius:8px; padding:4px 10px; font-size:12.5px; font-weight:700; }
+  .ask { display:flex; gap:8px; margin-top:10px; }
+  .ask input { flex:1; }
+  .mic, .send { flex:none; width:40px; height:40px; border-radius:10px; border:1px solid var(--rule); background:#fff; display:flex; align-items:center; justify-content:center; }
+  .send { background:linear-gradient(90deg,#f59e0b,#ea580c); border:0; color:#fff; }
+  .photos { display:flex; gap:8px; flex-wrap:wrap; }
+  .ph { width:96px; height:64px; border-radius:8px; background:linear-gradient(135deg,#cbb89a,#7d6a4f); }
+  .add { width:96px; height:64px; border-radius:8px; border:2px dashed var(--rule); display:flex; align-items:center; justify-content:center; color:var(--gold); font-weight:600; font-size:13px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .full { grid-column:1 / -1; }
+  /* Preview */
+  .pv { margin:0 auto; width:100%; max-width:300px; aspect-ratio:9/16; border-radius:12px; overflow:hidden; position:relative; background:linear-gradient(180deg,#3b4a5c,#1b2430); }
+  .pv .lbl { position:absolute; top:44px; left:22px; background:#e7b84a; color:#1a1510; font-weight:800; font-size:12px; letter-spacing:.08em; padding:5px 10px; border-radius:4px; }
+  .pv .hl { position:absolute; top:80px; left:22px; right:22px; color:#fff; font-weight:800; font-size:27px; line-height:1.08; }
+  .pv .l2 { position:absolute; top:178px; left:22px; right:22px; color:#f3e3c0; font-size:14px; }
+  .pv .bar { position:absolute; top:210px; left:22px; right:22px; background:#e7b84a; color:#1a1510; font-weight:800; font-size:13px; padding:7px 10px; border-radius:4px; }
+  .pv ul { position:absolute; top:252px; left:22px; right:22px; margin:0; padding:0; list-style:none; color:#fff; font-size:14px; font-weight:600; }
+  .pv li { margin:7px 0; }
+  .pv li:before { content:"✦ "; color:#e7b84a; }
+  .pv .circle { position:absolute; bottom:70px; right:20px; width:110px; height:110px; border-radius:50%; border:3px solid #e7b84a; background:radial-gradient(circle at 50% 40%,#d9b99a 0 28%,#6b5440 29% 100%); }
+  .pv .contact { position:absolute; bottom:22px; left:22px; right:22px; color:#fff; font-size:11px; opacity:.9; }
+  .foot { margin-top:auto; padding-top:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .btn { border:0; border-radius:10px; padding:10px 18px; font-weight:700; font-size:15px; color:#fff; background:linear-gradient(90deg,#f59e0b,#ea580c); }
+  .note { font-size:14px; color:var(--gold); font-weight:600; text-decoration:underline; }
+  textarea { resize:vertical; }
+  svg { width:18px; height:18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Quick Reels Templates</h1>
+
+  <div class="designs">
+    <div class="d"><b>Just Listed</b><span>Agent in a circle, gold label, address and price over the photos.</span></div>
+    <div class="d"><b>Open House</b><span>Gold label, address, and the day and time in a gold bar.</span></div>
+    <div class="d"><b>Luxury Listing</b><span>Cinema bars, elegant type, gold accents.</span></div>
+    <div class="d"><b>Market Update</b><span>Three numbers on screen while the agent explains them.</span></div>
+    <div class="d"><b>Neighborhood Spotlight</b><span>The place name big, three highlights, agent in a circle.</span></div>
+    <div class="d"><b>Agent Introduction</b><span>Big portrait, name, brokerage, phones and website, with their logo.</span></div>
+    <div class="d on"><b>Your Own</b><span>Any topic, your words, your look.</span></div>
+  </div>
+
+  <div class="cols">
+    <section class="card">
+      <div class="sparklee">
+        <div class="sp-head"><span class="star">★</span> Ask Sparklee</div>
+        <div class="msgs">
+          <div class="me">Ideas for a December reel</div>
+          <div class="her">
+            <div class="idea"><div><b>Selling in December</b><small>3 reasons serious buyers shop now</small></div><button class="use">Use this</button></div>
+            <div class="idea"><div><b>Holiday Home Prep</b><small>Stage, light, and price it right</small></div><button class="use">Use this</button></div>
+            <div class="idea"><div><b>2027 Market Outlook</b><small>What rates may do next year</small></div><button class="use">Use this</button></div>
+          </div>
+        </div>
+        <div class="ask">
+          <input placeholder="Ask for ideas">
+          <button class="mic" aria-label="Speak"><svg viewBox="0 0 24 24" fill="none" stroke="#A3660F" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+          <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+        </div>
+      </div>
+
+      <p class="h">On screen</p>
+      <div class="chips"><span class="chip">AI Avatar in Circle</span><span class="chip on">Me on camera</span></div>
+
+      <p class="h">Words on screen</p>
+      <div class="grid2">
+        <label class="full"><span class="lab">Label</span><input value="DECEMBER TIP"></label>
+        <label class="full"><span class="lab">Headline</span><input value="Selling in December"></label>
+        <label class="full"><span class="lab">Line 2</span><input value="Why serious buyers shop now"></label>
+        <label><span class="lab">When</span><input value="Sat, Dec 13 · 10 AM"></label>
+        <label><span class="lab">Where</span><input value="Cary Library"></label>
+        <label class="full"><span class="lab">Points (comma between)</span><input value="Less competition, Motivated buyers, Year-end moves"></label>
+        <label class="full"><span class="lab">Your name and brokerage</span><input value="Carmella Thompson · eXp Realty"></label>
+        <label class="full"><span class="lab">Phones</span><input value="Mobile (555) 010-2030"></label>
+      </div>
+
+      <p class="h">Photos (optional)</p>
+      <div class="photos"><div class="ph"></div><div class="add">+ Add</div></div>
+
+      <p class="h">Words color</p>
+      <div class="chips">
+        <span class="sw on" style="background:#e7b84a" title="Gold"></span>
+        <span class="sw" style="background:#ffffff" title="White"></span>
+        <span class="sw" style="background:#2563eb" title="Brand"></span>
+      </div>
+
+      <p class="h">Circle</p>
+      <div class="chips"><span class="chip">Bottom left</span><span class="chip on">Bottom right</span></div>
+
+      <p class="h">Shape</p>
+      <div class="chips"><span class="chip on">Vertical 9:16</span><span class="chip">Horizontal 16:9</span></div>
+
+      <p class="h">Background</p>
+      <div class="chips"><span class="chip on">Standard</span><span class="chip">Navy</span><span class="chip">Black</span><span class="chip">Charcoal</span><span class="chip">Burgundy</span><span class="chip">Forest</span><span class="chip">My brand</span></div>
+
+      <p class="h">Music</p>
+      <div class="chips"><span class="chip on">On</span><span class="chip">Off</span></div>
+
+      <p class="h">Open with me</p>
+      <div class="chips"><span class="chip">On</span><span class="chip on">Off</span></div>
+    </section>
+
+    <section class="card">
+      <p class="h">Preview</p>
+      <div class="pv">
+        <span class="lbl">DECEMBER TIP</span>
+        <div class="hl">Selling in December</div>
+        <div class="l2">Why serious buyers shop now</div>
+        <div class="bar">Sat, Dec 13 · 10 AM &nbsp;|&nbsp; Cary Library</div>
+        <ul><li>Less competition</li><li>Motivated buyers</li><li>Year-end moves</li></ul>
+        <div class="circle"></div>
+        <div class="contact">Carmella Thompson · eXp Realty<br>Mobile (555) 010-2030</div>
+      </div>
+      <span class="lab" style="margin-top:16px">Script · 112 words</span>
+      <textarea rows="6">December is one of the best months to sell. Fewer homes compete for attention, and the buyers out looking are serious, often moving for a new job before the year ends. If you're thinking about selling, join me Saturday, December 13 at 10 AM at the Cary Library…</textarea>
+      <div class="foot">
+        <button class="btn">Record</button>
+        <span class="chip">Upload a clip</span>
+        <span class="note">Write it again</span>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

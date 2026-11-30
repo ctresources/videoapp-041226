@@ -33,6 +33,21 @@ export async function faststart(workDir: string, input: string, output: string):
   return path.join(workDir, output);
 }
 
+/**
+ * A camera take as a plain MP4 (Your Own, Me on camera, 2026-11-30). A
+ * browser recording is WebM with no length written in it, so it would read
+ * as 0 seconds; this also settles a phone's rotation and uneven frame rate.
+ * Long side at most 1280, which is more than the circle needs.
+ */
+export async function cameraToMp4(workDir: string, input: string, output = "camera.mp4"): Promise<string> {
+  await ff(workDir, [
+    "-threads", "1", "-i", input,
+    "-vf", "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))',fps=25,format=yuv420p",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "aac", "-b:a", "160k", output,
+  ]);
+  return path.join(workDir, output);
+}
+
 /** How long a video is, in seconds. */
 export const secondsOf = async (file: string) => (await probe(file)).dur;
 
