@@ -271,6 +271,13 @@ export function useHalo(userId: string | undefined) {
     if (r.ok) { toast.success("Thumbnail updated."); void loadDrafts(); }
   }, [draftAction, loadDrafts, userId]);
 
+  /** Try again on one that couldn't be written (2026-12-01). */
+  const retry = useCallback(async (d: HaloDraft) => {
+    setDrafts((list) => list.map((x) => (x.id === d.id ? { ...x, status: "writing" } : x)));
+    await draftAction({ draftId: d.id, action: "retry" });
+    void loadDrafts();
+  }, [draftAction, loadDrafts]);
+
   const skip = useCallback(async (d: HaloDraft) => {
     setDrafts((list) => list.filter((x) => x.id !== d.id));
     const r = await draftAction({ draftId: d.id, action: "skip" });
@@ -356,7 +363,7 @@ export function useHalo(userId: string | undefined) {
 
   return {
     loaded, settings, sites, drafts, pages, looks, twinLookId, twinLookIds, connected,
-    saveSettings, addSite, removeSite, patchSetup, setWhen, setPicture, skip, deletePost, useInstead, make, remake, approve, promo, markOnHalo, haloOnly,
+    saveSettings, addSite, removeSite, patchSetup, setWhen, setPicture, skip, retry, deletePost, useInstead, make, remake, approve, promo, markOnHalo, haloOnly,
     reload: loadAll,
     reloadDrafts: loadDrafts,
   };

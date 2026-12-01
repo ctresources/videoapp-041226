@@ -537,6 +537,7 @@ export function Card({ d, halo, needsVideo, onOutOfVideos }: { d: HaloDraft; hal
         {d.status === "failed" && (
           <>
             <span className="text-xs text-red-600">This one couldn&apos;t be written.</span>
+            {d.source === "halo" && <Button size="sm" onClick={() => void halo.retry(d)}>Try again</Button>}
             <button onClick={() => void halo.skip(d)} className="text-xs font-medium text-spark-ink-muted underline">Remove</button>
           </>
         )}

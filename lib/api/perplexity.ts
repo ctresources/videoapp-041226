@@ -62,13 +62,16 @@ interface SeoOutput {
  */
 export async function perplexityChat(messages: { role: string; content: string }[], model = "sonar-pro",
   /** More request options, e.g. search_domain_filter to search only some sites. */
-  extra?: Record<string, unknown>) {
+  extra?: Record<string, unknown>,
+  /** Longer waits for the script writer, whose reply carries the blog too. */
+  waits: { timeoutMs?: number; backupTimeoutMs?: number } = {}) {
   try {
-    return await perplexityChatOnly(messages, model, extra);
+    return await perplexityChatOnly(messages, model, extra, waits.timeoutMs);
   } catch (err) {
     const backup = await geminiFromMessages(guardMessages(messages), {
       search: model === "sonar-pro" && extra?.disable_search !== true,
       label: "perplexity-backup",
+      timeoutMs: waits.backupTimeoutMs,
     }).catch(() => null);
     if (backup) {
       console.warn(`[perplexity] failed, Gemini answered instead: ${err instanceof Error ? err.message.slice(0, 120) : err}`);
@@ -79,7 +82,8 @@ export async function perplexityChat(messages: { role: string; content: string }
 }
 
 async function perplexityChatOnly(messages: { role: string; content: string }[], model: string,
-  extra?: Record<string, unknown>) {
+  extra?: Record<string, unknown>,
+  timeoutMs = 50000) { // 50s — leaves buffer before Vercel's 60s limit
   if (!process.env.PERPLEXITY_API_KEY) {
     throw new Error("PERPLEXITY_API_KEY is not set. Add it to .env.local and restart the server.");
   }
@@ -93,7 +97,7 @@ async function perplexityChatOnly(messages: { role: string; content: string }[],
   let res: Response | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 50000); // 50s — leaves buffer before Vercel's 60s limit
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     res = await fetch(`${PERPLEXITY_API}/chat/completions`, {
       method: "POST",
       headers: {

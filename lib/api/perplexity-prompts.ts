@@ -11,8 +11,7 @@ import { sanitizeNarration } from "@/lib/utils/sanitize-narration";
 import { isMarketUpdateTopic, MARKET_SOURCES_BLOG, MARKET_SOURCES_SCRIPT } from "@/lib/api/market-sources";
 import { faqInstruction } from "@/lib/api/article-faq";
 import { NO_REVEAL_RULE } from "@/lib/api/ai-guard";
-
-const PERPLEXITY_API_URL = "https://api.perplexity.ai/chat/completions";
+import { perplexityChat } from "@/lib/api/perplexity";
 
 // Shared rule appended to every script prompt: the script sections are spoken
 // aloud by an avatar, so they must contain nothing a voice can't say. (The
@@ -161,30 +160,19 @@ function lengthSpec(targetWords?: number, hardMaxWords?: number): { instruction:
 
 // ─── Shared API call wrapper ──────────────────────────────────────────────────
 
+/**
+ * Through the shared helper (2026-12-01), so "too many requests" is waited out
+ * and Gemini answers when Perplexity can't. This call gave up on the first
+ * refusal, and two drafts started at the same moment lost one of them.
+ */
 async function callPerplexity(requestBody: Record<string, unknown>): Promise<string> {
-  if (!process.env.PERPLEXITY_API_KEY) {
-    throw new Error("PERPLEXITY_API_KEY is not configured.");
-  }
-
-  const response = await fetch(PERPLEXITY_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.PERPLEXITY_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(requestBody),
-  });
-
-  if (!response.ok) {
-    const err = await response.text().catch(() => "unknown");
-    console.error(`Perplexity ${response.status}:`, err);
-    throw new Error(`Perplexity ${response.status}: ${err.slice(0, 300)}`);
-  }
-
-  const data = await response.json();
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("Perplexity returned empty content");
-  return content as string;
+  const { model, messages, ...extra } = requestBody;
+  const raw = await perplexityChat(
+    messages as { role: string; content: string }[], model as string, extra,
+    { timeoutMs: 120_000, backupTimeoutMs: 100_000 },
+  );
+  // Gemini likes to dress the headings ("**HOOK:**"); the parser reads them plain.
+  return raw.replace(/^[ 	]*[#*]+[ 	]*([A-Z][A-Z0-9 ]{3,}?)[ 	]*[:*]+[:* 	]*/gm, "$1: ");
 }
 
 // ─── VIDEO TYPE 1: Market Update Report ──────────────────────────────────────

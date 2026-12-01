@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { haloSession } from "@/lib/halo/session";
 import {
-  buildThumbnail, candidates, insertDraft, planHaloDrafts, sanitizeSettings, sanitizeSetupPatch, writeHaloDraft,
+  buildThumbnail, candidates, insertDraft, planHaloDrafts, retryHaloDraft, sanitizeSettings, sanitizeSetupPatch, writeHaloDraft,
   type HaloSetup,
 } from "@/lib/halo";
 import { zoneOf } from "@/lib/autopilot";
 import { cancelScheduledPost } from "@/lib/social/cancel-scheduled";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /**
  * POST /api/halo/draft — changes to one Halo draft from the AutoSparks page.
@@ -19,6 +19,7 @@ export const maxDuration = 120;
  * { draftId, action: "picture", picture, pictureUrl? }  rebuild the thumbnail
  * { draftId, action: "delete" }               an approved one: stop it posting
  * { draftId, action: "skip" }                 set aside; its day is filled again
+ * { draftId, action: "retry" }               one that couldn't be written, again
  * { draftId, action: "haloOnly" }             finished: on the Halo post, no accounts
  * { action: "use", pageId, replaceDraftId? }  a page from "Also new on your
  *        sites": into the first open day, or in place of a draft not yet approved
@@ -172,6 +173,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "This one can't be deleted." }, { status: 409 });
     }
     if (d.halo_page_id) await s.admin.from("halo_pages").update({ status: "passed" }).eq("id", d.halo_page_id);
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === "retry") {
+    if (d.source !== "halo" || d.status !== "failed") return NextResponse.json({ error: "This draft is already written." }, { status: 409 });
+    const again = await retryHaloDraft(s.admin, s.profile, d);
+    if (!again) return NextResponse.json({ error: "No open Halo day for it. Remove another draft first." }, { status: 409 });
+    waitUntil(again.written);
     return NextResponse.json({ ok: true });
   }
 

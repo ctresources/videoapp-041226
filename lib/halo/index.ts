@@ -342,14 +342,45 @@ export async function planHaloDrafts(
 
   const pages = await candidates(admin, profile.id, s, open.length);
   const ids: string[] = [];
-  const jobs: Promise<void>[] = [];
+  const toWrite: { id: string; page: PageRow }[] = [];
   for (let i = 0; i < Math.min(open.length, pages.length); i++) {
     const id = await insertDraft(admin, profile, s, pages[i], open[i], tz);
     if (!id) continue;
     ids.push(id);
-    jobs.push(writeHaloDraft(admin, id, profile, pages[i]));
+    toWrite.push({ id, page: pages[i] });
   }
-  return { ids, written: Promise.allSettled(jobs).then(() => undefined) };
+  // One after another, not all at once (2026-12-01): started together, the
+  // second was refused as "too many requests" and failed.
+  const written = (async () => {
+    for (const w of toWrite) await writeHaloDraft(admin, w.id, profile, w.page);
+  })();
+  return { ids, written };
+}
+
+/**
+ * Try again on a Halo draft that couldn't be written (2026-12-01). It keeps its
+ * day, or takes the next open Halo day when another draft has filled it since.
+ * Null when there is nothing to write from or no open day.
+ */
+export async function retryHaloDraft(
+  admin: Admin, profile: HaloProfile, draft: { id: string; slot_at: string; halo_page_id: string | null },
+): Promise<{ written: Promise<void> } | null> {
+  if (!draft.halo_page_id) return null;
+  const { data } = await admin.from("halo_pages").select("id, url, kind, title, image_url").eq("id", draft.halo_page_id).maybeSingle();
+  const page = data as Pick<PageRow, "id" | "url" | "kind" | "title" | "image_url"> | null;
+  if (!page) return null;
+  const tz = zoneOf(profile);
+  const now = Date.now();
+  const days = [new Date(draft.slot_at), ...haloSlots(new Date(now), tz, sanitizeSettings(profile.halo_settings))
+    .filter((d) => d.getTime() > now + 3600_000)];
+  for (const day of days) {
+    // The unique day index refuses a day another draft has.
+    const { data: took } = await admin.from("autopilot_drafts")
+      .update({ status: "writing", slot_at: day.toISOString(), week_of: mondayFor(day, tz) })
+      .eq("id", draft.id).eq("status", "failed").select("id");
+    if (took?.length) return { written: writeHaloDraft(admin, draft.id, profile, page) };
+  }
+  return null;
 }
 
 /** One Halo draft row for a page and a day. Null when that day was taken meanwhile. */
