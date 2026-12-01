@@ -5,6 +5,8 @@ import { cardActive, cardColor, cardReviewsOn, cardTitle, loadCardBySlug } from 
 import { CardView } from "@/components/card/card-view";
 
 export const dynamic = "force-dynamic";
+// Without this, saved replies show instead of the agent's latest edits (2026-12-01).
+export const fetchCache = "force-no-store";
 
 /** The public Video Business Card (2026-10-30): /card/<slug>. */
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
