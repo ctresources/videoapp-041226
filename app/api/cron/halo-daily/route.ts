@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { autopilotEligible } from "@/lib/autopilot";
+import { autopilotEligible, skipPastDrafts } from "@/lib/autopilot";
 import { HALO_PROFILE_SELECT, morningRun, type HaloProfile } from "@/lib/halo";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +22,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const admin = createAdminClient();
+  // Every account's drafts, Halo or not, whose day has passed (2026-12-01).
+  const skipped = await skipPastDrafts(admin);
   const { data: siteRows } = await admin.from("halo_sites").select("user_id");
   const userIds = Array.from(new Set(((siteRows ?? []) as { user_id: string }[]).map((r) => r.user_id)));
-  if (!userIds.length) return NextResponse.json({ accounts: 0 });
+  if (!userIds.length) return NextResponse.json({ accounts: 0, skipped });
 
   const { data } = await admin.from("profiles").select(HALO_PROFILE_SELECT).in("id", userIds);
   const profiles = ((data ?? []) as HaloProfile[]).filter(autopilotEligible);
@@ -41,5 +43,5 @@ export async function GET(req: NextRequest) {
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, profiles.length) }, worker));
-  return NextResponse.json({ accounts: profiles.length, results });
+  return NextResponse.json({ accounts: profiles.length, skipped, results });
 }

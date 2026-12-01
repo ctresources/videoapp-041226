@@ -79,6 +79,63 @@ export function weekSlots(monday: string, tz: string, days: number[] = DEFAULT_D
     .map((offset) => zonedToUtc(addDays(monday, offset), time, tz));
 }
 
+/**
+ * Skips every draft whose day ended without an Approve, in the agent's own
+ * time zone (2026-12-01, the owner's ask). Run each morning by the halo-daily
+ * job. Through its own day a draft can still be approved. Approved, scheduled
+ * and posted ones are never touched, and a video already made stays in My Sparks.
+ */
+export async function skipPastDrafts(admin: Admin, now = new Date()): Promise<number> {
+  const { data } = await admin
+    .from("autopilot_drafts")
+    .select("id, user_id, slot_at")
+    .in("status", ["draft", "failed"])
+    .lt("slot_at", now.toISOString())
+    .order("slot_at")
+    .limit(1000);
+  const rows = (data ?? []) as { id: string; user_id: string; slot_at: string }[];
+  if (!rows.length) return 0;
+  const { data: profs } = await admin.from("profiles").select("id, time_zone").in("id", Array.from(new Set(rows.map((r) => r.user_id))));
+  const zone = new Map(((profs ?? []) as { id: string; time_zone: string | null }[]).map((p) => [p.id, zoneOf(p)]));
+  const past = rows.filter((r) => {
+    const tz = zone.get(r.user_id) ?? DEFAULT_TIME_ZONE;
+    return dayKey(new Date(r.slot_at), tz) < dayKey(now, tz);
+  }).map((r) => r.id);
+  let skipped = 0;
+  for (let i = 0; i < past.length; i += 100) {
+    // Still a draft and still in the past: one approved or moved meanwhile is left alone.
+    const { data: done, error } = await admin.from("autopilot_drafts").update({ status: "skipped" })
+      .in("id", past.slice(i, i + 100)).in("status", ["draft", "failed"]).lt("slot_at", now.toISOString()).select("id");
+    if (error) console.error("[autopilot] skipping past drafts:", error.message);
+    skipped += done?.length ?? 0;
+  }
+  if (skipped) console.log(`[autopilot] skipped ${skipped} draft(s) whose day has passed`);
+  return skipped;
+}
+
+const plain = (s: unknown) => (typeof s === "string" ? s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() : "");
+
+/**
+ * Whether what was just written is already another draft: the same project,
+ * or the same title as one from the last 30 days that wasn't skipped
+ * (2026-12-01, after one Halo article filled three weeks).
+ */
+export async function repeatsADraft(admin: Admin, userId: string, draftId: string, projectId: string): Promise<boolean> {
+  const { data: same } = await admin.from("autopilot_drafts").select("id")
+    .eq("user_id", userId).eq("project_id", projectId).neq("id", draftId).limit(1);
+  if (same?.length) return true;
+  const { data: p } = await admin.from("projects").select("title:ai_script->>title").eq("id", projectId).maybeSingle();
+  const title = plain((p as { title: string | null } | null)?.title);
+  if (!title) return false;
+  const { data: others } = await admin.from("autopilot_drafts")
+    .select("projects(title:ai_script->>title)")
+    .eq("user_id", userId).neq("id", draftId).not("project_id", "is", null)
+    .not("status", "in", "(skipped,failed)")
+    .gte("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString())
+    .limit(200);
+  return ((others ?? []) as unknown as { projects: { title: string | null } | null }[]).some((o) => plain(o.projects?.title) === title);
+}
+
 interface TopicIdea { topic: string; reason: string; kind: "video" | "blog" }
 
 /**
@@ -174,6 +231,7 @@ async function writeDraft(admin: Admin, draftId: string, userId: string, idea: T
     const body = await res.json().catch(() => ({}));
     const projectId = (body as { project?: { id?: string } }).project?.id;
     if (!res.ok || !projectId) throw new Error((body as { error?: string }).error || `Writer ${res.status}`);
+    if (await repeatsADraft(admin, userId, draftId, projectId)) throw new Error("It repeats another draft.");
     await admin.from("autopilot_drafts").update({ project_id: projectId, status: "draft" }).eq("id", draftId);
   } catch (err) {
     console.error(`[autopilot] draft ${draftId} failed:`, err instanceof Error ? err.message : err);

@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { renderAndSaveThumbnail } from "@/lib/utils/thumbnail-render";
 import { addDays, dayKey, weekdayOf, zonedToUtc } from "@/lib/utils/time-zone";
-import { autopilotEligible, mondayFor, zoneOf, type AutopilotProfile } from "@/lib/autopilot";
+import { autopilotEligible, mondayFor, repeatsADraft, zoneOf, type AutopilotProfile } from "@/lib/autopilot";
 import {
   affiliateDetails, classify, fetchText, readPage, sitemapUrls,
   type HaloKind,
@@ -434,6 +434,12 @@ export async function writeHaloDraft(
       renderMode: "avatar_voice",
       ...(setup.look === "circle" && { avatarStyle: "circle" }),
     });
+    // A repeat is skipped, so its day opens again for the next best page.
+    if (await repeatsADraft(admin, profile.id, draftId, projectId)) {
+      console.warn(`[halo] draft ${draftId} repeats another draft: skipped`);
+      await admin.from("autopilot_drafts").update({ status: "skipped" }).eq("id", draftId);
+      return;
+    }
     await admin.from("autopilot_drafts").update({
       project_id: projectId,
       status: "draft",

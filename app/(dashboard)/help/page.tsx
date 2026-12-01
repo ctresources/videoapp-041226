@@ -1023,7 +1023,7 @@ function FullGuide() {
                 can add the video to the post. To put a video you posted yourself on your Halo post, text Halo at
                 (415) 726-3224: &ldquo;Halo, add this video to the top of my post [your post&apos;s link]: [your
                 YouTube link]&rdquo;. <strong>Skip</strong> sets a draft aside and its day is filled with the
-                next new post.
+                next new post. A draft you don&apos;t approve by the end of its day is skipped for you.
               </span>
               {/* On your Halo post, and folding finished cards (2026-10-26). */}
               <span className="block mt-1.5">

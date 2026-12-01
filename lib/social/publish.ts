@@ -563,7 +563,9 @@ export async function publishToTargets(
         })
         .eq("project_id", video.project_id)
         .eq("user_id", userId)
-        .eq("status", "draft");
+        // Or one skipped because its day passed (2026-12-01): posting its
+        // video late still brings back Put on my Halo post.
+        .or(`status.eq.draft,and(status.eq.skipped,slot_at.lt.${new Date().toISOString()})`);
     }
   }
 
