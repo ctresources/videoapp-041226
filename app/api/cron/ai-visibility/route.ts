@@ -4,6 +4,11 @@ import { getAccessLevel, isPaidLevel } from "@/lib/access";
 import { runTown, TOWN_SELECT, type TownRow } from "@/lib/ai-visibility/run";
 
 export const dynamic = "force-dynamic";
+// Next 14 saves fetch replies (the database's and the AI engines' alike) in a
+// GET-only route even when it is force-dynamic, and the saved ones outlive a
+// deploy. From 2026-11-23 the check replayed old answers and an old list of
+// towns. This is what actually turns that off (2026-11-30).
+export const fetchCache = "force-no-store";
 export const maxDuration = 800;
 
 const BUDGET_MS = 700_000;
