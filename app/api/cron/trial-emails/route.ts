@@ -5,6 +5,8 @@ import { FREE_TRIAL_DAYS, freeTrialDaysLeft } from "@/lib/utils/free-trial";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 
 /** Send the warning when this many days or fewer remain. */
 const WARN_AT_DAYS_LEFT = 3;

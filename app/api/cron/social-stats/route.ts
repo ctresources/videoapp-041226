@@ -5,6 +5,8 @@ import { parseRef } from "@/lib/api/social-settle";
 
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 
 /** The same starting line as the YouTube figures, so the two tell one story. */
 const STATS_FROM = "2026-09-01";

@@ -8,6 +8,8 @@ import { recentChecks, summarizeTown } from "@/lib/ai-visibility/summary";
 import type { TownQuestion } from "@/lib/ai-visibility/shared";
 
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 export const maxDuration = 60;
 
 const ADMIN_URL = "https://www.sparkreels.ai/admin";

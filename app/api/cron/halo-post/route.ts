@@ -4,6 +4,8 @@ import { postReadyHaloVideos } from "@/lib/halo/post";
 import { sendDueSellerDrafts } from "@/lib/seller/auto";
 
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 export const maxDuration = 800;
 
 /**

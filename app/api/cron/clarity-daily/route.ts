@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchClarityDay } from "@/lib/security/clarity";
 
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 // Two tries of up to 55 s each (lib/security/clarity.ts).
 export const maxDuration = 130;
 

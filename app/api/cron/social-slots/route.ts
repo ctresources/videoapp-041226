@@ -22,6 +22,8 @@ import { NextRequest, NextResponse } from "next/server";
 // Without this the route is prerendered, so a build queries the database and
 // releases slots — the mistake the other crons already guard against.
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;

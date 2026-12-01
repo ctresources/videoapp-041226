@@ -4,6 +4,8 @@ import { fetchVideoStats, getValidAccessToken } from "@/lib/api/youtube";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 
 /**
  * Where this account's real publishing starts. Videos posted before it are left

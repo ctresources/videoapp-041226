@@ -4,6 +4,8 @@ import { sendFreeFollowup, type FollowupStep } from "@/lib/free-followup";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 
 /** Day after signup each follow-up is due. */
 const DUE_DAY: Record<FollowupStep, number> = { 1: 2, 2: 5, 3: 10 };

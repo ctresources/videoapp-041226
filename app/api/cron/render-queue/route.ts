@@ -6,6 +6,8 @@ import { processRenderQueue } from "@/lib/video/render-queue";
  * has free slots. Returns at once when nobody is waiting.
  */
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {

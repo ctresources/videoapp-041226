@@ -21,6 +21,8 @@ import { NextRequest, NextResponse } from "next/server";
  */
 
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 export const maxDuration = 300;
 
 const DAY = 86_400_000;

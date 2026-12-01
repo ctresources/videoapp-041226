@@ -20,6 +20,8 @@ import { NextRequest, NextResponse } from "next/server";
 // Without this the route is prerendered, so a build queries the database and
 // retires voices — the same mistake the other crons already guard against.
 export const dynamic = "force-dynamic";
+// Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
+export const fetchCache = "force-no-store";
 
 /** How quiet an account must be before its slot is taken back. */
 const IDLE_DAYS = 7;
