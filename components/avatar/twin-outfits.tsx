@@ -17,11 +17,13 @@ import { LockedFeature } from "@/components/access/locked-feature";
  */
 interface Look { id: string; name: string; preview_image_url: string | null; status: string | null; group_id?: string | null; shape?: string | null }
 
-export function TwinOutfits({ slot = 1, groupId = null }: {
+export function TwinOutfits({ slot = 1, groupId = null, suggestions }: {
   /** Which twin the outfits are made from (2026-10-29: two twins). */
   slot?: 1 | 2;
   /** That twin's own group: its outfits live there. */
   groupId?: string | null;
+  /** Ideas to start from (Celebrations' festive outfits, 2026-12-01); a tap fills the box. */
+  suggestions?: { label: string; prompt: string }[];
 }) {
   // Paid plans only (2026-10-28, the owner's call); nothing until the plan is known.
   const account = useAccount();
@@ -35,10 +37,10 @@ export function TwinOutfits({ slot = 1, groupId = null }: {
       />
     );
   }
-  return <TwinOutfitsPaid slot={slot} groupId={groupId} />;
+  return <TwinOutfitsPaid slot={slot} groupId={groupId} suggestions={suggestions} />;
 }
 
-function TwinOutfitsPaid({ slot, groupId }: { slot: 1 | 2; groupId: string | null }) {
+function TwinOutfitsPaid({ slot, groupId, suggestions }: { slot: 1 | 2; groupId: string | null; suggestions?: { label: string; prompt: string }[] }) {
   const [outfits, setOutfits] = useState<Look[]>([]);
   const [prompt, setPrompt] = useState("");
   const [making, setMaking] = useState(false);
@@ -143,6 +145,16 @@ function TwinOutfitsPaid({ slot, groupId }: { slot: 1 | 2; groupId: string | nul
         </div>
       )}
 
+      {suggestions?.length ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {suggestions.map((s) => (
+            <button key={s.label} type="button" onClick={() => setPrompt(s.prompt)}
+              className={`rounded-xl border px-3 py-1.5 text-[14px] font-semibold ${prompt === s.prompt ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]" : "border-spark-rule bg-white text-spark-ink-soft hover:border-spark-amber"}`}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <input
           value={prompt}

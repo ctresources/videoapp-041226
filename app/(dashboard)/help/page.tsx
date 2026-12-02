@@ -1310,8 +1310,8 @@ function FullGuide() {
                 <strong>Quick Reels Templates</strong>, the button on Spark Studio&apos;s first screen,
                 makes a short designed reel. Pick <strong>Just Listed</strong>, <strong>Open
                 House</strong>, <strong>Market Update</strong>,{" "}
-                <strong>Neighborhood Spotlight</strong>, <strong>Agent Introduction</strong> or{" "}
-                <strong>Your Own</strong>. Your name,
+                <strong>Neighborhood Spotlight</strong>, <strong>Agent Introduction</strong>,{" "}
+                <strong>Your Own</strong> or <strong>Celebrations</strong>. Your name,
                 brokerage, phones and a saved listing fill in the words on screen, and you can change any
                 of them. On Open House, add the <strong>Date</strong> and <strong>Time</strong>; they go
                 on the video in a gold bar, and the script invites people to stop by. On Market Update,{" "}
@@ -1335,6 +1335,23 @@ function FullGuide() {
                 which uses one video, or <strong>Me on camera</strong>, which is free: after the script,{" "}
                 <strong>Record</strong> reads it to you as a teleprompter, or{" "}
                 <strong>Upload a clip</strong> you already have.
+              </span>
+              {/* Celebrations (2026-12-01, the owner's approved mockup). */}
+              <span className="block mt-1.5 scroll-mt-20" id="celebrations">
+                <strong>Celebrations</strong> is for holidays, home anniversaries and birthdays. Under{" "}
+                <strong>Occasion</strong>, pick <strong>Holiday</strong>, <strong>Home anniversary</strong>{" "}
+                or <strong>Birthday</strong>. For a holiday, the next eight show with their dates and the
+                rest are under <strong>More holidays</strong>; days of remembrance like Memorial Day get a
+                respectful message. For a home anniversary or birthday, add a <strong>First name</strong>{" "}
+                (leave it empty to use the video for everyone) and the <strong>Years in the home</strong>.
+                The words on screen, a picture for the occasion and a short script fill in at once; change
+                any of them, or press <strong>Write it again</strong> for a new script. Pick an{" "}
+                <strong>Outfit</strong> for your Digital Twin, or <strong>+ New outfit</strong> to make one,
+                with ideas like Holiday red (paid plans; your first new look each month is free, then each
+                uses one short video). Add your own photos if you like. <strong>AI Avatar in Circle</strong>{" "}
+                uses one video; <strong>Me on camera</strong> is free. The post that goes with it is the
+                greeting itself, with your name and a hashtag, never a sales post. Get a client&apos;s OK
+                before posting their name publicly, or send it to them with <strong>Email it</strong>.
               </span>
               <span className="block mt-1.5">
                 Add up to 12 photos; each slowly zooms and fades into the next.{" "}

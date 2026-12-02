@@ -16,6 +16,8 @@ export const OPEN_PLACE: Record<DesignId, OpenerPlace> = {
   agent_intro: "office",
   // Your Own has no opener (2026-11-30, the owner's call); listed for the type only.
   your_own: "office",
+  // Celebrations has no opener either (2026-12-01).
+  celebration: "home",
 };
 
 /** The line for each design, from the words on screen. Null when there's nothing to say it about. */
@@ -37,6 +39,7 @@ export function templateLine(design: DesignId, f: Record<string, string>, compan
       return name ? `Hi, I'm ${name}${company?.trim() ? ` with ${company.trim()}` : ""}.` : null;
     }
     case "your_own":
+    case "celebration":
       return null;
   }
 }

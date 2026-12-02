@@ -62,7 +62,8 @@ export function RewordButton({ videoId, design, fields: start, onDone }: {
                   value={fields[f.key] ?? ""} placeholder={f.placeholder} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />
               </label>
             ))}
-            {defs && (
+            {/* Celebrations draws its own picture, so no background color there. */}
+            {defs && design !== "celebration" && (
               <div className="mb-2 mt-3">
                 <span className="mb-1 block text-[14px] font-semibold text-spark-ink-soft">Background</span>
                 <BackgroundPicker value={fields.bg ?? ""} accent={accent} onChange={(id) => setFields({ ...fields, bg: id })} />

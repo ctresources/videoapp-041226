@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celebrations mockup</title>
+<style>
+  :root { --ink:#2C2C2A; --soft:#4A4842; --muted:#6F6D64; --rule:#E3E0D7; --amber:#BA7517; --gold:#A3660F; --tint:#FDF7EE; --paper:#F1EFE8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+  .page { max-width:1320px; margin:24px auto; padding:0 16px; }
+  h1 { font-size:26px; margin:0 0 16px; }
+  button, input, textarea, select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:3px solid #e7b84a; outline-offset:1px; }
+  .designs { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; margin-bottom:20px; }
+  @media (max-width:1180px) { .designs { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  @media (max-width:700px) { .designs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .d { background:#fff; border:2px solid var(--rule); border-radius:12px; padding:12px; text-align:left; }
+  .d b { display:block; font-size:16px; }
+  .d span { display:block; font-size:13px; color:var(--muted); margin-top:2px; line-height:1.35; }
+  .d.on { border-color:var(--amber); box-shadow:0 0 0 3px #fbeacc; }
+  .cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:stretch; }
+  @media (max-width:900px) { .cols { grid-template-columns:minmax(0,1fr); } }
+  .card { background:#fff; border:1px solid var(--rule); border-radius:16px; padding:16px; display:flex; flex-direction:column; min-width:0; }
+  .h { font-size:17px; font-weight:700; margin:18px 0 7px; }
+  .card > .h:first-child { margin-top:0; }
+  .lab { display:block; font-size:14px; font-weight:600; color:var(--soft); margin:9px 0 4px; }
+  input:not([type=checkbox]), textarea, select { width:100%; border:1px solid var(--rule); border-radius:10px; padding:9px 12px; font-size:16px; background:#fdfbf7; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--rule); border-radius:12px; padding:8px 14px; font-size:15px; font-weight:600; color:var(--soft); background:#fff; min-height:42px; }
+  .chip.on { border-color:var(--amber); background:var(--tint); color:var(--gold); }
+  .chip small { display:block; font-size:13px; font-weight:500; color:var(--muted); }
+  .hol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  @media (max-width:560px) { .hol { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .hol .chip { text-align:left; padding:9px 12px; line-height:1.25; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .full { grid-column:1 / -1; }
+  .sw { width:34px; height:34px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--rule); padding:0; }
+  .sw.on { box-shadow:0 0 0 3px var(--amber); }
+  .add { width:96px; height:64px; border-radius:8px; border:2px dashed var(--rule); background:#fff; color:var(--gold); font-weight:600; font-size:13px; }
+  .fit { width:84px; border:2px solid var(--rule); border-radius:12px; background:#fff; padding:5px 5px 6px; font-size:13px; font-weight:600; color:var(--soft); }
+  .fit.on { border-color:var(--amber); background:var(--tint); color:var(--gold); }
+  .fit svg { display:block; width:100%; border-radius:8px; margin-bottom:4px; }
+  /* Preview */
+  .pv { container-type:inline-size; margin:0 auto; width:100%; max-width:400px; aspect-ratio:9/16; border-radius:12px; overflow:hidden; position:relative; }
+  .pv.wide { max-width:none; aspect-ratio:16/9; }
+  .pv > svg { position:absolute; inset:0; width:100%; height:100%; }
+  .words { position:absolute; left:7cqw; right:7cqw; top:27cqw; text-align:center; color:#fff; }
+  .lbl { display:inline-block; background:var(--w,#e7b84a); color:#1a1510; font-weight:800; font-size:3.9cqw; letter-spacing:.09em; padding:1.6cqw 3.2cqw; border-radius:1.2cqw; text-transform:uppercase; }
+  .hl { font-weight:900; font-size:13cqw; line-height:1.04; margin-top:5cqw; text-wrap:balance; text-shadow:0 .4cqw 2cqw rgba(0,0,0,.45); }
+  .l2 { font-size:5.2cqw; font-weight:600; line-height:1.35; margin-top:4.5cqw; text-wrap:balance; text-shadow:0 .3cqw 1.4cqw rgba(0,0,0,.55); }
+  .circle { position:absolute; width:37cqw; height:37cqw; bottom:24cqw; right:7cqw; border-radius:50%; border:1cqw solid var(--w,#e7b84a); overflow:hidden; }
+  .circle.left { right:auto; left:7cqw; }
+  .circle svg { width:100%; height:100%; display:block; }
+  .contact { position:absolute; left:7cqw; right:7cqw; bottom:6cqw; color:#fff; font-size:4cqw; line-height:1.4; font-weight:600; text-shadow:0 .3cqw 1.2cqw rgba(0,0,0,.7); }
+  .pv.wide > svg { opacity:.55; } .pv.wide { background:#0b0d14; }
+  .wide .words { top:9cqw; left:5cqw; right:33cqw; text-align:left; }
+  .wide .circle.left ~ .contact { left:5cqw; }
+  .wide .words.flip { left:33cqw; right:5cqw; }
+  .wide .lbl { font-size:1.7cqw; padding:.8cqw 1.5cqw; border-radius:.6cqw; }
+  .wide .hl { font-size:6.6cqw; margin-top:2.2cqw; }
+  .wide .l2 { font-size:2.5cqw; margin-top:2cqw; }
+  .wide .circle { width:23cqw; height:23cqw; bottom:8cqw; right:5cqw; border-width:.5cqw; }
+  .wide .circle.left { left:5cqw; }
+  .wide .contact { left:5cqw; bottom:3cqw; font-size:1.9cqw; }
+  .script { flex:1; min-height:120px; resize:vertical; line-height:1.5; }
+  .foot { padding-top:14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:14px; color:var(--muted); }
+  .btn { border:0; border-radius:12px; padding:11px 20px; font-weight:700; font-size:16px; color:#fff; background:var(--amber); }
+  .link { border:0; background:none; padding:8px 0; font-size:14px; font-weight:600; color:var(--gold); text-decoration:underline; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Quick Reels Templates</h1>
+
+  <div class="designs">
+    <div class="d"><b>Just Listed</b><span>Agent in a circle, gold label, address and price over the photos.</span></div>
+    <div class="d"><b>Open House</b><span>Gold label, address, and the day and time in a gold bar.</span></div>
+    <div class="d"><b>Market Update</b><span>Three numbers on screen while the agent explains them.</span></div>
+    <div class="d"><b>Neighborhood Spotlight</b><span>The place name big, three highlights, agent in a circle.</span></div>
+    <div class="d"><b>Agent Introduction</b><span>Big portrait, name, brokerage, phones and website, with their logo.</span></div>
+    <div class="d"><b>Your Own</b><span>Any topic, your words, your look.</span></div>
+    <div class="d on"><b>Celebrations</b><span>Holidays, home anniversaries and birthdays.</span></div>
+  </div>
+
+  <div class="cols">
+    <section class="card">
+      <p class="h">Occasion</p>
+      <div class="chips" id="occ">
+        <button class="chip on" data-v="holiday">Holiday</button>
+        <button class="chip" data-v="home">Home anniversary</button>
+        <button class="chip" data-v="birthday">Birthday</button>
+      </div>
+
+      <div id="holidayBox">
+        <p class="h">Holiday</p>
+        <div class="hol" id="hol"></div>
+        <select id="more" style="margin-top:8px" aria-label="More holidays"></select>
+      </div>
+
+      <div id="personBox" hidden>
+        <div class="grid2">
+          <label><span class="lab">First name (optional)</span><input id="first" placeholder="Maria"></label>
+          <label id="yearsBox"><span class="lab">Years in the home</span><input id="years" inputmode="numeric" value="1"></label>
+        </div>
+      </div>
+
+      <p class="h">On screen</p>
+      <div class="chips" id="screen">
+        <button class="chip on" data-v="avatar">AI Avatar in Circle</button>
+        <button class="chip" data-v="camera">Me on camera</button>
+      </div>
+
+      <div id="outfitBox">
+        <p class="h">Outfit</p>
+        <div class="chips" id="fits"></div>
+      </div>
+
+      <p class="h">Words on screen</p>
+      <div class="grid2">
+        <label class="full"><span class="lab">Label</span><input id="fLabel"></label>
+        <label class="full"><span class="lab">Headline</span><input id="fHead"></label>
+        <label class="full"><span class="lab">Line 2</span><input id="fLine"></label>
+        <label><span class="lab">Your name and brokerage</span><input id="fAgent" value="Jane Smith · Smith Realty Group"></label>
+        <label><span class="lab">Phones</span><input id="fPhone" value="Mobile (555) 010-2030"></label>
+      </div>
+
+      <div class="grid2">
+      <div>
+      <p class="h">Photos (optional)</p>
+      <div class="chips"><button class="add">+ Add</button></div>
+      </div>
+      <div>
+      <p class="h">Words color</p>
+      <div class="chips" id="wc">
+        <button class="sw on" data-v="#e7b84a" style="background:#e7b84a" aria-label="Gold" title="Gold"></button>
+        <button class="sw" data-v="#ffffff" style="background:#fff" aria-label="White" title="White"></button>
+        <button class="sw" data-v="#e58f8f" style="background:#e58f8f" aria-label="My brand" title="My brand"></button>
+      </div>
+      </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <p class="h">Circle</p>
+          <div class="chips" id="side"><button class="chip" data-v="left">Bottom left</button><button class="chip on" data-v="right">Bottom right</button></div>
+        </div>
+        <div>
+          <p class="h">Music</p>
+          <div class="chips" id="music"><button class="chip on" data-v="1">On</button><button class="chip" data-v="">Off</button></div>
+        </div>
+      </div>
+
+      <p class="h">Shape</p>
+      <div class="chips" id="shape" ><button class="chip on" data-v="v">Vertical 9:16</button><button class="chip" data-v="h">Horizontal 16:9</button></div>
+    </section>
+
+    <section class="card">
+      <p class="h">Preview</p>
+      <div class="pv" id="pv">
+        <svg id="art" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+        <div class="words" id="words"><span class="lbl" id="pLabel"></span><div class="hl" id="pHead"></div><div class="l2" id="pLine"></div></div>
+        <div class="circle" id="circle"></div>
+        <div class="contact" id="contact"></div>
+      </div>
+      <span class="lab" style="margin-top:16px" id="count"></span>
+      <textarea class="script" id="script" aria-label="Script"></textarea>
+      <div class="foot" id="foot"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const H = [
+  ["Happy Holidays","December",["#12372a","#0b1f1a"],"lights","Happy Holidays","Wishing you a warm and joyful season"],
+  ["Hanukkah","Dec 4–12",["#173a6b","#0b1b38"],"candles","Happy Hanukkah","Wishing you eight nights of light"],
+  ["Christmas","Dec 25",["#7a1620","#360a10"],"lights","Merry Christmas","From my home to yours"],
+  ["Kwanzaa","Dec 26",["#22402a","#170d0d"],"candles","Happy Kwanzaa","Wishing you unity, purpose and joy"],
+  ["New Year","Jan 1",["#1d2450","#080a1c"],"fireworks","Happy New Year","Here's to a wonderful 2027"],
+  ["MLK Day","Jan 18",["#2d3347","#12151f"],"stars","Remembering Dr. King","Honoring a legacy of service"],
+  ["Lunar New Year","Feb 6",["#8f1d1d","#420b0b"],"fireworks","Happy Lunar New Year","Wishing you good fortune and health"],
+  ["Valentine's Day","Feb 14",["#92294a","#430f22"],"hearts","Happy Valentine's Day","Love where you live"],
+  ["St. Patrick's Day","Mar 17",["#1d6038","#0b2a18"],"leaves","Happy St. Patrick's Day","Wishing you a little extra luck"],
+  ["Easter","Mar 28",["#6c5796","#2f2450"],"flowers","Happy Easter","Wishing you a bright spring day"],
+  ["Passover","Apr 21",["#2b4d74","#122237"],"flowers","Happy Passover","Wishing you peace and time together"],
+  ["Mother's Day","May 9",["#97476b","#451b30"],"flowers","Happy Mother's Day","Thank you for making a house a home"],
+  ["Memorial Day","May 31",["#1f2f55","#0c1429"],"stars","Memorial Day","We remember and honor"],
+  ["Juneteenth","Jun 19",["#7b2026","#15210f"],"stars","Happy Juneteenth","Celebrating freedom"],
+  ["Father's Day","Jun 20",["#26475c","#0f1f2a"],"stars","Happy Father's Day","Thank you for all you do"],
+  ["Fourth of July","Jul 4",["#1c2f63","#0a1230"],"fireworks","Happy Fourth of July","Wishing you a safe and happy day"],
+  ["Labor Day","Sep 6",["#24466b","#0f2036"],"stars","Happy Labor Day","Enjoy a well-earned day off"],
+  ["Rosh Hashanah","Oct 1",["#6d4a17","#2e1e08"],"leaves","Shanah Tovah","Wishing you a sweet new year"],
+  ["Halloween","Oct 31",["#5a2a0f","#1c0f1f"],"leaves","Happy Halloween","Be safe and have fun"],
+  ["Veterans Day","Nov 11",["#22345c","#0d162d"],"stars","Thank You, Veterans","With gratitude for your service"],
+  ["Thanksgiving","Nov 25",["#7a431a","#371c0a"],"leaves","Happy Thanksgiving","Thankful for you"],
+];
+const FITS = [["Everyday","#31465e","#fff"],["Holiday red","#9c1f2b","#f3e3c0"],["Cozy sweater","#4e6b52","#efe7d6"],["Black tie","#17181c","#e7b84a"]];
+const S = { occ:"holiday", hol:0, screen:"avatar", fit:1, wc:"#e7b84a", side:"right", shape:"v" };
+const $ = (id) => document.getElementById(id);
+const rnd = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function art(kind, c) {
+  const r = rnd(77); let o = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient><radialGradient id="gl"><stop stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs><rect width="360" height="640" fill="url(#g)"/>`;
+  const many = (n, f) => { for (let i = 0; i < n; i++) o += f(i, r() * 360, r() * 640, r()); };
+  if (kind === "lights") {
+    many(60, (i, x, y, k) => `<circle cx="${x}" cy="${y}" r="${1 + k * 2.4}" fill="#fff" opacity="${.15 + k * .4}"/>`);
+    for (const [y, dip] of [[18, 44], [52, 34]]) {
+      o += `<path d="M-10 ${y}Q90 ${y + dip * 2} 180 ${y}T370 ${y}" fill="none" stroke="#0a1712" stroke-width="2.5" opacity=".7"/>`;
+      for (let i = 0; i < 12; i++) { const x = 14 + i * 30, w = ((x + 10) % 190) / 190, yy = y + (x < 180 ? 1 : -1) * Math.sin(w * Math.PI) * dip * .85 + 6; const col = ["#f2c14e", "#e4574c", "#f7f0df", "#5fb487"][i % 4]; o += `<circle cx="${x}" cy="${yy}" r="13" fill="url(#gl)"/><ellipse cx="${x}" cy="${yy}" rx="4.6" ry="6.6" fill="${col}"/>`; }
+    }
+    o += `<path d="M0 640V560Q90 528 180 556T360 546V640Z" fill="#fff" opacity=".12"/>`;
+  } else if (kind === "candles") {
+    const K = S.hol === 3, N = K ? 7 : 9, gap = K ? 46 : 36; for (let i = 0; i < N; i++) { const x = 180 + (i - (N - 1) / 2) * gap, t = !K && i === 4 ? 28 : 40; o += `<circle cx="${x}" cy="${t - 8}" r="24" fill="url(#gl)"/><path d="M${x} ${t - 22}q8 11 0 18q-8 -7 0 -18Z" fill="#ffcf6b"/><rect x="${x - 4}" y="${t}" width="8" height="${78 - t}" rx="2" fill="${K ? (i < 3 ? "#b3272d" : i > 3 ? "#2f7a45" : "#111") : "#f4ead2"}"/>`; }
+    o += `<rect x="20" y="77" width="320" height="6" rx="3" fill="#c99a3b"/>`;
+    many(40, (i, x, y, k) => `<circle cx="${x}" cy="${130 + y * .8}" r="${.8 + k * 1.6}" fill="#ffe7b0" opacity="${.15 + k * .35}"/>`);
+  } else if (kind === "fireworks") {
+    for (const [x, y, n, R, col] of [[86, 70, 18, 58, "#f2c14e"], [268, 54, 16, 48, "#f08a7c"], [318, 168, 14, 36, "#f7f0df"], [38, 300, 14, 40, "#8fb6f0"], [190, 372, 14, 34, "#f2c14e"]])
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283; o += `<line x1="${x + Math.cos(a) * R * .35}" y1="${y + Math.sin(a) * R * .35}" x2="${x + Math.cos(a) * R}" y2="${y + Math.sin(a) * R}" stroke="${col}" stroke-width="2.4" stroke-linecap="round" opacity=".75"/><circle cx="${x + Math.cos(a) * R * 1.14}" cy="${y + Math.sin(a) * R * 1.14}" r="2" fill="${col}" opacity=".85"/>`; }
+    many(50, (i, x, y, k) => `<circle cx="${x}" cy="${y}" r="${.6 + k * 1.2}" fill="#fff" opacity="${.2 + k * .4}"/>`);
+  } else if (kind === "hearts") {
+    many(22, (i, x, y, k) => `<path transform="translate(${x} ${y}) scale(${.5 + k * 1.2}) rotate(${k * 40 - 20})" d="M0 6C-14 -8 -8 -18 0 -10C8 -18 14 -8 0 6Z" fill="#ffb3c4" opacity="${.14 + k * .3}"/>`);
+  } else if (kind === "leaves") {
+    many(26, (i, x, y, k) => `<path transform="translate(${x} ${y}) rotate(${k * 360}) scale(${.6 + k})" d="M0 -16C12 -8 12 8 0 18C-12 8 -12 -8 0 -16ZM0 -14V24" fill="#f0b65a" stroke="#f7dca6" stroke-width=".8" opacity="${.13 + k * .25}"/>`);
+  } else if (kind === "flowers") {
+    many(16, (i, x, y, k) => { let p = ""; for (let j = 0; j < 5; j++) p += `<ellipse cx="0" cy="-9" rx="5.5" ry="9" transform="rotate(${j * 72})"/>`; return `<g transform="translate(${x} ${y}) scale(${.7 + k * 1.1})" fill="#ffd9e6" opacity="${.15 + k * .28}">${p}<circle r="4" fill="#ffe08a"/></g>`; });
+  } else {
+    many(34, (i, x, y, k) => `<path transform="translate(${x} ${y}) scale(${.35 + k * .75}) rotate(${k * 30})" d="M0 -14L4 -4L14 -4L6 3L9 14L0 7L-9 14L-6 3L-14 -4L-4 -4Z" fill="#f7f0df" opacity="${.12 + k * .25}"/>`);
+  }
+  return o + `<rect y="440" width="360" height="200" fill="#000" opacity=".16"/>`;
+}
+const person = (coat, shirt) => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d9cbb5"/><path d="M28 46C24 14 76 14 72 46L76 76H24Z" fill="#4b3427"/><rect x="43" y="56" width="14" height="18" fill="#d9a884"/><ellipse cx="50" cy="43" rx="17" ry="21" fill="#e6b896"/><path d="M33 40C34 22 66 22 67 40C58 36 50 30 46 29C43 34 38 37 33 40Z" fill="#4b3427"/><path d="M43 52Q50 58 57 52" fill="none" stroke="#9c4f45" stroke-width="2" stroke-linecap="round"/><circle cx="43.500" cy="43" r="1.700" fill="#33241b"/><circle cx="56.500" cy="43" r="1.700" fill="#33241b"/><path d="M8 100C10 78 30 72 42 69L50 80L58 69C70 72 90 78 92 100Z" fill="${coat}"/><path d="M42 69L50 84L58 69L50 74Z" fill="${shirt}"/></svg>`;
+
+function defaults() {
+  const n = $("first").value.trim(), y = Math.max(1, parseInt($("years").value) || 1);
+  if (S.occ === "holiday") { const h = H[S.hol]; return [S.hol < 5 ? "Season's greetings" : "", h[4], h[5]]; }
+  if (S.occ === "home") return ["Thinking of you", (y === 1 ? "1 Year" : y + " Years") + " Home" + (n ? ", " + n : ""), "Happy home anniversary"];
+  return ["Today's the day", "Happy Birthday" + (n ? ", " + n : ""), "Wishing you a wonderful year ahead"];
+}
+function scriptFor() {
+  const n = $("first").value.trim(), hi = n ? n + ", " : "", y = Math.max(1, parseInt($("years").value) || 1);
+  if (S.occ === "home") return `${hi ? "Hi " + n + "! " : ""}Happy home anniversary! ${y === 1 ? "One year ago" : y + " years ago"} you got the keys, and I hope your home has been full of good memories ever since. Thank you for trusting me with such a big day. If you ever need anything for the house, I'm just a call away.`;
+  if (S.occ === "birthday") return `${n ? "Happy birthday, " + n + "!" : "Happy birthday!"} I hope your day is full of people you love and a little something sweet. Thank you for being part of my world. Here's to a wonderful year ahead.`;
+  const h = H[S.hol];
+  const solemn = { "MLK Day":"Today we remember Dr. Martin Luther King Jr. and his life of service. May we each find a way to lift up the people around us.", "Memorial Day":"Today we remember the men and women who gave their lives for our country. We honor them, and we hold their families close.", "Veterans Day":"To every veteran and every military family, thank you. Today we honor your service and all you've given." };
+  if (solemn[h[0]]) return solemn[h[0]];
+  return `${h[4]}! I'm so grateful for my clients, my neighbors and the friends I've made in this community. Thank you for being part of it. From all of us, enjoy every moment.`.replace("From all of us, e", "E");
+}
+function fill() { const [a, b, c] = defaults(); $("fLabel").value = a; $("fHead").value = b; $("fLine").value = c; $("script").value = scriptFor(); draw(); }
+function draw() {
+  const look = S.occ === "holiday" ? H[S.hol] : S.occ === "home" ? [0, 0, ["#5d4320", "#241808"], "leaves"] : [0, 0, ["#4c2d6b", "#1e102e"], "fireworks"];
+  const wide = S.shape === "h";
+  $("pv").className = "pv" + (wide ? " wide" : ""); $("pv").style.setProperty("--w", S.wc);
+  $("art").innerHTML = art(look[3], look[2]);
+  $("art").setAttribute("viewBox", wide ? "0 0 360 202" : "0 0 360 640");
+  $("art").setAttribute("preserveAspectRatio", "xMidYMid slice");
+  $("words").className = "words" + (S.side === "left" ? " flip" : "");
+  $("pLabel").textContent = $("fLabel").value; $("pLabel").hidden = !$("fLabel").value;
+  $("pHead").textContent = $("fHead").value; $("pLine").textContent = $("fLine").value;
+  $("circle").className = "circle" + (S.side === "left" ? " left" : "");
+  const f = FITS[S.screen === "avatar" ? S.fit : 0]; $("circle").innerHTML = person(f[1], f[2]);
+  $("contact").innerHTML = ""; $("contact").append($("fAgent").value, document.createElement("br"), $("fPhone").value);
+  $("contact").style.textAlign = wide && S.side === "left" ? "right" : "left";
+  $("count").textContent = "Script · " + $("script").value.split(/\s+/).filter(Boolean).length + " words";
+  $("holidayBox").hidden = S.occ !== "holiday"; $("personBox").hidden = S.occ === "holiday"; $("yearsBox").hidden = S.occ !== "home";
+  $("outfitBox").hidden = S.screen !== "avatar";
+  $("foot").innerHTML = S.screen === "camera"
+    ? `<button class="btn">Record</button><button class="chip">Upload a clip</button><button class="link">Write it again</button><span>Free</span>`
+    : `<button class="btn">Make video</button><button class="link">Write it again</button><span>Uses 1 short video</span>`;
+  $("hol").innerHTML = H.map((h, i) => i < 8 ? `<button class="chip${i === S.hol ? " on" : ""}" data-v="${i}">${h[0]}<small>${h[1]}</small></button>` : "").join("");
+  $("more").innerHTML = `<option value="">More holidays</option>` + H.map((h, i) => i < 8 ? "" : `<option value="${i}"${i === S.hol ? " selected" : ""}>${h[0]} · ${h[1]}</option>`).join("");
+  $("fits").innerHTML = FITS.map((x, i) => `<button class="fit${i === S.fit ? " on" : ""}" data-v="${i}">${person(x[1], x[2])}${x[0]}</button>`).join("") + `<button class="add" style="width:84px;height:auto;min-height:104px">+ New outfit</button>`;
+}
+function group(id, key, after) {
+  $(id).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; if (key) S[key] = ["hol", "fit"].includes(key) ? +b.dataset.v : b.dataset.v;
+    if (!["hol", "fits"].includes(id)) [...$(id).children].forEach((c) => c.classList.toggle("on", c === b)); (after || draw)(); });
+}
+group("occ", "occ", () => { S.fit = S.occ === "holiday" ? 1 : 0; fill(); }); group("hol", "hol", fill); group("screen", "screen"); group("fits", "fit"); group("wc", "wc"); group("side", "side"); group("shape", "shape"); group("music", null);
+$("more").onchange = () => { if ($("more").value) { S.hol = +$("more").value; fill(); } };
+["fLabel", "fHead", "fLine", "fAgent", "fPhone", "script"].forEach((i) => $(i).addEventListener("input", draw));
+["first", "years"].forEach((i) => $(i).addEventListener("input", fill));
+S.hol = 2; fill();
+</script>
+</body>
+</html>

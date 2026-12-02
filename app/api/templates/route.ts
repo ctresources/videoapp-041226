@@ -122,7 +122,7 @@ Return ONLY JSON: {"reply":"one short friendly sentence","ideas":[{"label":"..."
     const d = designById(design)!;
     // Named by its headline ("Price Improvement: 24 Shagbark Ct"), in title case.
     const head = (fields.headline || d.name).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-    const title = String(b.title ?? "").trim().slice(0, 100) || [head, fields.address || fields.name || fields.title].filter(Boolean).join(": ");
+    const title = String(b.title ?? "").trim().slice(0, 100) || (design === "celebration" ? (fields.title ?? "").trim().slice(0, 100) : "") || [head, fields.address || fields.name || fields.title].filter(Boolean).join(": ");
     const face = b.face === "avatar" ? "avatar" : b.face === "twin" ? "twin" : undefined;
     // Me on camera (Your Own, 2026-11-30): a take already uploaded to this account's camera folder.
     let cameraUrl: string | undefined;

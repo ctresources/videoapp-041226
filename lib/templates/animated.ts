@@ -84,6 +84,15 @@ function steps(id: DesignId, v: boolean): Step[] {
       ["foot", { opacity: 0 }, 2.4, 0.6],
       ["contact", contactIn, 2.6, 0.7, "power2.out"],
     ];
+    // Celebrations (2026-12-01): the label pops in, then the greeting rises.
+    case "celebration": return [
+      ["panel", { opacity: 0 }, 0, 0.8],
+      ["label", { scale: 0.6, opacity: 0, transformOrigin: "50% 50%" }, 0.3, 0.6, "back.out(2)"],
+      ["title", rise, 0.8, 0.8, "power3.out"],
+      ["line2", { y: 18, opacity: 0 }, 1.4, 0.7],
+      ["foot", { opacity: 0 }, 1.8, 0.6],
+      ["contact", contactIn, 2.0, 0.7, "power2.out"],
+    ];
     default: return [
       ["kicker", { y: -10, opacity: 0 }, 0.5, 0.6],
       ["name", rise, 0.8, 0.7, "power3.out"],

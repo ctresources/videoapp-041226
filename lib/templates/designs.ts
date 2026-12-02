@@ -4,6 +4,7 @@ import * as opentypeNs from "opentype.js";
 import sharp from "sharp";
 import { glyphPathData } from "@/lib/utils/glyph-path-data";
 import { darken, lighten, shadeOf } from "@/lib/templates/backgrounds";
+import { sceneOf } from "@/lib/templates/celebrations";
 
 const opentype = ((opentypeNs as unknown as { default?: typeof opentypeNs }).default ?? opentypeNs);
 
@@ -16,7 +17,7 @@ const opentype = ((opentypeNs as unknown as { default?: typeof opentypeNs }).def
  */
 
 export const TEMPLATE_FEATURE = "video_templates";
-export type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro" | "your_own";
+export type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro" | "your_own" | "celebration";
 export type Shape = "vertical" | "horizontal";
 export const SIZE: Record<Shape, { w: number; h: number }> = { horizontal: { w: 1280, h: 720 }, vertical: { w: 720, h: 1280 } };
 
@@ -25,9 +26,10 @@ export interface Design {
   id: DesignId; name: string; blurb: string;
   /**
    * Listing designs use the listing's photos; Market and Neighborhood one place
-   * photo; Agent Intro none; Your Own any photos, or scenes from the script.
+   * photo; Agent Intro none; Your Own any photos, or scenes from the script;
+   * Celebrations any photos, or a drawn picture for the occasion.
    */
-  photos: "listing" | "place" | "none" | "own";
+  photos: "listing" | "place" | "none" | "own" | "occasion";
   fields: Field[];
   /** Off the picker; kept so videos already made with it can still have their words changed. */
   hidden?: boolean;
@@ -35,9 +37,10 @@ export interface Design {
 
 /**
  * Choices that ride with the words (like the background color, fields.bg) so
- * Edit the words keeps them: Your Own's words color and circle side.
+ * Edit the words keeps them: the words color and circle side of Your Own and
+ * Celebrations, which occasion and holiday, and whether photos are behind it.
  */
-export const STYLE_KEYS = ["bg", "wc", "side"] as const;
+export const STYLE_KEYS = ["bg", "wc", "side", "occ", "hol", "pic"] as const;
 export const isStyleKey = (k: string) => (STYLE_KEYS as readonly string[]).includes(k);
 
 /**
@@ -75,6 +78,9 @@ export const DESIGNS: Design[] = [
     fields: [{ key: "headline", label: "Label", placeholder: "DECEMBER TIP" }, { key: "title", label: "Headline" }, { key: "line2", label: "Line 2" },
       { key: "when", label: "When", placeholder: "Sat, Dec 13 · 10 AM" }, { key: "where", label: "Where", placeholder: "Cary Library" },
       { key: "points", label: "Points (comma between)", placeholder: "Free coffee, Q&A, Lender on site" }, ...CONTACT] },
+  // Celebrations (2026-12-01): holidays, home anniversaries and birthdays.
+  { id: "celebration", name: "Celebrations", blurb: "Holidays, home anniversaries and birthdays.", photos: "occasion",
+    fields: [{ key: "headline", label: "Label" }, { key: "title", label: "Headline" }, { key: "line2", label: "Line 2" }, ...CONTACT] },
 ];
 export const designById = (id: string) => DESIGNS.find((d) => d.id === id) ?? null;
 
@@ -478,6 +484,52 @@ export function layout(id: DesignId, shape: Shape, f: Record<string, string>, ac
       circle = { cx: right ? W - W * 0.035 - cd / 2 : W * 0.035 + cd / 2, cy: H - W * 0.035 - cd / 2, d: cd };
       contact(x, H * 0.885, "start", maxW, 20);
     }
+  } else if (id === "celebration") {
+    // Celebrations (2026-12-01): label, headline and line 2, centered when tall
+    // and beside the circle when wide, over the occasion's picture or photos.
+    const A = f.wc === "white" ? "#ffffff" : f.wc === "gold" ? "#e7b84a" : accent;
+    ring = A;
+    const right = f.side !== "left";
+    const dark = sceneOf(f).colors[1];
+    const photos = f.pic === "1";
+    const x = v ? W / 2 : right ? W * 0.05 : W * 0.33;
+    const maxW = v ? W * 0.86 : W * 0.6;
+    const anchor = v ? "middle" as const : "start" as const;
+    put("panel");
+    let y = v ? H * 0.16 : H * 0.27;
+    const lt = g("headline").toUpperCase();
+    if (lt) {
+      const ks = fit(lt, maxW * 0.86, v ? 30 : 26, 16, "display", 2);
+      const kw = width(lt, ks, "display", 2) + ks * 1.4;
+      const lx = v ? x - kw / 2 : x;
+      put("label", `<rect x="${lx}" y="${y}" width="${kw}" height="${ks * 1.75}" rx="${ks * 0.25}" fill="${A}"/>`);
+      put("label", line(lt, lx + ks * 0.7, y + ks * 1.24, ks, ink(A), "display", "start", 2));
+      y += ks * 1.75 + (v ? 34 : 24);
+    } else y += v ? 20 : 10;
+    const t = wrap(g("title"), maxW, v ? 92 : 74, v ? 44 : 36, 3, "display");
+    t.lines.forEach((l, i) => put("title", line(l, x, y + t.size * 0.85 + i * t.size * 1.08, t.size, "#fff", "display", anchor)));
+    if (t.lines.length) y += t.lines.length * t.size * 1.08 + (v ? 30 : 18);
+    const l2 = wrap(g("line2"), maxW * (v ? 0.94 : 1), v ? 40 : 32, 20, 2, "text");
+    l2.lines.forEach((l, i) => put("line2", line(l, x, y + l2.size * 0.95 + i * l2.size * 1.32, l2.size, "#fff6e2", "text", anchor)));
+    if (l2.lines.length) y += l2.lines.length * l2.size * 1.32;
+    // Dark behind the words, so they read over any picture: deeper over photos.
+    const deep = photos ? 0.86 : 0.5;
+    if (v) {
+      defs.push(`<linearGradient id="pan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}" stop-opacity="${photos ? deep : 0}"/><stop offset="0.3" stop-color="${dark}" stop-opacity="${deep}"/><stop offset="0.75" stop-color="${dark}" stop-opacity="${deep * 0.85}"/><stop offset="1" stop-color="${dark}" stop-opacity="0"/></linearGradient>`);
+      groups.panel.push(`<rect x="0" y="0" width="${W}" height="${Math.max(H * 0.4, y + 110)}" fill="url(#pan)"/>`);
+      const cd = W * 0.38;
+      circle = { cx: right ? W - W * 0.06 - cd / 2 : W * 0.06 + cd / 2, cy: H * 0.86 - cd / 2, d: cd };
+      defs.push(`<linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}" stop-opacity="0"/><stop offset="1" stop-color="${dark}" stop-opacity="0.9"/></linearGradient>`);
+      put("foot", `<rect x="0" y="${H * 0.82}" width="${W}" height="${H * 0.18}" fill="url(#foot)"/>`);
+      contact(W * 0.06, H * 0.925, "start", W * 0.88, 25);
+    } else {
+      const [o0, o1] = right ? ["0", "1"] : ["1", "0"];
+      defs.push(`<linearGradient id="pan" x1="${o0}" y1="0" x2="${o1}" y2="0"><stop offset="0" stop-color="${dark}" stop-opacity="${photos ? 0.9 : 0.72}"/><stop offset="0.7" stop-color="${dark}" stop-opacity="${photos ? 0.82 : 0.6}"/><stop offset="1" stop-color="${dark}" stop-opacity="0"/></linearGradient>`);
+      groups.panel.push(`<rect x="${right ? 0 : W * 0.22}" y="0" width="${W * 0.78}" height="${H}" fill="url(#pan)"/>`);
+      const cd = W * 0.24;
+      circle = { cx: right ? W - W * 0.04 - cd / 2 : W * 0.04 + cd / 2, cy: H - W * 0.045 - cd / 2, d: cd };
+      contact(x, H * 0.885, "start", maxW, 22);
+    }
   } else {
     // agent_intro: the background is drawn here too, with a hole for the agent's
     // circle, so a new color can be laid on later without a new video (2026-11-03).
@@ -581,6 +633,8 @@ export function defaultFields(id: DesignId, p: {
     case "market_update": return { headline: `Market Update · ${month}`, title: `${town} Housing Market`, s1: "", s1l: "Median price", s1c: "", s2: "", s2l: "Days on market", s2c: "", s3: "", s3l: "Homes sold", s3c: "", source: "", ...contact };
     case "neighborhood": return { headline: "Neighborhood Spotlight", name: town, highlights: "", ...contact };
     case "your_own": return { headline: "", title: "", line2: "", when: "", where: "", points: "", ...contact };
+    // The page fills the words from the occasion (lib/templates/celebrations.ts).
+    case "celebration": return { headline: "", title: "", line2: "", ...contact };
     default: return { headline: "Meet your agent", name: p.name ?? "", role: [p.city ? `Your ${p.city} REALTOR®` : "REALTOR®", p.company].filter(Boolean).join(" · "), phones, website: (p.website ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "") };
   }
 }

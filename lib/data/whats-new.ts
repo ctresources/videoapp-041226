@@ -31,6 +31,17 @@ export type WhatsNewItem = {
 
 const ITEMS: WhatsNewItem[] = [
   {
+    id: "celebrations",
+    title: "Celebrations Quick Reels",
+    description:
+      "Holiday, home anniversary and birthday reels in Quick Reels Templates. Pick the occasion and the words, a picture and a short greeting fill in for you. Dress your Digital Twin in a festive outfit, or record yourself for free.",
+    releaseDate: "2026-12-01",
+    howItWorksAnchor: "celebrations",
+    badge: "NEW",
+    freeHref: "/templates",
+    freeLabel: "Open Quick Reels Templates",
+  },
+  {
     id: "cinematic-ai-avatar",
     title: "Cinematic AI Avatar",
     description:

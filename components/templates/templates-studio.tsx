@@ -11,6 +11,9 @@ import { LookPicker } from "@/components/halo/halo-sites-card";
 import { SparkleeIdeas, type Idea } from "@/components/templates/sparklee-ideas";
 import { TemplateCamera } from "@/components/templates/template-camera";
 import { putCameraTake } from "@/lib/utils/camera-upload";
+import { CelebrationPicker } from "@/components/templates/celebration-picker";
+import { OutfitPicker } from "@/components/templates/outfit-picker";
+import { celebrationScript, celebrationWords, upcomingHolidays, type Choice, type Occasion } from "@/lib/templates/celebrations";
 
 /**
  * Video templates (2026-11-02, the owner's approved mockup): pick a design,
@@ -18,9 +21,9 @@ import { putCameraTake } from "@/lib/utils/camera-upload";
  * photos, see a live preview, then the script, then make. The words stay
  * editable after it's made (My Sparks → Edit the words).
  */
-type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro" | "your_own";
+type DesignId = "just_listed" | "open_house" | "luxury" | "market_update" | "neighborhood" | "agent_intro" | "your_own" | "celebration";
 interface Field { key: string; label: string; placeholder?: string }
-interface Design { id: DesignId; name: string; blurb: string; photos: "listing" | "place" | "none" | "own"; fields: Field[]; defaults: Record<string, string> }
+interface Design { id: DesignId; name: string; blurb: string; photos: "listing" | "place" | "none" | "own" | "occasion"; fields: Field[]; defaults: Record<string, string> }
 const GOLD = "#e7b84a";
 interface Listing { id: string; address: string; price: string | number; beds: string | number; baths: string | number; sqft: string | number; photos: string[] }
 interface Setup { designs: Design[]; listings: Listing[]; videosLeft: number | null; accent: string; faces?: { twin: boolean; avatar: boolean }; paid?: boolean }
@@ -72,14 +75,26 @@ export function TemplatesStudio() {
   const [recording, setRecording] = useState(false);
   const [sending, setSending] = useState(false);
   const clipRef = useRef<HTMLInputElement>(null);
+  // Celebrations (2026-12-01, the owner's approved mockup): occasion, holiday and the person.
+  const [occ, setOcc] = useState<Occasion>("holiday");
+  const [hol, setHol] = useState("");
+  const [first, setFirst] = useState("");
+  const [years, setYears] = useState("1");
+  const [upcoming] = useState(() => upcomingHolidays(new Date()));
+  // One of three ready scripts, so agents don't all post the same words.
+  const [variant] = useState(() => Math.floor(Math.random() * 3));
+  // What was last filled in for them: replaced on a new name, unless they changed it.
+  const auto = useRef<Record<string, string>>({});
+  const shapePicked = useRef(false);
   const own = design === "your_own";
-  const camera = own && onScreen === "camera";
+  const cele = design === "celebration";
+  const camera = (own || cele) && onScreen === "camera";
 
   const d = setup?.designs.find((x) => x.id === design) ?? null;
-  const pickedLook = design === "agent_intro" ? looks?.find((l) => l.id === lookId) ?? null : null;
+  const pickedLook = design === "agent_intro" || (cele && onScreen === "avatar") ? looks?.find((l) => l.id === lookId) ?? null : null;
 
   useEffect(() => {
-    if (design !== "agent_intro" || looks !== null || !setup) return;
+    if ((design !== "agent_intro" && design !== "celebration") || looks !== null || !setup) return;
     fetch("/api/avatar/looks").then((r) => (r.ok ? r.json() : null)).then((b) => {
       if (!b) { setLooks([]); return; }
       const ids: string[] = Array.isArray(b.twinLookIds) ? b.twinLookIds : [];
@@ -99,7 +114,9 @@ export function TemplatesStudio() {
   }, [design, looks, setup, shape]);
   // The background color travels with the words (fields.bg), kept across designs;
   // Your Own's words color and circle side too.
-  const words: Record<string, string> = { ...fields, ...(bg ? { bg } : {}), ...(own ? { wc, side } : {}) };
+  const words: Record<string, string> = cele
+    ? { ...fields, wc, side, occ, hol }
+    : { ...fields, ...(bg ? { bg } : {}), ...(own ? { wc, side } : {}) };
 
   useEffect(() => {
     fetch("/api/templates").then((r) => (r.ok ? r.json() : null)).then((s: Setup | null) => {
@@ -114,9 +131,33 @@ export function TemplatesStudio() {
     setDesign(id);
     setScript(null); setMade(null); setFound(null);
     const next = { ...(setup.designs.find((x) => x.id === id)?.defaults ?? {}) };
-    // Keep what was already typed for words both designs share.
-    for (const k of Object.keys(next)) if (k !== "headline" && fields[k]) next[k] = fields[k];
-    setFields(next);
+    // Keep what was already typed for words both designs share; to or from
+    // Celebrations only the name and phones carry over.
+    const crossing = id === "celebration" || cele;
+    for (const k of Object.keys(next)) if (k !== "headline" && fields[k] && (!crossing || k === "agent" || k === "phones")) next[k] = fields[k];
+    // Celebrations start vertical, for social; the rest horizontal, unless picked.
+    if (!shapePicked.current) setShape(id === "celebration" ? "vertical" : "horizontal");
+    if (id === "celebration") {
+      const h = hol || upcoming[0]?.holiday.id || "happy_holidays";
+      setHol(h);
+      fillCelebration({ occ, hol: h, first, years }, true, next);
+    } else setFields(next);
+  }
+
+  /** Words and script for a Celebrations choice; force on a new occasion or holiday. */
+  function fillCelebration(c: Omit<Choice, "year">, force: boolean, base?: Record<string, string>) {
+    const choice: Choice = { ...c, year: upcoming.find((u) => u.holiday.id === c.hol)?.year };
+    const w = celebrationWords(choice);
+    const sc = celebrationScript(choice, variant);
+    const was = auto.current;
+    setFields((f) => {
+      const next = { ...(base ?? f) };
+      for (const k of ["headline", "title", "line2"] as const) if (force || (f[k] ?? "") === (was[k] ?? "")) next[k] = w[k];
+      return next;
+    });
+    setScript((s) => (force || s === null || s === was.script ? sc : s));
+    auto.current = { ...w, script: sc };
+    setMade(null);
   }
 
   function pickListing(id: string) {
@@ -143,7 +184,7 @@ export function TemplatesStudio() {
     }, 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setup, design, shape, fields, photos, bg, wc, side, pickedLook?.preview_image_url]);
+  }, [setup, design, shape, fields, photos, bg, wc, side, occ, hol, pickedLook?.preview_image_url]);
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
@@ -168,7 +209,7 @@ export function TemplatesStudio() {
   async function writeScript() {
     setWriting(true); setMade(null);
     try {
-      const r = await fetch("/api/templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "script", design, shape, fields }) });
+      const r = await fetch("/api/templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "script", design, shape, fields: cele ? words : fields }) });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) { toast.error(out.error || "Couldn't write the script."); return; }
       setScript(out.script);
@@ -198,7 +239,7 @@ export function TemplatesStudio() {
     if (!window.confirm("Make this video? It uses 1 short video from your plan.")) return;
     setMaking(true);
     try {
-      const r = await fetch("/api/templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "make", design, shape, fields: words, photos, script, face, music, openWithMe, moving: moving && !!setup?.paid && d?.photos !== "none", ...(pickedLook && { lookId: pickedLook.id }) }) });
+      const r = await fetch("/api/templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "make", design, shape, fields: words, photos, script, face, music, openWithMe: openWithMe && !cele, moving: moving && !!setup?.paid && d?.photos !== "none" && !cele, ...(pickedLook && { lookId: pickedLook.id }) }) });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) { toast.error(out.error || "Couldn't make the video."); return; }
       setMade(out.videoId);
@@ -222,7 +263,7 @@ export function TemplatesStudio() {
     try {
       const put = await putCameraTake(take, crypto.randomUUID());
       if (!("path" in put)) throw new Error("Couldn't upload the clip. Try again.");
-      const r = await fetch("/api/templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "make", design, shape, fields: words, photos, script, music, moving: moving && !!setup?.paid, cameraPath: put.path }) });
+      const r = await fetch("/api/templates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "make", design, shape, fields: words, photos, script, music, moving: moving && !!setup?.paid && !cele, cameraPath: put.path }) });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) { toast.error(out.error || "Couldn't make the video."); return; }
       setMade(out.videoId);
@@ -239,14 +280,15 @@ export function TemplatesStudio() {
   const needsPhotos = d.photos === "listing" && photos.length === 0;
   const needsNumbers = d.id === "market_update" && !["s1", "s2", "s3"].some((k) => (fields[k] ?? "").trim());
   const needsWhen = d.id === "open_house" && !((fields.date ?? "").trim() && (fields.time ?? "").trim());
-  const blocked = needsPhotos ? "Add a photo of the home first." : needsNumbers ? "Add at least one number first." : needsWhen ? "Add the date and time first." : null;
+  const needsTitle = cele && !(fields.title ?? "").trim();
+  const blocked = needsPhotos ? "Add a photo of the home first." : needsNumbers ? "Add at least one number first." : needsWhen ? "Add the date and time first." : needsTitle ? "Add a headline first." : null;
 
   return (
     <div className="w-full">
       <h1 className="mb-4 text-[26px] font-bold text-spark-ink">Quick Reels Templates</h1>
 
       {/* The six designs: one row on a wide screen, two rows of three below it. */}
-      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
         {setup.designs.map((x) => (
           <button key={x.id} type="button" onClick={() => pickDesign(x.id)}
             className={`rounded-xl border-2 px-3 py-3 text-left ${design === x.id ? "border-spark-amber bg-white shadow-[0_0_0_3px_#fbeacc]" : "border-spark-rule bg-white hover:border-spark-amber"}`}>
@@ -266,6 +308,28 @@ export function TemplatesStudio() {
                 <option value="">Pick a listing (optional)</option>
                 {setup.listings.map((l) => <option key={l.id} value={l.id}>{l.address}</option>)}
               </select>
+            </>
+          )}
+          {cele && (
+            <>
+              <CelebrationPicker occ={occ} hol={hol} first={first} years={years} upcoming={upcoming}
+                onOcc={(o) => { setOcc(o); fillCelebration({ occ: o, hol, first, years }, true); }}
+                onHol={(h) => { setHol(h); fillCelebration({ occ, hol: h, first, years }, true); }}
+                onFirst={(v) => { setFirst(v); fillCelebration({ occ, hol, first: v, years }, false); }}
+                onYears={(v) => { setYears(v); fillCelebration({ occ, hol, first, years: v }, false); }} />
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">On screen</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={chip(onScreen === "avatar")} onClick={() => setOnScreen("avatar")}>AI Avatar in Circle</button>
+                <button type="button" className={chip(onScreen === "camera")} onClick={() => setOnScreen("camera")}>Me on camera</button>
+              </div>
+              {onScreen === "avatar" && looks && looks.length > 0 && (
+                <>
+                  <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Outfit</p>
+                  <OutfitPicker looks={looks} twinIds={twinIds} twinLookId={twinLookId} value={lookId} onChange={setLookId}
+                    canMake={!!setup.faces?.twin && !!twinLookId} onMade={() => setLooks(null)} />
+                </>
+              )}
+              <div className="mb-4" />
             </>
           )}
           {own && (
@@ -299,7 +363,7 @@ export function TemplatesStudio() {
                     )}
                   </div>
                 )}
-                <label className={`block ${(d.id === "market_update" && /^s\d/.test(f.key)) || (d.id === "open_house" && (f.key === "date" || f.key === "time")) || (own && (f.key === "when" || f.key === "where")) ? "" : "sm:col-span-2"}`}>
+                <label className={`block ${(d.id === "market_update" && /^s\d/.test(f.key)) || (d.id === "open_house" && (f.key === "date" || f.key === "time")) || (own && (f.key === "when" || f.key === "where")) || (cele && (f.key === "agent" || f.key === "phones")) ? "" : "sm:col-span-2"}`}>
                   <span className="mb-1 mt-2 block text-[14px] font-semibold text-spark-ink-soft">{f.label}</span>
                   <input className={input} value={fields[f.key] ?? ""} placeholder={f.placeholder} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />
                 </label>
@@ -307,7 +371,55 @@ export function TemplatesStudio() {
             ))}
           </div>
 
-          {d.photos !== "none" && (
+          {cele && (
+            <div className="grid gap-x-3 sm:grid-cols-2">
+              <div>
+                <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Photos (optional)</p>
+                <div className="flex flex-wrap gap-2">
+                  {photos.map((u, i) => (
+                    <div key={u + i} className="relative h-16 w-24 overflow-hidden rounded-lg bg-spark-rule">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt="" className="h-full w-full object-cover" />
+                      <button type="button" aria-label="Remove photo" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}
+                        className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-0.5 text-white"><X size={12} /></button>
+                    </div>
+                  ))}
+                  {photos.length < 12 && (
+                    <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
+                      className="flex h-16 w-24 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-dashed border-spark-rule text-[13px] font-semibold text-[#A3660F] hover:border-spark-amber">
+                      {uploading ? <Loader2 size={16} className="animate-spin" /> : <ImagePlus size={16} />} Add
+                    </button>
+                  )}
+                  <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void upload(e.target.files)} />
+                </div>
+              </div>
+              <div>
+                <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Words color</p>
+                <div className="flex flex-wrap gap-2.5">
+                  {swatches.map((s) => (
+                    <button key={s.k} type="button" title={s.name} aria-label={s.name} aria-pressed={swatchOn(s.k)} onClick={() => setWc(s.k)}
+                      className={`h-8 w-8 rounded-full border-2 border-white ${swatchOn(s.k) ? "shadow-[0_0_0_2px_#e7a33a]" : "shadow-[0_0_0_1px_#ece3d6]"}`} style={{ background: s.c }} />
+                  ))}
+                </div>
+              </div>
+              <div>
+                <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Circle</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={chip(side === "left")} onClick={() => setSide("left")}>Bottom left</button>
+                  <button type="button" className={chip(side === "right")} onClick={() => setSide("right")}>Bottom right</button>
+                </div>
+              </div>
+              <div>
+                <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Music</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={chip(music)} onClick={() => setMusic(true)}>On</button>
+                  <button type="button" className={chip(!music)} onClick={() => setMusic(false)}>Off</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {d.photos !== "none" && !cele && (
             <>
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">{d.photos === "listing" ? "Photos" : own ? "Photos (optional)" : "Photo of the place (optional)"}</p>
               <div className="flex flex-wrap gap-2">
@@ -332,7 +444,7 @@ export function TemplatesStudio() {
           )}
 
           {/* Photos brought to life by AI, true to the photo (2026-11-16). Paid plans. */}
-          {d.photos !== "none" && setup.paid && (
+          {d.photos !== "none" && setup.paid && !cele && (
             <>
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Moving photos</p>
               <div className="flex flex-wrap gap-2">
@@ -361,21 +473,25 @@ export function TemplatesStudio() {
 
           <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Shape</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={chip(shape === "vertical")} onClick={() => setShape("vertical")}>Vertical 9:16</button>
-            <button type="button" className={chip(shape === "horizontal")} onClick={() => setShape("horizontal")}>Horizontal 16:9</button>
+            <button type="button" className={chip(shape === "vertical")} onClick={() => { shapePicked.current = true; setShape("vertical"); }}>Vertical 9:16</button>
+            <button type="button" className={chip(shape === "horizontal")} onClick={() => { shapePicked.current = true; setShape("horizontal"); }}>Horizontal 16:9</button>
           </div>
 
-          <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Background</p>
-          <BackgroundPicker value={bg} accent={setup.accent} onChange={setBg} />
+          {!cele && (
+            <>
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Background</p>
+              <BackgroundPicker value={bg} accent={setup.accent} onChange={setBg} />
 
-          <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Music</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={chip(music)} onClick={() => setMusic(true)}>On</button>
-            <button type="button" className={chip(!music)} onClick={() => setMusic(false)}>Off</button>
-          </div>
+              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Music</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={chip(music)} onClick={() => setMusic(true)}>On</button>
+                <button type="button" className={chip(!music)} onClick={() => setMusic(false)}>Off</button>
+              </div>
+            </>
+          )}
 
           {/* A short cinematic shot of the agent first, talking with their twin (2026-11-03). Not on Your Own. */}
-          {!own && (
+          {!own && !cele && (
             <>
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Open with me</p>
               <div className="flex flex-wrap gap-2">
@@ -385,7 +501,7 @@ export function TemplatesStudio() {
             </>
           )}
 
-          {own ? null : d.id === "agent_intro" && looks && looks.length > 0 ? (
+          {own || cele ? null : d.id === "agent_intro" && looks && looks.length > 0 ? (
             <>
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Your photo</p>
               <div className="flex flex-wrap gap-2">
@@ -405,7 +521,7 @@ export function TemplatesStudio() {
 
         <section className="flex h-full flex-col rounded-2xl border border-spark-rule bg-white p-4">
           <p className="mb-2 flex items-center gap-2 text-[17px] font-bold text-spark-ink">Preview {previewing && <Loader2 size={15} className="animate-spin text-spark-amber" />}</p>
-          <div className={`mx-auto w-full overflow-hidden rounded-xl bg-[#1a1510] ${shape === "vertical" ? "max-w-[300px]" : ""}`}>
+          <div className={`mx-auto w-full overflow-hidden rounded-xl bg-[#1a1510] ${shape === "vertical" ? (cele ? "max-w-[400px]" : "max-w-[300px]") : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {preview ? <img src={preview} alt="Preview" className="block w-full" /> : <div className={shape === "vertical" ? "aspect-[9/16]" : "aspect-video"} />}
           </div>
@@ -418,7 +534,7 @@ export function TemplatesStudio() {
           ) : (
             <div className="mt-4 flex flex-1 flex-col">
               <label className="mb-1 block text-[14px] font-semibold text-spark-ink-soft">Script · {script.split(/\s+/).filter(Boolean).length} words</label>
-              <textarea rows={6} className={`${input} resize-y`} value={script} onChange={(e) => setScript(e.target.value)} />
+              <textarea rows={6} className={`${input} resize-y ${cele ? "min-h-[120px] flex-1" : ""}`} value={script} onChange={(e) => setScript(e.target.value)} />
               <div className="mt-auto flex flex-wrap items-center gap-3 pt-3">
                 {made ? (
                   <p className="text-[15px] font-semibold text-[#0f7a52]">✓ Being made. <Link href={`/videos?highlight=${made}`} className="underline">Watch for it in My Sparks</Link></p>

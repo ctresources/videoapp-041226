@@ -20,6 +20,9 @@ import { canUseDigitalTwin } from "@/lib/utils/plan-features";
 import { hasAdminPerks } from "@/lib/utils/roles";
 import { designById, introBackground, isStyleKey, SIZE, STYLE_KEYS, wordsLayer, type Circle, type DesignId, type Shape } from "@/lib/templates/designs";
 import { scenesFromScript } from "@/lib/templates/scenes";
+import { celebrationMusic, celebrationPost, isSolemn } from "@/lib/templates/celebrations";
+import { celebrationPicture } from "@/lib/templates/celebration-art";
+import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 import { addWords, cameraToMp4, composeClean, faststart, photoTiming, secondsOf, type TemplateMedia } from "@/lib/templates/compose";
 import { animatedProject, renderAnimatedWords } from "@/lib/templates/animated";
 import { OPEN_PLACE, templateLine } from "@/lib/templates/opener";
@@ -52,10 +55,11 @@ const MUSIC: Record<DesignId, string> = {
   neighborhood: "warm acoustic upbeat",
   agent_intro: "warm inspiring corporate",
   your_own: "warm upbeat inspiring",
+  celebration: "warm festive",
 };
-async function pickMusic(design: DesignId): Promise<string | null> {
+async function pickMusic(design: DesignId, fields: Record<string, string>): Promise<string | null> {
   try {
-    const tracks = (await searchBackgroundMusic(MUSIC[design], 3)).filter((t) => /^https:\/\//.test(t.audio_url ?? ""));
+    const tracks = (await searchBackgroundMusic(design === "celebration" ? celebrationMusic(fields) : MUSIC[design], 3)).filter((t) => /^https:\/\//.test(t.audio_url ?? ""));
     return tracks.length ? tracks[Math.floor(Math.random() * tracks.length)].audio_url : null;
   } catch (err) {
     console.warn("[templates] music lookup skipped:", err instanceof Error ? err.message : err);
@@ -74,6 +78,11 @@ async function writePostCopy(admin: Admin, projectId: string | null, title: stri
     const { data } = await admin.from("projects").select("ai_script, seo_data").eq("id", projectId).single();
     const pr = data as { ai_script: { script?: string } | null; seo_data: Record<string, unknown> | null } | null;
     if (pr?.seo_data && Object.keys(pr.seo_data).length) return;
+    // A greeting's post is the greeting itself, never a sales post (2026-12-01).
+    if (rec.design === "celebration") {
+      await admin.from("projects").update({ seo_data: celebrationPost(title, pr?.ai_script?.script ?? "", rec.fields) }).eq("id", projectId);
+      return;
+    }
     const onScreen = Object.entries(rec.fields).filter(([k, v]) => !isStyleKey(k) && v?.trim()).map(([, v]) => v).join(". ");
     const source = [pr?.ai_script?.script ?? "", onScreen].filter(Boolean).join("\n");
     const keywords = [rec.fields.address, rec.fields.title, rec.fields.name].filter((x): x is string => !!x?.trim());
@@ -118,7 +127,7 @@ export interface TemplateRecord {
   moving?: boolean;
   /** How many photos actually moved in the finished video (town clips count too). */
   movedCount?: number;
-  /** Me on camera (Your Own, 2026-11-30): the agent's own clip, not a render. */
+  /** Me on camera (Your Own, 2026-11-30; Celebrations): the agent's own clip, not a render. */
   camera?: boolean;
   /** How many stock scenes played behind a Your Own video with no photos. */
   sceneCount?: number;
@@ -164,6 +173,7 @@ async function download(url: string, file: string) {
 /** A short spoken script for the design, from the words on screen. */
 export async function writeTemplateScript(o: { design: DesignId; shape: Shape; fields: Record<string, string>; name: string | null; city: string | null }): Promise<string> {
   const d = designById(o.design)!;
+  if (o.design === "celebration") return writeCelebrationScript(o);
   const words = o.shape === "vertical" ? 75 : 105;
   // Open House (2026-11-06): the day and time said plainly, and an invitation to stop by.
   const own = o.design === "your_own";
@@ -181,6 +191,21 @@ export async function writeTemplateScript(o: { design: DesignId; shape: Shape; f
   const s = typeof out?.script === "string" ? out.script.trim() : "";
   if (!s) throw new Error("Couldn't write the script. Try again.");
   return s.slice(0, 1500);
+}
+
+/** Write it again on Celebrations (2026-12-01): a fresh greeting, never a sales pitch. */
+async function writeCelebrationScript(o: { fields: Record<string, string>; name: string | null; city: string | null }): Promise<string> {
+  const f = o.fields;
+  const what = f.occ === "home" ? "a client's home anniversary (the day they got their keys)" : f.occ === "birthday" ? "someone's birthday" : "a holiday";
+  const tone = isSolemn(f)
+    ? "This is a day of remembrance: be respectful and plain. No \"happy\", no thanks for business, no talk of clients or homes for sale."
+    : "Warm, personal and sincere, like a note to a friend.";
+  const system = `You write a very short spoken greeting from a real estate agent for ${what}. First person, plain spoken English, short sentences, no stage directions, no emojis, no hashtags. About 35 words, never more than 55. ${tone} It is a greeting, not an ad: no selling, no call to action, no market talk, no mention of listings. Don't assume what the viewer believes or how they celebrate. Use a person's name only if it is in the words on screen, and never invent names, places, dates or memories. ${FAIR_HOUSING_GUARDRAIL} Return ONLY JSON: {"script":"..."}`;
+  const user = `Agent: ${o.name ?? "the agent"}${o.city ? `, ${o.city}` : ""}\nWords on screen: ${[f.title, f.line2].filter((x) => x?.trim()).join(". ")}`;
+  const out = await openaiChatJson(system, [{ role: "user", content: user }], { label: "celebration-script", maxTokens: 300, timeoutMs: 30_000 });
+  const s = typeof out?.script === "string" ? out.script.trim() : "";
+  if (!s) throw new Error("Couldn't write the script. Try again.");
+  return s.slice(0, 600);
 }
 
 /** Starts the video. Returns the My Sparks row and project. */
@@ -213,12 +238,17 @@ export async function makeTemplateVideo(admin: Admin, user: { id: string }, o: {
   if (script.split(/\s+/).length > 260) return { error: "Keep the script under about 2 minutes (260 words).", status: 400 };
   const photos = o.photos.filter((u) => /^https:\/\//.test(u)).slice(0, 12);
   if (d.photos === "listing" && photos.length === 0) return { error: "Add at least one photo of the home.", status: 400 };
+  if (o.design === "celebration") {
+    if (!(o.fields.title ?? "").trim()) return { error: "Add a headline first.", status: 400 };
+    // Photos behind the words need a deeper shade; kept for Edit the words.
+    o = { ...o, moving: false, openWithMe: false, fields: { ...o.fields, pic: photos.length ? "1" : "" } };
+  }
 
   const p = await templateProfile(admin, user.id);
   if (!p) return { error: "Profile not found.", status: 400 };
 
   if (o.cameraUrl) {
-    if (o.design !== "your_own") return { error: "Pick Your Own to use your own camera.", status: 400 };
+    if (o.design !== "your_own" && o.design !== "celebration") return { error: "Pick Your Own or Celebrations to use your own camera.", status: 400 };
     const { data: project } = await admin.from("projects").insert({
       user_id: user.id, title: o.title, project_type: "location_script", status: "draft",
       ai_script: { kind: "template", title: o.title, hook: "", script, cta: "", description: "", hashtags: [], template: { design: o.design, shape: o.shape } },
@@ -372,7 +402,7 @@ export async function finishTemplateVideo(admin: Admin, rowId: string, renderUrl
     const rec = row.metadata.template as TemplateRecord;
     const d = designById(rec.design)!;
     // Started now, so they're ready by the time the video is put together.
-    const musicFinding = rec.musicOn === false ? Promise.resolve(null) : pickMusic(rec.design);
+    const musicFinding = rec.musicOn === false ? Promise.resolve(null) : pickMusic(rec.design, rec.fields);
     const postCopy = writePostCopy(admin, row.project_id, String(row.metadata.title ?? d.name), rec);
 
     let photos = rec.photos;
@@ -417,6 +447,12 @@ export async function finishTemplateVideo(admin: Admin, rowId: string, renderUrl
     const { png, circle } = await wordsLayer(rec.design, rec.shape, rec.fields, rec.accent, logo);
 
     const usable = local.filter((x): x is string => !!x);
+    // Celebrations with no photos (or none that opened): the occasion's own picture.
+    if (rec.design === "celebration" && usable.length === 0) {
+      const f = path.join(work, "occasion.png");
+      fs.writeFileSync(f, await celebrationPicture(rec.shape, rec.fields, 1.5));
+      usable.push(f);
+    }
     if (d.photos !== "none" && usable.length === 0) {
       // No picture at all: a plain tinted background rather than a failed video.
       fs.writeFileSync(path.join(work, "plain.png"), await introBackground(rec.shape, rec.accent));
@@ -551,9 +587,10 @@ export async function previewImage(o: { design: DesignId; shape: Shape; fields: 
   let bg: Buffer;
   const photoBuf = o.photo && d.photos !== "none" ? await fetch(o.photo).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null;
   if (photoBuf) bg = await sharp(Buffer.from(photoBuf)).resize(w, h, { fit: "cover" }).png().toBuffer();
+  else if (o.design === "celebration") bg = await celebrationPicture(o.shape, o.fields);
   else bg = await introBackground(o.shape, accent);
   const logo = o.p?.logo_url ? await fetch(o.p.logo_url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? Buffer.from(b) : null)).catch(() => null) : null;
-  const { png, circle } = await wordsLayer(o.design, o.shape, o.fields, accent, logo);
+  const { png, circle } = await wordsLayer(o.design, o.shape, o.design === "celebration" ? { ...o.fields, pic: photoBuf ? "1" : "" } : o.fields, accent, logo);
   const dd = Math.round(circle.d);
   const headUrl = o.head || o.p?.photo_tall_url || o.p?.avatar_url || o.p?.photo_wide_url;
   const head = headUrl ? await fetch(headUrl).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null;
