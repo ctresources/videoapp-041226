@@ -20,11 +20,12 @@ export interface HaloDraft {
   id: string;
   slot_at: string;
   status: "writing" | "draft" | "approved" | "scheduled" | "posted" | "skipped" | "failed";
-  source: "halo" | "halo_promo" | "email" | "sparklee";
+  source: "halo" | "halo_promo" | "email" | "sparklee" | "holiday";
   source_url: string | null;
   source_kind: string | null;
   topic: string;
-  setup: HaloSetup;
+  /** Holiday reels (2026-12-02) keep their Celebrations words and script too. */
+  setup: HaloSetup & { holiday?: { id: string; year: number; fields: Record<string, string>; script: string } };
   project_id: string | null;
   halo_page_id: string | null;
   video_id: string | null;
@@ -84,7 +85,7 @@ export function useHalo(userId: string | undefined) {
     const { data } = await sb
       .from("autopilot_drafts")
       .select("id, slot_at, status, source, source_url, source_kind, topic, setup, project_id, halo_page_id, video_id, post_error, on_halo_at, projects(title, thumbnail_url, location_city, location_state, ai_script, seo_data)")
-      .in("source", ["halo", "halo_promo", "email", "sparklee"])
+      .in("source", ["halo", "halo_promo", "email", "sparklee", "holiday"])
       .neq("status", "skipped")
       .gte("slot_at", since)
       .order("slot_at");

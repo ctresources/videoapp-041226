@@ -30,7 +30,7 @@ const HALO_SMS = "+14157263224";
 
 const SHORT: Record<string, string> = { facebook: "FB", instagram: "IG", youtube: "YT", google_business: "Google", linkedin: "LinkedIn", tiktok: "TikTok", x: "X", threads: "Threads" };
 
-function when(iso: string) {
+export function when(iso: string) {
   return new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric" });
 }
 function minutes(d: HaloDraft) {
@@ -227,7 +227,7 @@ function PutOnHalo({ d }: { d: HaloDraft }) {
 }
 
 /** The card's place in Draft → Made → Approved → Posted (2026-10-26). */
-function cardStatus(d: HaloDraft) {
+export function cardStatus(d: HaloDraft) {
   const draftReady = !!d.madeVideo?.ready;
   return videoStatus({
     hasVideo: !!(d.madeVideo || d.video_id),
@@ -244,16 +244,16 @@ function haloTextNote(d: HaloDraft) {
 }
 
 /** Its time has passed: it posts as soon as it's approved (2026-11-04). */
-function isPast(d: HaloDraft) {
+export function isPast(d: HaloDraft) {
   return Date.parse(d.slot_at) <= Date.now() + 10 * 60_000;
 }
 /** "on Wed, Nov 11, 9 AM", or "right away" once that time has passed. */
-function postsAt(d: HaloDraft) {
+export function postsAt(d: HaloDraft) {
   return isPast(d) ? "right away" : `on ${when(d.slot_at)}`;
 }
 
 /** The day and time it posts, editable until it is handed to the accounts. */
-function WhenInput({ d, halo }: { d: HaloDraft; halo: Halo }) {
+export function WhenInput({ d, halo }: { d: HaloDraft; halo: Halo }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Saved as soon as a time is picked, not only on leaving the box
   // (2026-11-04, the owner's ask); earlier today is fine.
@@ -378,7 +378,7 @@ function ReadyPanel({ d, halo }: { d: HaloDraft; halo: Halo }) {
 
 /** On an approved card, before it posts: watch it, and fix the thumbnail or words. */
 /** Delete post (2026-10-29, the owner's ask): stops an approved one going out. */
-function DeletePost({ d, halo }: { d: HaloDraft; halo: Halo }) {
+export function DeletePost({ d, halo }: { d: HaloDraft; halo: Halo }) {
   const [busy, setBusy] = useState(false);
   return (
     <Button size="sm" variant="outline" loading={busy}
@@ -702,7 +702,8 @@ export function HaloDrafts({ halo, needsVideo, onOutOfVideos }: {
 }) {
   const { settings } = halo;
   // Sparklee's own requests have their own section (SparkleeDrafts).
-  const drafts = halo.drafts.filter((d) => d.source !== "sparklee");
+  // Holiday reels have their own section (components/halo/holiday-reels.tsx).
+  const drafts = halo.drafts.filter((d) => d.source !== "sparklee" && d.source !== "holiday");
   const [showDone, setShowDone] = useState(false);
   if (!settings || (!drafts.length && !halo.pages.length)) return null;
   // Finished: posted, and (for a Halo post) on the post. They fold away once

@@ -40,7 +40,8 @@ export async function POST(req: NextRequest) {
     .eq("user_id", s.user.id)
     .single();
   const d = data as { id: string; status: string; source: string; setup: HaloSetup; project_id: string | null; halo_page_id: string | null; slot_at: string; source_url: string | null; posted_at: string | null; video_id: string | null } | null;
-  if (!d || !["halo", "halo_promo", "email", "sparklee"].includes(d.source)) return NextResponse.json({ error: "Draft not found." }, { status: 404 });
+  // Holiday reels (2026-12-02) use Skip, Delete post and the time from here.
+  if (!d || !["halo", "halo_promo", "email", "sparklee", "holiday"].includes(d.source)) return NextResponse.json({ error: "Draft not found." }, { status: 404 });
   const editable = d.status === "draft" || d.status === "failed";
 
   // It's on my post / not yet (2026-10-26): the card stops (or starts) asking

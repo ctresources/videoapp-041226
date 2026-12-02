@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { autopilotEligible, skipPastDrafts } from "@/lib/autopilot";
 import { HALO_PROFILE_SELECT, morningRun, type HaloProfile } from "@/lib/halo";
+import { HOLIDAY_PROFILE_SELECT, draftHolidays, type HolidayProfile } from "@/lib/holiday-reels";
+import { PAID_TIERS } from "@/lib/utils/plan-features";
 
 export const dynamic = "force-dynamic";
 // Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
@@ -24,9 +26,11 @@ export async function GET(req: NextRequest) {
   const admin = createAdminClient();
   // Every account's drafts, Halo or not, whose day has passed (2026-12-01).
   const skipped = await skipPastDrafts(admin);
+  // Holiday reels (2026-12-02): every paid account, Halo site or not.
+  const holidays = await draftAllHolidays(admin);
   const { data: siteRows } = await admin.from("halo_sites").select("user_id");
   const userIds = Array.from(new Set(((siteRows ?? []) as { user_id: string }[]).map((r) => r.user_id)));
-  if (!userIds.length) return NextResponse.json({ accounts: 0, skipped });
+  if (!userIds.length) return NextResponse.json({ accounts: 0, skipped, holidays });
 
   const { data } = await admin.from("profiles").select(HALO_PROFILE_SELECT).in("id", userIds);
   const profiles = ((data ?? []) as HaloProfile[]).filter(autopilotEligible);
@@ -43,5 +47,21 @@ export async function GET(req: NextRequest) {
     }
   }
   await Promise.all(Array.from({ length: Math.min(4, profiles.length) }, worker));
-  return NextResponse.json({ accounts: profiles.length, skipped, results });
+  return NextResponse.json({ accounts: profiles.length, skipped, holidays, results });
+}
+
+/** Drafts the holidays coming up for every paid account with holiday reels on. */
+async function draftAllHolidays(admin: ReturnType<typeof createAdminClient>): Promise<number> {
+  try {
+    const { data } = await admin.from("profiles").select(HOLIDAY_PROFILE_SELECT)
+      .or(`subscription_tier.in.(${PAID_TIERS.join(",")}),role.in.(admin,staff)`);
+    let made = 0;
+    for (const p of ((data ?? []) as HolidayProfile[]).filter(autopilotEligible)) {
+      made += await draftHolidays(admin, p).catch((err) => { console.error("[holiday-reels]", p.id, err instanceof Error ? err.message : err); return 0; });
+    }
+    return made;
+  } catch (err) {
+    console.error("[holiday-reels] run:", err instanceof Error ? err.message : err);
+    return 0;
+  }
 }

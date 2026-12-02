@@ -3,6 +3,7 @@ import { staffLimits, STAFF_NO_AUTOSPARKS } from "@/lib/staff/staff";
 import { haloSession } from "@/lib/halo/session";
 import { makeDraftVideo } from "@/lib/halo/make";
 import type { HaloSetup } from "@/lib/halo";
+import { makeHolidayVideo, type HolidayDraftSetup } from "@/lib/holiday-reels";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -36,9 +37,19 @@ export async function POST(req: NextRequest) {
     .eq("user_id", s.user.id)
     .single();
   const d = data as { id: string; status: string; source: string; setup: HaloSetup; project_id: string | null } | null;
-  if (!d || !["halo", "halo_promo", "email", "sparklee"].includes(d.source)) return NextResponse.json({ error: "Draft not found." }, { status: 404 });
+  if (!d || !["halo", "halo_promo", "email", "sparklee", "holiday"].includes(d.source)) return NextResponse.json({ error: "Draft not found." }, { status: 404 });
   if (d.status !== "draft") return NextResponse.json({ error: d.status === "writing" ? "Still writing. Try again in a minute." : "This one is already approved." }, { status: 409 });
-  if (!d.project_id) return NextResponse.json({ error: "Still writing. Try again in a minute." }, { status: 409 });
+  /**
+   * Holiday reels (2026-12-02): made as a Celebrations reel through Quick
+   * Reels Templates, which starts its own project. Approve below is the same.
+   */
+  if (d.source === "holiday" && make) {
+    const r = await makeHolidayVideo(s.admin, s.user, { id: d.id, setup: d.setup as HolidayDraftSetup, project_id: d.project_id }, { remake: remake === true });
+    return NextResponse.json(r.out, { status: r.status });
+  }
+  if (!d.project_id) {
+    return NextResponse.json({ error: d.source === "holiday" ? "Make the video first, watch it, then approve it to post." : "Still writing. Try again in a minute." }, { status: 409 });
+  }
   // Staff without AutoSparks approvals (2026-10-30): making the video is
   // fine; approving it to post is not.
   if (!make && (await staffLimits(s.user.id))?.autosparks === false) {

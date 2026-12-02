@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoSparks holiday reels mockup</title>
+<style>
+  :root { --ink:#2C2C2A; --soft:#4A4842; --muted:#6F6D64; --faint:#9B978A; --rule:#E3E0D7; --amber:#BA7517; --gold:#A3660F; --tint:#FDF7EE; --paper:#F1EFE8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+  .page { max-width:1100px; margin:24px auto; padding:0 16px; display:flex; flex-direction:column; gap:16px; }
+  button { font:inherit; cursor:pointer; }
+  button:focus-visible { outline:3px solid #e7b84a; outline-offset:1px; }
+  h1 { font-family:"Playfair Display",Georgia,serif; color:var(--gold); font-size:28px; margin:0; }
+  .kicker { font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--faint); margin:8px 0 -4px; }
+  .card { background:#fff; border:1px solid var(--rule); border-radius:16px; padding:16px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .lab { font-size:15px; font-weight:500; color:var(--muted); min-width:84px; }
+  .chip { border:1px solid var(--rule); border-radius:12px; padding:7px 12px; font-size:14px; font-weight:600; color:var(--soft); background:#fff; }
+  .chip.on { border-color:var(--amber); background:var(--tint); color:var(--gold); }
+  .chip.on::before { content:"✓ "; }
+  .chip small { font-weight:500; color:var(--muted); }
+  .sw { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--soft); background:none; border:0; padding:0; }
+  .sw i { width:40px; height:22px; border-radius:11px; background:var(--amber); position:relative; }
+  .sw i::after { content:""; position:absolute; right:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; }
+  select { border:1px solid var(--rule); border-radius:10px; padding:6px 10px; font-size:15px; background:#fff; color:var(--ink); }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+  .head b { font-size:17px; }
+  .set { display:grid; gap:12px; }
+  .look { width:44px; height:44px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--rule); overflow:hidden; padding:0; background:#d9cbb5; }
+  .look.on { box-shadow:0 0 0 2px var(--amber); }
+  .d { display:flex; gap:14px; }
+  .thumb { flex:none; width:96px; aspect-ratio:9/16; border-radius:10px; overflow:hidden; position:relative; }
+  .thumb svg { width:100%; height:100%; display:block; }
+  .when { font-size:15px; font-weight:700; }
+  .pill { border:1px solid #f1d9b0; background:var(--tint); color:var(--gold); border-radius:999px; padding:2px 8px; font-size:13px; font-weight:600; }
+  .title { font-size:16px; font-weight:600; margin:6px 0 2px; }
+  .hook { font-size:14px; color:var(--muted); margin:0; }
+  .meta { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .meta span { font-size:12.5px; border:1px solid var(--rule); border-radius:999px; padding:2px 8px; color:var(--soft); background:#faf9f5; }
+  .steps { display:flex; gap:6px; margin-top:10px; font-size:12.5px; font-weight:600; color:var(--faint); }
+  .steps span.on { color:var(--gold); }
+  .steps span + span::before { content:"→ "; color:var(--rule); }
+  .acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+  .btn { border:0; border-radius:10px; padding:8px 14px; font-weight:600; font-size:14px; color:#fff; background:var(--amber); }
+  .out { border:1px solid var(--rule); border-radius:10px; padding:7px 13px; font-weight:600; font-size:14px; background:#fff; color:var(--ink); }
+  .ghost { border:0; background:none; padding:8px 10px; font-size:14px; font-weight:600; color:var(--muted); }
+  .note { width:100%; font-size:13px; color:var(--muted); margin:2px 0 0; }
+  .note.warn { border:1px solid #fde68a; background:#fffbeb; color:#78350f; border-radius:12px; padding:9px 12px; }
+  .more { display:none; }
+  .open .more { display:grid; }
+  .link { border:0; background:none; padding:0; color:var(--gold); font-weight:600; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Your week</h1>
+
+  <section class="card" id="settings">
+    <div class="head">
+      <b>Holiday reels</b>
+      <button class="sw" aria-pressed="true"><i></i> On</button>
+    </div>
+    <div class="set">
+      <div class="row">
+        <span class="lab">Holidays</span>
+        <button class="chip on">Happy Holidays <small>Dec</small></button>
+        <button class="chip">Hanukkah <small>Dec 4</small></button>
+        <button class="chip">Christmas <small>Dec 25</small></button>
+        <button class="chip">Kwanzaa <small>Dec 26</small></button>
+        <button class="chip on">New Year <small>Jan 1</small></button>
+        <button class="chip">Valentine's Day <small>Feb 14</small></button>
+        <button class="chip on">Mother's Day <small>May 9</small></button>
+        <button class="chip on">Fourth of July <small>Jul 4</small></button>
+        <button class="chip on">Thanksgiving <small>Nov 25</small></button>
+        <button class="link" id="all">All holidays</button>
+      </div>
+      <div class="row more" id="more">
+        <span class="lab"></span>
+        <button class="chip">MLK Day</button><button class="chip">Lunar New Year</button><button class="chip">St. Patrick's Day</button><button class="chip">Easter</button><button class="chip">Passover</button><button class="chip">Memorial Day</button><button class="chip">Juneteenth</button><button class="chip">Father's Day</button><button class="chip">Labor Day</button><button class="chip">Rosh Hashanah</button><button class="chip">Halloween</button><button class="chip">Veterans Day</button>
+      </div>
+      <div class="row">
+        <span class="lab">Post at</span>
+        <select aria-label="Post at"><option>9:00 AM</option></select>
+        <span class="lab" style="min-width:auto;margin-left:12px">Post to</span>
+        <button class="chip on">Facebook</button><button class="chip on">Instagram</button><button class="chip on">LinkedIn</button><button class="chip">YouTube</button>
+      </div>
+      <div class="row">
+        <span class="lab">Outfit</span>
+        <button class="look" aria-label="Everyday"></button>
+        <button class="look on" aria-label="Holiday red" style="background:#9c1f2b"></button>
+        <button class="look" aria-label="Cozy sweater" style="background:#4e6b52"></button>
+        <span class="lab" style="min-width:auto;margin-left:12px">Shape</span>
+        <button class="chip on">Vertical 9:16</button><button class="chip">Horizontal 16:9</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="d">
+      <div class="thumb" id="t1"></div>
+      <div style="min-width:0;flex:1">
+        <div class="row" style="gap:6px"><span class="when">Tue, Dec 1 · 9:00 AM</span><span class="pill">Holiday</span></div>
+        <p class="title">Happy Holidays</p>
+        <p class="hook">&ldquo;Happy Holidays! I'm so grateful for my clients, my neighbors and the friends I've made in this community…&rdquo;</p>
+        <div class="meta"><span>Vertical</span><span>Holiday red</span><span>Facebook · Instagram · LinkedIn</span></div>
+        <div class="steps"><span class="on">Draft</span><span>Made</span><span>Approved</span><span>Posted</span></div>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn">Make video</button>
+      <button class="out">Edit the words</button>
+      <button class="out">Record it myself</button>
+      <button class="ghost">Skip</button>
+      <p class="note">Make video makes it for you to watch. Nothing posts until you approve it.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="d">
+      <div class="thumb" id="t2"></div>
+      <div style="min-width:0;flex:1">
+        <div class="row" style="gap:6px"><span class="when">Fri, Jan 1 · 9:00 AM</span><span class="pill">Holiday</span></div>
+        <p class="title">Happy New Year</p>
+        <p class="hook">&ldquo;Happy New Year! Here's to a wonderful 2027. Thank you for being part of my community…&rdquo;</p>
+        <div class="meta"><span>Vertical</span><span>Holiday red</span><span>Facebook · Instagram · LinkedIn</span></div>
+        <div class="steps"><span class="on">Draft</span><span class="on">Made</span><span>Approved</span><span>Posted</span></div>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="out">▶ Watch</button>
+      <button class="btn">Approve to post</button>
+      <button class="out">Make it again</button>
+      <button class="ghost">Skip</button>
+      <p class="note warn">Watch it first. <strong>Approve to post</strong> and it posts by itself Fri, Jan 1 at 9:00 AM.</p>
+    </div>
+  </section>
+</div>
+<script>
+const scene = (top, bot, kind) => {
+  let s = `<svg viewBox="0 0 90 160" aria-hidden="true"><defs><linearGradient id="g${kind}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs><rect width="90" height="160" fill="url(#g${kind})"/>`;
+  if (kind === "lights") for (let i = 0; i < 7; i++) s += `<ellipse cx="${6 + i * 13}" cy="${8 + Math.abs(Math.sin(i)) * 6}" rx="2" ry="3" fill="${["#f2c14e","#e4574c","#f7f0df","#5fb487"][i % 4]}"/>`;
+  else for (let i = 0; i < 3; i++) for (let j = 0; j < 10; j++) { const a = j / 10 * 6.28, x = [20, 70, 60][i], y = [16, 12, 50][i]; s += `<line x1="${x}" y1="${y}" x2="${x + Math.cos(a) * 10}" y2="${y + Math.sin(a) * 10}" stroke="#f2c14e" stroke-width=".8" opacity=".7"/>`; }
+  s += `<rect x="24" y="38" width="42" height="6" rx="1.5" fill="#e7b84a"/><text x="45" y="62" fill="#fff" font-family="Arial Black,Arial" font-weight="900" font-size="11" text-anchor="middle">${kind === "lights" ? "Happy" : "Happy New"}</text><text x="45" y="75" fill="#fff" font-family="Arial Black,Arial" font-weight="900" font-size="11" text-anchor="middle">${kind === "lights" ? "Holidays" : "Year"}</text><circle cx="66" cy="125" r="15" fill="#d9cbb5" stroke="#e7b84a" stroke-width="1.5"/><path d="M54 139c2-7 8-9 12-9s10 2 12 9z" fill="#9c1f2b"/></svg>`;
+  return s;
+};
+document.getElementById("t1").innerHTML = scene("#12372a", "#0b1f1a", "lights");
+document.getElementById("t2").innerHTML = scene("#1d2450", "#080a1c", "fireworks");
+document.querySelectorAll(".chip").forEach((c) => { if (c.closest(".set")) c.onclick = () => c.classList.toggle("on"); });
+document.getElementById("all").onclick = (e) => { const s = document.getElementById("settings"); s.classList.toggle("open"); e.target.textContent = s.classList.contains("open") ? "Fewer" : "All holidays"; };
+</script>
+</body>
+</html>

@@ -69,6 +69,12 @@ function wordsFor(d: DraftRow, ai: Record<string, unknown>, seo: Record<string, 
 function autoWords(d: DraftRow, ai: Record<string, unknown>, seo: Record<string, unknown>, title: string) {
   const link = d.source_url ?? "";
   const hook = String(ai.hook || ai.title || title);
+  // Holiday reels (2026-12-02): the greeting itself, as Celebrations writes it
+  // (lib/templates/celebrations.ts celebrationPost). Never a sales post.
+  if (d.source === "holiday") {
+    const caption = String(seo.instagram_caption || seo.facebook_post || hook);
+    return { caption, description: String(seo.youtube_description || caption), title: String(seo.youtube_title || title) };
+  }
   if (d.source === "halo_promo") {
     const code = d.setup.promo?.code;
     const phone = d.setup.promo?.phone;
@@ -93,7 +99,7 @@ export async function postReadyHaloVideos(admin: Admin, opts: { limit?: number }
   const { data } = await admin
     .from("autopilot_drafts")
     .select("id, user_id, project_id, slot_at, source, source_url, setup, approved_at, video_id")
-    .in("source", ["halo", "halo_promo", "email", "sparklee"])
+    .in("source", ["halo", "halo_promo", "email", "sparklee", "holiday"])
     .eq("status", "approved")
     .is("posted_at", null)
     .not("approved_at", "is", null)

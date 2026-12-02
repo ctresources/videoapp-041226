@@ -31,6 +31,16 @@ export type WhatsNewItem = {
 
 const ITEMS: WhatsNewItem[] = [
   {
+    id: "holiday-reels",
+    title: "Holiday reels on AutoSparks",
+    description:
+      "Tick the holidays you want and AutoSparks drafts a holiday reel about ten days before each one, words and greeting ready. Make it, watch it, and approve it to post by itself on the day.",
+    releaseDate: "2026-12-02",
+    howItWorksAnchor: "holiday-reels",
+    badge: "NEW",
+    paidOnlyDetails: true,
+  },
+  {
     id: "celebrations",
     title: "Celebrations Quick Reels",
     description:

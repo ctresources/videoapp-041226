@@ -126,7 +126,7 @@ export function TemplatesStudio() {
     }).catch(() => {});
   }, []);
 
-  function pickDesign(id: DesignId) {
+  function pickDesign(id: DesignId, holiday?: string) {
     if (!setup) return;
     setDesign(id);
     setScript(null); setMade(null); setFound(null);
@@ -138,11 +138,28 @@ export function TemplatesStudio() {
     // Celebrations start vertical, for social; the rest horizontal, unless picked.
     if (!shapePicked.current) setShape(id === "celebration" ? "vertical" : "horizontal");
     if (id === "celebration") {
-      const h = hol || upcoming[0]?.holiday.id || "happy_holidays";
+      const h = holiday || hol || upcoming[0]?.holiday.id || "happy_holidays";
       setHol(h);
       fillCelebration({ occ, hol: h, first, years }, true, next);
     } else setFields(next);
   }
+
+  /**
+   * Record it myself on an AutoSparks holiday reel (2026-12-02):
+   * ?design=celebration&holiday=<id>&camera=1 opens Celebrations on that
+   * holiday with Me on camera picked.
+   */
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!setup || opened.current) return;
+    opened.current = true;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("design") !== "celebration" || !setup.designs.some((x) => x.id === "celebration")) return;
+    const h = q.get("holiday") ?? "";
+    pickDesign("celebration", upcoming.some((u) => u.holiday.id === h) ? h : undefined);
+    if (q.get("camera") === "1") setOnScreen("camera");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setup]);
 
   /** Words and script for a Celebrations choice; force on a new occasion or holiday. */
   function fillCelebration(c: Omit<Choice, "year">, force: boolean, base?: Record<string, string>) {

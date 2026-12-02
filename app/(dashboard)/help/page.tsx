@@ -1007,6 +1007,21 @@ function FullGuide() {
                 twice. The AI Avatar in Circle video uses 1 video per listing each week; Email only uses
                 none, and recording it yourself on camera is unlimited.
               </span>
+              {/* Holiday reels on AutoSparks (2026-12-02, the owner's approved mockup). */}
+              <span className="block mt-1.5 scroll-mt-20" id="holiday-reels">
+                <strong>Holiday reels</strong> (on AutoSparks, paid plans) draft a Celebrations reel for each
+                holiday you tick, about ten days before it. In the <strong>Holiday reels</strong> box, tick the
+                holidays (Happy Holidays, New Year, Mother&apos;s Day, Fourth of July and Thanksgiving are ticked
+                to start; <strong>All holidays</strong> shows the rest), and pick <strong>Post at</strong>,{" "}
+                <strong>Post to</strong>, the <strong>Outfit</strong> and the <strong>Shape</strong>. Each draft
+                comes with its words, picture and a short greeting already written, at no cost. Press{" "}
+                <strong>Make video</strong> (1 short video), <strong>Watch</strong> it, then{" "}
+                <strong>Approve to post</strong>: it posts by itself on the holiday at your time.{" "}
+                <strong>Edit the words</strong> changes the headline and what you&apos;ll say;{" "}
+                <strong>Record it myself</strong> opens Celebrations with that holiday, free; and{" "}
+                <strong>Skip</strong> drops that holiday for this year. Nothing is made or posted until you
+                press the button.
+              </span>
               <span className="block mt-1.5">
                 <strong>Don&apos;t post an approved video yourself</strong> from My Sparks or the Publish window.
                 It posts by itself, so posting it by hand puts it up twice. The Publish window warns you when a

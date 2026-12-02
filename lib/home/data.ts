@@ -22,7 +22,7 @@ import { videosPerMonth } from "@/lib/plan-limits";
 type Admin = ReturnType<typeof createAdminClient>;
 const DAY = 86_400_000;
 /** The draft sources Approve on Home can act on (as /api/halo/approve). */
-const APPROVABLE = ["halo", "halo_promo", "email", "sparklee"];
+const APPROVABLE = ["halo", "halo_promo", "email", "sparklee", "holiday"];
 
 export const platformLabel = (p: string) => (p === "youtube" ? "YouTube" : partnerPlatform(p)?.label ?? p);
 
@@ -158,7 +158,7 @@ export async function loadHome(admin: Admin, userId: string): Promise<HomeData> 
     approvals.push({
       id: d.id, kind: "draft",
       title: d.projects?.title || d.topic,
-      tag: d.source === "sparklee" ? "Sparklee" : d.source === "email" ? "Email" : d.source?.startsWith("halo") ? "Halo" : "AutoSparks",
+      tag: d.source === "holiday" ? "Holiday" : d.source === "sparklee" ? "Sparklee" : d.source === "email" ? "Email" : d.source?.startsWith("halo") ? "Halo" : "AutoSparks",
       when: d.slot_at, platforms: d.setup?.platforms ?? [],
       state: v?.video_url && approvable ? "ready" : "needs_video",
       videoUrl: v?.video_url ?? null, thumbUrl: d.projects?.thumbnail_url ?? null,
