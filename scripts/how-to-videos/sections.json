@@ -512,10 +512,10 @@
     ]
    },
    {
-    "say": "Your first new look each month is free.",
+    "say": "You get ten new looks free each month.",
     "do": [
      {
-      "hover": "text~:Your first new look each month is free"
+      "hover": "text~:10 new looks free each month"
      }
     ]
    },

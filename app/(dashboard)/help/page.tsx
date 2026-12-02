@@ -332,7 +332,7 @@ function FullGuide() {
                 <strong>Outfits</strong>, describe it (like <em>navy blazer over a white shirt</em>) and press{" "}
                 <strong>New outfit</strong>. It takes a minute or two, and it moves like your twin. Each outfit
                 then shows up as a look in video setup and works everywhere your twin does, approval
-                included. Your first new look each month is free; after that each one uses one
+                included. You get 10 new looks free each month; after that each one uses one
                 video. Tap the bin on an outfit to remove it. The <strong>New look</strong> under your
                 photo avatar changes only the photo avatar, not your twin.
               </span>
@@ -1347,7 +1347,7 @@ function FullGuide() {
                 The words on screen, a picture for the occasion and a short script fill in at once; change
                 any of them, or press <strong>Write it again</strong> for a new script. Pick an{" "}
                 <strong>Outfit</strong> for your Digital Twin, or <strong>+ New outfit</strong> to make one,
-                with ideas like Holiday red (paid plans; your first new look each month is free, then each
+                with ideas like Holiday red (paid plans; 10 new looks a month are free, then each
                 uses one short video). Add your own photos if you like. <strong>AI Avatar in Circle</strong>{" "}
                 uses one video; <strong>Me on camera</strong> is free. The post that goes with it is the
                 greeting itself, with your name and a hashtag, never a sales post. Get a client&apos;s OK

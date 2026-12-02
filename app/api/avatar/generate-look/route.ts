@@ -6,13 +6,16 @@ import { canAccessFeature, getAccessLevel } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
 import { ALLOWANCE_SELECT, availableFor, chargeOneVideo } from "@/lib/utils/video-allowance";
 
+/** Free new looks (photo looks and twin outfits) each calendar month. */
+const FREE_LOOKS = 10;
+
 /**
  * POST /api/avatar/generate-look
  * Body: { avatarId: string, prompt: string, name?: string }  — a photo avatar look
  *    or { twin: true, prompt: string, name?: string }       — a Digital Twin outfit
  *
  * Billing:
- *   - First look generated in a calendar month: free
+ *   - First FREE_LOOKS (10) looks generated in a calendar month: free
  *   - Additional looks: one SHORT video from the allowance
  *   - Nothing left: 402 with { upgrade: true }
  *   - Admins bypass all billing checks
@@ -101,14 +104,16 @@ export async function POST(req: NextRequest) {
   const isNewPeriod = (profile.look_gen_period as string) !== currentPeriod;
   const usedThisMonth = isNewPeriod ? 0 : (profile.look_gen_count as number);
 
-  // 1 free look a month, then one short video per look — plan balance first,
-  // then purchased, exactly as a render spends them.
-  if (!isAdmin && usedThisMonth >= 1) {
+  // FREE_LOOKS a month (10 since 2026-12-01, the owner's call: a look costs
+  // about $1.32), then one short video per look — plan balance first, then
+  // purchased, exactly as a render spends them.
+  const isFree = usedThisMonth < FREE_LOOKS;
+  if (!isAdmin && !isFree) {
     if (availableFor(profile, "short") < 1) {
       return NextResponse.json(
         {
           error:
-            "You've used your free look this month. Another one uses a short video, and you have none left.",
+            `You've used your ${FREE_LOOKS} free looks this month. Another one uses a short video, and you have none left.`,
           upgrade: true,
         },
         { status: 402 },
@@ -130,7 +135,7 @@ export async function POST(req: NextRequest) {
 
     // Update usage counters
     if (!isAdmin) {
-      const creditCost = usedThisMonth >= 1 ? 1 : 0;
+      const creditCost = isFree ? 0 : 1;
       // The counter and the charge are separate writes now: the charge is
       // conditional on the balance being unchanged (see chargeOneVideo), so
       // two looks started at once cannot spend the same video twice.
@@ -154,7 +159,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       look,
-      freeUsed: usedThisMonth === 0,
+      freeUsed: isAdmin || isFree,
     });
   } catch (err) {
     console.error("[generate-look] POST error:", err);

@@ -12,7 +12,7 @@ import { LockedFeature } from "@/components/access/locked-feature";
  * "Describe an outfit" makes an AI look from the twin itself. HeyGen animates
  * it with the twin's own motion, so it moves like the twin in a new outfit.
  * Each outfit shows up as a look in video setup and counts as the twin there.
- * Billed like a photo look: the first look each month is free, then each one
+ * Billed like a photo look: 10 looks each month are free, then each one
  * uses one short video (app/api/avatar/generate-look).
  */
 interface Look { id: string; name: string; preview_image_url: string | null; status: string | null; group_id?: string | null; shape?: string | null }
@@ -79,7 +79,7 @@ function TwinOutfitsPaid({ slot, groupId, suggestions }: { slot: 1 | 2; groupId:
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { toast.error(data.error || "Couldn't make that outfit. Try again."); return; }
-      toast.success(data.freeUsed ? "Making your outfit (this month's free look)." : "Making your outfit.");
+      toast.success(data.freeUsed ? "Making your outfit (free)." : "Making your outfit.");
       setPrompt("");
       await load();
     } finally {
@@ -173,7 +173,7 @@ function TwinOutfitsPaid({ slot, groupId, suggestions }: { slot: 1 | 2; groupId:
         </button>
       </div>
       <p className="mt-1.5 text-[12.5px] text-spark-ink-faint">
-        Your first new look each month is free; after that each one uses one short video.
+        10 new looks free each month; after that each one uses one short video.
       </p>
     </div>
   );

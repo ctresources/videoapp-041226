@@ -272,7 +272,7 @@ export function AvatarLooksManager({ userId, hasPhoto, hasAvatar }: { userId: st
       setGeneratePrompt("");
       toast.success(
         data.freeUsed
-          ? "Generating your new look · free this month · ready in ~2 min"
+          ? "Generating your new look · free · ready in ~2 min"
           : "Generating your new look · 1 credit used · ready in ~2 min",
         { duration: 5000 }
       );
@@ -478,7 +478,7 @@ export function AvatarLooksManager({ userId, hasPhoto, hasAvatar }: { userId: st
             {/* Says which avatar it changes (2026-10-28): the owner expected it
                 to dress the Digital Twin. The twin's outfits are on its own card. */}
             <p className="text-xs font-medium text-amber-800">New look for your photo avatar</p>
-            <span className="ml-auto text-[10px] text-amber-600">1st look/month free · then 1 credit · ~2 min</span>
+            <span className="ml-auto text-[10px] text-amber-600">10 looks/month free · then 1 short video · ~2 min</span>
           </div>
           <textarea
             autoFocus

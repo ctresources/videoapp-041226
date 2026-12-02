@@ -1010,7 +1010,7 @@ export default function ProjectEditorPage() {
       const wasFree = data?.freeUsed === true;
       toast.success(
         wasFree
-          ? "Generating your new look. It'll appear below when ready! (Free this month)"
+          ? "Generating your new look. It'll appear below when ready! (Free)"
           : "Generating your new look — one short video used",
       );
       setGenerateLookPrompt("");
@@ -2310,7 +2310,7 @@ export default function ProjectEditorPage() {
               </button>
             </div>
             <p className="text-[10px] text-slate-400 mb-2">
-              Based on your selected avatar · 1st look/month free, then one short video · ready in ~2 min
+              Based on your selected avatar · 10 looks/month free, then one short video · ready in ~2 min
             </p>
             {!selectedLookId && (
               <p className="text-[10px] text-amber-500 mb-2">Select an avatar above first</p>
