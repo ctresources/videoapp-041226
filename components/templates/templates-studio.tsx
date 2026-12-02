@@ -126,7 +126,7 @@ export function TemplatesStudio() {
     }).catch(() => {});
   }, []);
 
-  function pickDesign(id: DesignId, holiday?: string) {
+  function pickDesign(id: DesignId, holiday?: string, who?: { occ: Occasion; first: string; years: string }) {
     if (!setup) return;
     setDesign(id);
     setScript(null); setMade(null); setFound(null);
@@ -140,7 +140,7 @@ export function TemplatesStudio() {
     if (id === "celebration") {
       const h = holiday || hol || upcoming[0]?.holiday.id || "happy_holidays";
       setHol(h);
-      fillCelebration({ occ, hol: h, first, years }, true, next);
+      fillCelebration({ occ: who?.occ ?? occ, hol: h, first: who?.first ?? first, years: who?.years ?? years }, true, next);
     } else setFields(next);
   }
 
@@ -156,7 +156,13 @@ export function TemplatesStudio() {
     const q = new URLSearchParams(window.location.search);
     if (q.get("design") !== "celebration" || !setup.designs.some((x) => x.id === "celebration")) return;
     const h = q.get("holiday") ?? "";
-    pickDesign("celebration", upcoming.some((u) => u.holiday.id === h) ? h : undefined);
+    // Birthday and home anniversary reminders (2026-12-02): &occ=birthday|home&first=…&years=…
+    const o = q.get("occ");
+    if (o === "birthday" || o === "home") {
+      const who = { occ: o as Occasion, first: (q.get("first") ?? "").slice(0, 40), years: String(Math.max(1, Math.min(99, Number(q.get("years")) || 1))) };
+      setOcc(who.occ); setFirst(who.first); setYears(who.years);
+      pickDesign("celebration", undefined, who);
+    } else pickDesign("celebration", upcoming.some((u) => u.holiday.id === h) ? h : undefined);
     if (q.get("camera") === "1") setOnScreen("camera");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setup]);

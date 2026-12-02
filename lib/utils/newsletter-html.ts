@@ -225,6 +225,19 @@ ${emailSignatureHtml(opts.signature)}
   });
 }
 
+/** A note with no video (birthday and home anniversary reminders, Email only, 2026-12-02). */
+export function noteEmailAsHtml(opts: { subject: string; note: string; firstName?: string | null; signature: EmailSignature }): string {
+  const paras = personalNote(opts.note, opts.firstName).split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  return emailShell({
+    title: opts.subject,
+    preview: paras[0] ?? opts.subject,
+    inner: `<tr><td style="padding:28px 24px 24px;">
+${paras.map(emailP).join("\n")}
+${emailSignatureHtml(opts.signature)}
+</td></tr>`,
+  });
+}
+
 export function videoEmailAsText(opts: { note: string; firstName?: string | null; video: SellerVideo; signature: EmailSignature; reviewUrl?: string | null }): string {
   return [
     personalNote(opts.note, opts.firstName), "",

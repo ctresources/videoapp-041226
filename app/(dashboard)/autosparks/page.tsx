@@ -18,6 +18,7 @@ import { PAID_TIERS } from "@/lib/utils/plan-features";
 import { useHalo } from "@/components/halo/use-halo";
 import { HaloDrafts, SparkleeDrafts } from "@/components/halo/halo-drafts";
 import { HolidayReels } from "@/components/halo/holiday-reels";
+import { RemindersSection } from "@/components/reminders/reminders-section";
 import { SellerAutoSection } from "@/components/seller/seller-auto-section";
 import { HaloLeadsSection } from "@/components/halo/halo-leads-section";
 import { OutOfVideosModal } from "@/components/out-of-videos-modal";
@@ -439,6 +440,8 @@ export default function AutopilotPage() {
       <SparkleeDrafts halo={halo} needsVideo={needsVideo} onOutOfVideos={() => setOutOfVideos(true)} />
       {/* Holiday reels (2026-12-02, the owner's approved mockup). */}
       {halo.loaded && <HolidayReels halo={halo} needsVideo={needsVideo} onOutOfVideos={() => setOutOfVideos(true)} />}
+      {/* Birthdays and home anniversaries from BoldTrail (2026-12-02, the owner's approved mockup). */}
+      {halo.loaded && <RemindersSection onOutOfVideos={() => setOutOfVideos(true)} />}
       <HaloDrafts halo={halo} needsVideo={needsVideo} onOutOfVideos={() => setOutOfVideos(true)} />
       {/* Seller updates through BoldTrail (2026-10-26). */}
       <SellerAutoSection />

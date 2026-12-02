@@ -1022,6 +1022,24 @@ function FullGuide() {
                 <strong>Skip</strong> drops that holiday for this year. Nothing is made or posted until you
                 press the button.
               </span>
+              {/* Birthdays and home anniversaries from BoldTrail (2026-12-02, the owner's approved mockup). */}
+              <span className="block mt-1.5 scroll-mt-20" id="birthday-reminders">
+                <strong>Birthdays &amp; home anniversaries</strong> (on AutoSparks, paid plans, with BoldTrail
+                connected) give you a card about a week before a client&apos;s birthday, their spouse&apos;s
+                birthday or the day they got their keys. Birthdays come from your BoldTrail contacts; closing
+                dates come from your BoldTrail transactions, and <strong>Add closing dates</strong> lets you type
+                in the ones that aren&apos;t there. Pick <strong>Who</strong> (Closed, Client, Sphere),{" "}
+                <strong>Send at</strong> and whether a short <strong>Text</strong> follows the email. Under{" "}
+                <strong>Video</strong>, pick what each card starts with: <strong>Same video</strong> (one
+                birthday video and one home anniversary video, made once and used for everyone, each email
+                with their name), <strong>Personal video</strong> (says their name or years in the home, one
+                short video each) or <strong>Email only</strong> (free). Change it on any card. Press{" "}
+                <strong>Make video</strong>, <strong>Watch</strong> it, then <strong>Approve to send</strong>:
+                it emails that client through your BoldTrail by itself on the day. <strong>Edit the note</strong>{" "}
+                changes the email, <strong>Record it myself</strong> opens Celebrations with their name (free),
+                then <strong>Use my recording</strong> puts it on the card. These go only to that client and
+                are never posted publicly.
+              </span>
               <span className="block mt-1.5">
                 <strong>Don&apos;t post an approved video yourself</strong> from My Sparks or the Publish window.
                 It posts by itself, so posting it by hand puts it up twice. The Publish window warns you when a

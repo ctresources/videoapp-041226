@@ -31,6 +31,16 @@ export type WhatsNewItem = {
 
 const ITEMS: WhatsNewItem[] = [
   {
+    id: "birthday-reminders",
+    title: "Birthdays & home anniversaries from BoldTrail",
+    description:
+      "A card on AutoSparks a week before each client's birthday or home anniversary, read from BoldTrail. Send the same video to everyone or a personal one with their name, then approve it and it's emailed to them on the day.",
+    releaseDate: "2026-12-02",
+    howItWorksAnchor: "birthday-reminders",
+    badge: "NEW",
+    paidOnlyDetails: true,
+  },
+  {
     id: "holiday-reels",
     title: "Holiday reels on AutoSparks",
     description:

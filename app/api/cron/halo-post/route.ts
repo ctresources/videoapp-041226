@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { postReadyHaloVideos } from "@/lib/halo/post";
 import { sendDueSellerDrafts } from "@/lib/seller/auto";
+import { sendDueReminders } from "@/lib/reminders";
 
 export const dynamic = "force-dynamic";
 // Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
@@ -23,5 +24,7 @@ export async function GET(req: NextRequest) {
   const results = await postReadyHaloVideos(admin, { limit: 8 });
   // Approved seller updates whose day has come (2026-10-26).
   const sellers = await sendDueSellerDrafts(admin, 10);
-  return NextResponse.json({ results, sellers });
+  // Approved birthday and home anniversary emails whose day has come (2026-12-02).
+  const reminders = await sendDueReminders(admin, 15).catch((err) => { console.error("[reminders] send:", err); return []; });
+  return NextResponse.json({ results, sellers, reminders });
 }

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birthdays and home anniversaries mockup</title>
+<style>
+  :root { --ink:#2C2C2A; --soft:#4A4842; --muted:#6F6D64; --faint:#9B978A; --rule:#E3E0D7; --amber:#BA7517; --gold:#A3660F; --tint:#FDF7EE; --paper:#F1EFE8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+  .page { max-width:1100px; margin:24px auto; padding:0 16px; display:flex; flex-direction:column; gap:16px; }
+  button { font:inherit; cursor:pointer; }
+  h1 { font-family:"Playfair Display",Georgia,serif; color:var(--gold); font-size:28px; margin:0; }
+  .card { background:#fff; border:1px solid var(--rule); border-radius:16px; padding:16px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .lab { font-size:15px; font-weight:500; color:var(--muted); min-width:84px; }
+  .chip { border:1px solid var(--rule); border-radius:12px; padding:7px 12px; font-size:14px; font-weight:600; color:var(--soft); background:#fff; }
+  .chip.on { border-color:var(--amber); background:var(--tint); color:var(--gold); }
+  .chip.on::before { content:"✓ "; }
+  .sw { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--soft); background:none; border:0; padding:0; }
+  .sw i { width:40px; height:22px; border-radius:11px; background:var(--amber); position:relative; }
+  .sw i::after { content:""; position:absolute; right:3px; top:3px; width:16px; height:16px; border-radius:50%; background:#fff; }
+  select { border:1px solid var(--rule); border-radius:10px; padding:6px 10px; font-size:15px; background:#fff; color:var(--ink); }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+  .head b { font-size:17px; }
+  .set { display:grid; gap:12px; }
+  .found { font-size:14px; color:var(--muted); }
+  .found b { color:var(--ink); }
+  .link { border:0; background:none; padding:0; color:var(--gold); font-weight:600; font-size:14px; }
+  .d { display:flex; gap:14px; }
+  .thumb { flex:none; width:96px; aspect-ratio:9/16; border-radius:10px; overflow:hidden; }
+  .thumb svg { width:100%; height:100%; display:block; }
+  .when { font-size:15px; font-weight:700; }
+  .pill { border:1px solid #f1d9b0; background:var(--tint); color:var(--gold); border-radius:999px; padding:2px 8px; font-size:13px; font-weight:600; }
+  .title { font-size:16px; font-weight:600; margin:6px 0 2px; }
+  .mail { margin-top:8px; border:1px solid var(--rule); border-radius:12px; background:#faf9f5; padding:10px 12px; font-size:14px; color:var(--soft); }
+  .mail b { color:var(--ink); }
+  .acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+  .btn { border:0; border-radius:10px; padding:8px 14px; font-weight:600; font-size:14px; color:#fff; background:var(--amber); }
+  .out { border:1px solid var(--rule); border-radius:10px; padding:7px 13px; font-weight:600; font-size:14px; background:#fff; color:var(--ink); }
+  .ghost { border:0; background:none; padding:8px 10px; font-size:14px; font-weight:600; color:var(--muted); }
+  .note { width:100%; font-size:13px; color:var(--muted); margin:2px 0 0; }
+  .note.warn { border:1px solid #fde68a; background:#fffbeb; color:#78350f; border-radius:12px; padding:9px 12px; }
+  .add { display:none; margin-top:4px; }
+  .open .add { display:grid; gap:8px; }
+  .add .r { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:14px; }
+  .add input { border:1px solid var(--rule); border-radius:10px; padding:6px 10px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Your week</h1>
+
+  <section class="card" id="settings">
+    <div class="head">
+      <b>Birthdays &amp; home anniversaries</b>
+      <button class="sw" aria-pressed="true"><i></i> On</button>
+    </div>
+    <div class="set">
+      <div class="row">
+        <span class="lab">Who</span>
+        <button class="chip on">Closed</button><button class="chip on">Client</button><button class="chip on">Sphere</button>
+      </div>
+      <div class="row">
+        <span class="lab">Video</span>
+        <button class="chip on">Same video</button>
+        <button class="chip">Personal video</button>
+        <button class="chip">Email only</button>
+        <span class="found">· change it on any card</span>
+      </div>
+      <div class="row">
+        <span class="lab">Send at</span>
+        <select aria-label="Send at"><option>9:00 AM</option></select>
+        <span class="lab" style="min-width:auto;margin-left:12px">Send by</span>
+        <button class="chip on">Email</button><button class="chip">Text</button>
+      </div>
+      <div class="row">
+        <span class="lab">From BoldTrail</span>
+        <span class="found"><b>9</b> birthdays · <b>4</b> closing dates</span>
+        <button class="link" id="addBtn">Add closing dates</button>
+      </div>
+      <div class="add">
+        <div class="r"><span style="min-width:180px">Closed client</span><input type="date" aria-label="Closing date"></div>
+        <div class="r"><span style="min-width:180px">Closed client</span><input type="date" aria-label="Closing date"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="d">
+      <div class="thumb" id="t1"></div>
+      <div style="min-width:0;flex:1">
+        <div class="row" style="gap:6px"><span class="when">Fri, Dec 5 · 9:00 AM</span><span class="pill">Birthday</span></div>
+        <p class="title">Happy Birthday, {first name}</p>
+        <div class="mail"><b>Happy birthday, {first name}!</b><br>Hi {first name}, I made you a little video. Wishing you a wonderful year ahead.</div>
+        <div class="row pick" style="gap:6px;margin-top:8px"><button class="chip on">Same video</button><button class="chip">Personal video</button></div>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="out">▶ Watch</button>
+      <button class="btn">Approve to send</button>
+      <button class="out">Edit the note</button>
+      <button class="out">Record it myself</button>
+      <button class="ghost">Skip</button>
+      <p class="note warn">Approve to send and it emails them by itself Fri, Dec 5 at 9:00 AM.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="d">
+      <div class="thumb" id="t2"></div>
+      <div style="min-width:0;flex:1">
+        <div class="row" style="gap:6px"><span class="when">Tue, Dec 9 · 9:00 AM</span><span class="pill">3 years home</span></div>
+        <p class="title">3 Years Home, {first name}</p>
+        <div class="mail"><b>Happy home anniversary!</b><br>Hi {first name}, three years ago you got the keys. I made you a little video.</div>
+        <div class="row pick" style="gap:6px;margin-top:8px"><button class="chip">Same video</button><button class="chip on">Personal video</button></div>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn">Make video</button>
+      <button class="out">Edit the note</button>
+      <button class="out">Record it myself</button>
+      <button class="ghost">Skip</button>
+      <p class="note">Make video makes it for you to watch. Nothing is sent until you approve it.</p>
+    </div>
+  </section>
+</div>
+<script>
+const scene = (top, bot, kind) => {
+  let s = `<svg viewBox="0 0 90 160" aria-hidden="true"><defs><linearGradient id="g${kind}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs><rect width="90" height="160" fill="url(#g${kind})"/>`;
+  if (kind === "balloons") [[18,30,"#e4574c"],[40,20,"#f2c14e"],[66,32,"#5fb487"],[78,18,"#8fb6e8"]].forEach(([x,y,c]) => { s += `<ellipse cx="${x}" cy="${y}" rx="7" ry="9" fill="${c}"/><line x1="${x}" y1="${y+9}" x2="${x}" y2="${y+26}" stroke="#fff" stroke-width=".5" opacity=".6"/>`; });
+  else s += `<path d="M28 44 L45 30 L62 44 V60 H28 Z" fill="#e7b84a" opacity=".85"/><rect x="41" y="50" width="8" height="10" fill="#6a4a24"/>`;
+  const t1 = kind === "balloons" ? "Happy" : "3 Years", t2 = kind === "balloons" ? "Birthday" : "Home";
+  s += `<rect x="24" y="66" width="42" height="5" rx="1.5" fill="#e7b84a"/><text x="45" y="86" fill="#fff" font-family="Arial Black,Arial" font-weight="900" font-size="11" text-anchor="middle">${t1}</text><text x="45" y="99" fill="#fff" font-family="Arial Black,Arial" font-weight="900" font-size="11" text-anchor="middle">${t2}</text><circle cx="66" cy="128" r="15" fill="#d9cbb5" stroke="#e7b84a" stroke-width="1.5"/></svg>`;
+  return s;
+};
+document.getElementById("t1").innerHTML = scene("#4c2d6b", "#1e102e", "balloons");
+document.getElementById("t2").innerHTML = scene("#6a4a24", "#1d1408", "house");
+document.querySelectorAll(".set .chip").forEach((c) => { c.onclick = () => c.classList.toggle("on"); });
+// Same or personal, per card: one or the other.
+document.querySelectorAll(".pick").forEach((row) => row.querySelectorAll(".chip").forEach((c) => { c.onclick = () => { row.querySelectorAll(".chip").forEach((x) => x.classList.remove("on")); c.classList.add("on"); }; }));
+document.getElementById("addBtn").onclick = () => document.getElementById("settings").classList.toggle("open");
+</script>
+</body>
+</html>

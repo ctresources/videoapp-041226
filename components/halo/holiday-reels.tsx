@@ -22,7 +22,7 @@ import { DEFAULT_HOLIDAY_SETTINGS, type HolidaySettings } from "@/lib/holiday-re
 
 /** How many holiday chips show before All holidays. */
 const FIRST = 9;
-const TIMES = Array.from({ length: 31 }, (_, i) => {
+export const TIMES = Array.from({ length: 31 }, (_, i) => {
   const m = 6 * 60 + i * 30;
   const v = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const label = new Date(2026, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

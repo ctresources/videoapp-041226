@@ -225,6 +225,15 @@ export async function findOrCreateContact(
   return { contact: null, created: true, error: "Added to BoldTrail, but it isn't showing yet. Search for them again in a minute." };
 }
 
+/** A plain GET for readers elsewhere (birthday reminders, 2026-12-02), with the same headers and timeout. */
+export async function boldTrailGet(token: string, path: string) {
+  return call(token, "GET", path);
+}
+/** The rows of a list reply, whatever key BoldTrail puts them under. */
+export function boldTrailRows(json: unknown): Record<string, unknown>[] {
+  return contactsIn(json) as unknown as Record<string, unknown>[];
+}
+
 export async function sendBoldTrailEmail(token: string, contactId: string | number, subject: string, message: string) {
   return call(token, "PUT", `/contact/${encodeURIComponent(String(contactId))}/email`, { subject, message });
 }
