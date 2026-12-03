@@ -16,6 +16,7 @@ import {
   Gift, Copy, Trash2, Plus, RefreshCw, ArrowLeft, DollarSign, Mail, Share2, Sparkles, CheckCircle, Globe,
 } from "lucide-react";
 import Link from "next/link";
+import { WELCOME_VIDEO } from "@/lib/help/welcome-video";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
@@ -128,6 +129,8 @@ interface UserRow {
   followup2_sent_at?: string | null;
   followup3_sent_at?: string | null;
   followup_opt_out_at?: string | null;
+  /** Send welcome tour (2026-12-03). */
+  welcome_tour_sent_at?: string | null;
   /** Created after 2026-10-23: the daily job sends their follow-ups. */
   followup_auto?: boolean;
 }
@@ -1235,6 +1238,27 @@ export default function AdminPage() {
                                       );
                                     })}
                                   </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Send welcome tour (2026-12-03, the owner's mockup): the welcome
+                                video by email, once per free account, apart from the follow-ups. */}
+                            {wantsFollowup(user) && !user.followup_opt_out_at && WELCOME_VIDEO && (
+                              <div>
+                                <p className="text-xs font-semibold text-slate-500 mb-2">Welcome tour</p>
+                                {user.welcome_tour_sent_at ? (
+                                  <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg">
+                                    <CheckCircle size={12} /> Tour sent {shortDate(user.welcome_tour_sent_at)}
+                                  </span>
+                                ) : (
+                                  <button
+                                    onClick={() => patch(user.id, { send_followup: "tour" }, `Welcome tour sent to ${user.email}`)}
+                                    disabled={saving[user.id]}
+                                    className="px-3.5 py-1.5 text-xs font-bold text-white bg-[#BA7517] rounded-lg hover:brightness-110 disabled:opacity-50 transition-all"
+                                  >
+                                    Send welcome tour
+                                  </button>
                                 )}
                               </div>
                             )}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send welcome tour mockup</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f1f5f9; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color:#0f172a; }
+  .page { max-width:1100px; margin:24px auto; padding:0 16px; display:flex; flex-direction:column; gap:28px; }
+  .tag { font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#64748b; margin:0 0 10px; }
+  .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; }
+  .row { display:grid; grid-template-columns:2fr 1fr 1fr 1fr 1fr; gap:10px; padding:12px 16px; font-size:14px; border-bottom:1px solid #e2e8f0; align-items:center; }
+  .row.head { background:#f8fafc; font-size:12px; font-weight:700; color:#64748b; text-transform:uppercase; }
+  .row b { display:block; } .row small { color:#64748b; }
+  .pill { display:inline-block; border-radius:6px; padding:2px 8px; font-size:12px; font-weight:600; background:#f1f5f9; color:#475569; }
+  .open { background:#f8fafc; padding:16px; display:flex; flex-wrap:wrap; gap:28px; }
+  .grp p { margin:0 0 8px; font-size:12px; font-weight:600; color:#64748b; }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  .b { border:1px solid #e2e8f0; background:#fff; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:500; color:#0f172a; }
+  .b small { color:#94a3b8; }
+  .sent { border:1px solid #bbf7d0; background:#f0fdf4; color:#15803d; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:500; }
+  .new { outline:3px solid #BA7517; outline-offset:6px; border-radius:10px; }
+  .gold { border:0; background:#BA7517; color:#fff; border-radius:8px; padding:7px 14px; font-size:12px; font-weight:700; }
+  .note { font-size:12px; color:#64748b; margin-top:6px; }
+
+  .mail { max-width:600px; background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px; font-family:Arial,Helvetica,sans-serif; font-size:15px; line-height:1.6; }
+  .mail .meta { font-size:13px; color:#64748b; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px; }
+  .mail .meta b { color:#0f172a; }
+  .still { position:relative; aspect-ratio:16/9; border-radius:12px; background:#ece8df; overflow:hidden; margin:14px 0 8px; }
+  .still .scr { position:absolute; inset:6% 6% 6% 22%; background:#fff; border-radius:6px; }
+  .still .twin { position:absolute; left:3%; bottom:5%; width:20%; aspect-ratio:1; border-radius:50%; border:3px solid #d9a441; background:radial-gradient(circle at 50% 38%, #e9c9a8 0 22%, transparent 23%), radial-gradient(circle at 50% 100%, #2b2f45 0 46%, transparent 47%), #a9542e; }
+  .still .play { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:64px; height:64px; border-radius:50%; background:rgba(186,117,23,.94); }
+  .still .play::after { content:""; position:absolute; left:25px; top:18px; border-left:22px solid #fff; border-top:14px solid transparent; border-bottom:14px solid transparent; }
+  .mb { display:inline-block; color:#fff; font-weight:bold; border-radius:8px; padding:11px 18px; }
+  .foot { margin-top:22px; font-size:12px; color:#94a3b8; }
+  .foot u { color:#94a3b8; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div>
+    <p class="tag">1 · Admin panel, a free account's row opened</p>
+    <div class="panel">
+      <div class="row head"><span>User</span><span>Plan</span><span>Videos</span><span>Follow-up</span><span>Joined</span></div>
+      <div class="row"><span><b>Jane Smith</b><small>jane@example.com</small></span><span><span class="pill">Free</span></span><span>0</span><span>#1 sent Nov 2</span><span>Oct 30</span></div>
+      <div class="open">
+        <div class="grp">
+          <p>Free video follow-ups</p>
+          <div class="btns">
+            <span class="sent">✓ #1 sent Nov 2</span>
+            <button class="b">Send #2 <small>(day 5)</small></button>
+            <button class="b">Send #3 <small>(day 10)</small></button>
+          </div>
+        </div>
+        <div class="grp new">
+          <p>Welcome tour</p>
+          <button class="gold">Send welcome tour</button>
+          <div class="note">Once per person · free accounts</div>
+        </div>
+        <div class="grp">
+          <p>Account</p>
+          <button class="b">Suspend</button>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:10px">After sending, the button becomes <span class="sent">✓ Tour sent Dec 3</span></p>
+  </div>
+
+  <div>
+    <p class="tag">2 · The email they get</p>
+    <div class="mail">
+      <div class="meta">From: <b>SparkReels</b> &nbsp;·&nbsp; Subject: <b>A 1-minute tour of SparkReels</b></div>
+      <p>Hi Jane,</p>
+      <p>Here's a quick tour of SparkReels, so you can see where everything is and make your free video in minutes.</p>
+      <div class="still"><div class="scr"></div><div class="twin"></div><div class="play"></div></div>
+      <p><span class="mb" style="background:#BA7517">Watch the 1-minute tour</span></p>
+      <p>Your free video is still waiting for you.</p>
+      <p><span class="mb" style="background:#1e3a8a">Make my free video</span></p>
+      <p>Questions? Just reply. It comes straight to us.</p>
+      <p style="margin:0">The SparkReels Team</p>
+      <div class="foot">You're getting this because you signed up for SparkReels. <u>Stop these reminders</u></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

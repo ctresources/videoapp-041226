@@ -5,10 +5,12 @@ type Admin = ReturnType<typeof createAdminClient>;
 export type FollowupStep = 1 | 2 | 3;
 export type FollowupResult = "sent" | "already" | "not_eligible" | "opted_out" | "failed";
 
-const STAMP: Record<FollowupStep, "followup1_sent_at" | "followup2_sent_at" | "followup3_sent_at"> = {
+/** "tour" is Send welcome tour (2026-12-03): the same rules, its own stamp. */
+const STAMP: Record<FollowupStep | "tour", "followup1_sent_at" | "followup2_sent_at" | "followup3_sent_at" | "welcome_tour_sent_at"> = {
   1: "followup1_sent_at",
   2: "followup2_sent_at",
   3: "followup3_sent_at",
+  tour: "welcome_tour_sent_at",
 };
 
 /**
@@ -16,7 +18,7 @@ const STAMP: Record<FollowupStep, "followup1_sent_at" | "followup2_sent_at" | "f
  * video (2026-10-23). The owner sends these by hand from the Admin panel.
  * Each goes once: the stamp is claimed first, and a failed send gives it back.
  */
-export async function sendFreeFollowup(admin: Admin, userId: string, step: FollowupStep): Promise<FollowupResult> {
+export async function sendFreeFollowup(admin: Admin, userId: string, step: FollowupStep | "tour"): Promise<FollowupResult> {
   const { data: p } = await admin
     .from("profiles")
     .select("email, full_name, location_city, subscription_tier, first_video_generated_at, followup_opt_out_at, followup_token, suspended")

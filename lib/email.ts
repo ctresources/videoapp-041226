@@ -1360,7 +1360,8 @@ export async function sendFreeFollowupEmail({ email, name, city, step, unsubscri
   email: string;
   name: string | null;
   city: string | null;
-  step: 1 | 2 | 3;
+  /** 1–3 are the follow-ups; "tour" is Send welcome tour (2026-12-03). */
+  step: 1 | 2 | 3 | "tour";
   unsubscribeUrl: string;
 }): Promise<boolean> {
   if (!RESEND_API_KEY) return false;
@@ -1388,7 +1389,8 @@ export async function sendFreeFollowupEmail({ email, name, city, step, unsubscri
 export function buildFreeFollowupEmail({ name, city, step, unsubscribeUrl }: {
   name: string | null;
   city: string | null;
-  step: 1 | 2 | 3;
+  /** 1–3 are the follow-ups; "tour" is Send welcome tour (2026-12-03). */
+  step: 1 | 2 | 3 | "tour";
   unsubscribeUrl: string;
 }): { subject: string; html: string; text: string } {
   const firstRaw = (name ?? "").trim().split(/\s+/)[0] || "there";
@@ -1403,7 +1405,27 @@ export function buildFreeFollowupEmail({ name, city, step, unsubscribeUrl }: {
   let bodyHtml: string;
   let bodyText: string[];
 
-  if (step === 1) {
+  if (step === "tour") {
+    // Send welcome tour (2026-12-03, the owner's approved wording).
+    const tour = welcomeTourBlock(app);
+    const mins = WELCOME_VIDEO ? Math.max(1, Math.round(WELCOME_VIDEO.paid.seconds / 60)) : 1;
+    subject = `A ${mins}-minute tour of SparkReels`;
+    bodyHtml = `
+      <p>Here's a quick tour of SparkReels, so you can see where everything is and make your free video in minutes.</p>
+      ${tour.html}
+      <p style="margin:0">Your free video is still waiting for you.</p>
+      ${cta}
+      <p>Questions? Just reply. It comes straight to us.</p>`;
+    bodyText = [
+      "Here's a quick tour of SparkReels, so you can see where everything is and make your free video in minutes.",
+      "",
+      ...tour.text,
+      "Your free video is still waiting for you.",
+      ctaText,
+      "",
+      "Questions? Just reply. It comes straight to us.",
+    ];
+  } else if (step === 1) {
     const tour = welcomeTourBlock(app);
     subject = firstRaw === "there" ? "Your free SparkReels video is waiting" : `Your free SparkReels video is waiting, ${firstRaw}`;
     const steps: [string, string][] = [

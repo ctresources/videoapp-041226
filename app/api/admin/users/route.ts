@@ -95,8 +95,8 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json();
   const { userId, role, subscription_tier, credits_remaining, suspended, staff_video_cap, send_welcome, send_followup } = body as {
     userId: string;
-    /** Free-account follow-up 1, 2 or 3, sent by the owner (2026-10-23). */
-    send_followup?: number;
+    /** Free-account follow-up 1, 2 or 3, sent by the owner (2026-10-23), or "tour": Send welcome tour (2026-12-03). */
+    send_followup?: number | "tour";
     /** The Admin panel's Send welcome email button (2026-10-23). */
     send_welcome?: boolean;
     role?: string;
@@ -121,13 +121,13 @@ export async function PATCH(req: NextRequest) {
 
   // Free-account follow-up 1, 2 or 3: once each, only while they haven't made their free video.
   if (send_followup !== undefined) {
-    if (send_followup !== 1 && send_followup !== 2 && send_followup !== 3) {
-      return NextResponse.json({ error: "Follow-up must be 1, 2 or 3" }, { status: 400 });
+    if (send_followup !== 1 && send_followup !== 2 && send_followup !== 3 && send_followup !== "tour") {
+      return NextResponse.json({ error: "Follow-up must be 1, 2, 3 or tour" }, { status: 400 });
     }
     const result = await sendFreeFollowup(admin, userId, send_followup);
     const errors: Record<string, [string, number]> = {
       failed: ["The follow-up couldn't be sent. Try again.", 500],
-      already: [`Follow-up ${send_followup} was already sent.`, 409],
+      already: [send_followup === "tour" ? "The welcome tour was already sent." : `Follow-up ${send_followup} was already sent.`, 409],
       opted_out: ["They turned these reminders off.", 409],
       not_eligible: ["Only free accounts that haven't made their free video get these.", 409],
     };
