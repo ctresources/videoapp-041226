@@ -200,7 +200,7 @@
         "lead": 2
       },
       {
-        "say": "That's it. Press Make my first video, and say what's on your mind.",
+        "say": "That's it. Press Start setup, and let's get you ready to make your first video.",
         "do": [
           {
             "nav": "Spark Studio"
