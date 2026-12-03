@@ -29,6 +29,7 @@ import { toStateAbbr } from "@/lib/utils/us-states";
 import { Check, ArrowRight, ArrowLeft, Camera, MapPin, Mic } from "lucide-react";
 import toast from "react-hot-toast";
 import { isValidMobile } from "@/lib/utils/format-phone";
+import { WelcomeVideoPopup } from "@/components/help/welcome-tour";
 
 type StepKey = "photo" | "market" | "voice";
 
@@ -158,6 +159,8 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen bg-spark-paper">
+      {/* The welcome video, on a new account's first sign-in (2026-12-03). */}
+      <WelcomeVideoPopup on="setup" />
       <div className="mx-auto max-w-lg px-5 py-12 sm:py-16">
         <h1 className="font-display text-[34px] font-semibold leading-[1.05] tracking-[-0.02em] text-spark-ink sm:text-[42px]">
           Let&apos;s set up{" "}

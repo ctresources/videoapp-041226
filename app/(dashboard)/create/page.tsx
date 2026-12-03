@@ -5600,8 +5600,8 @@ export default function CreatePage() {
   return (
     <Suspense fallback={<div className="max-w-xl mx-auto h-64 animate-pulse bg-spark-rule-soft rounded-2xl" />}>
       <CreatePageInner />
-      {/* Once, for a new account (2026-12-03). */}
-      <WelcomeVideoPopup />
+      {/* Once, for a new account that reaches here without seeing it on setup (2026-12-03). */}
+      <WelcomeVideoPopup on="studio" />
     </Suspense>
   );
 }

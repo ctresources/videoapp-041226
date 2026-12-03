@@ -60,8 +60,13 @@ function Modal({ cut, onClose, children }: { cut: WelcomeCut; onClose: () => voi
   );
 }
 
-/** Once, in Spark Studio, for an account made since the video went live. */
-export function WelcomeVideoPopup() {
+/**
+ * Once, on the first sign-in of an account made since the video went live
+ * (the owner's call, 2026-12-03). A new account lands on setup, so it opens
+ * there with Start setup; Spark Studio has it too, with Make my first video,
+ * for anyone who reaches it without seeing it.
+ */
+export function WelcomeVideoPopup({ on }: { on: "setup" | "studio" }) {
   const [cut, setCut] = useState<WelcomeCut | null>(null);
 
   useEffect(() => {
@@ -73,13 +78,11 @@ export function WelcomeVideoPopup() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const { data } = await supabase.from("profiles")
-        .select("created_at, welcome_video_seen_at, onboarding_done, onboarding_skipped_at, subscription_tier, role")
+        .select("created_at, welcome_video_seen_at, subscription_tier, role")
         .eq("id", user.id).single();
-      const p = data as { created_at: string | null; welcome_video_seen_at: string | null; onboarding_done: boolean | null; onboarding_skipped_at: string | null; subscription_tier: string | null; role: string | null } | null;
+      const p = data as { created_at: string | null; welcome_video_seen_at: string | null; subscription_tier: string | null; role: string | null } | null;
       if (!p || gone || p.welcome_video_seen_at) return;
       if (!p.created_at || p.created_at < WELCOME_SINCE) return;
-      // After setup (done, or "Finish later"), never over the setup screens.
-      if (!p.onboarding_done && !p.onboarding_skipped_at) return;
       // Stamped as it opens: a refresh or a second tab doesn't show it again.
       await supabase.from("profiles").update({ welcome_video_seen_at: new Date().toISOString() }).eq("id", user.id);
       if (!gone) setCut(isPaidLevel(getAccessLevel(p)) ? videos.paid : videos.free);
@@ -93,9 +96,9 @@ export function WelcomeVideoPopup() {
     <Modal cut={cut} onClose={close}>
       <div className="mt-4 flex justify-center gap-2.5">
         <button type="button"
-          onClick={() => { close(); setTimeout(() => document.getElementById("brief-box")?.focus(), 50); }}
+          onClick={() => { close(); if (on === "studio") setTimeout(() => document.getElementById("brief-box")?.focus(), 50); }}
           className="rounded-xl bg-spark-amber px-5 py-3 text-[16px] font-bold text-white hover:brightness-110">
-          Make my first video
+          {on === "setup" ? "Start setup" : "Make my first video"}
         </button>
         <button type="button" onClick={close} className="px-3.5 py-3 text-[15px] font-semibold text-spark-ink-muted hover:text-spark-ink">
           Watch later
