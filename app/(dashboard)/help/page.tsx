@@ -5,6 +5,7 @@ import { getServerAccess } from "@/lib/access-server";
 import { FreeOverview } from "@/components/help/free-overview";
 import { SectionVideo, WatchVideo } from "@/components/help/watch-video";
 import { HOW_TO_VIDEOS } from "@/lib/help/how-to-videos";
+import { WelcomeTourCard } from "@/components/help/welcome-tour";
 import {
   Mic, Sparkles, Video, MonitorPlay, Wand2, PlayCircle, FileText,
   MapPin, User, Megaphone, Camera, Upload, Rocket, Bot,
@@ -89,6 +90,9 @@ export default async function HelpPage() {
           Use this section whenever you need help understanding a feature or setting up a workflow.
         </p>
       </div>
+
+      {/* The welcome video, for everyone (2026-12-03). */}
+      <WelcomeTourCard paid={full} />
 
       {full ? <FullGuide /> : <FreeOverview />}
     </div>

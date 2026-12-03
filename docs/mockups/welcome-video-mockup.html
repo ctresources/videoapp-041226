@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome video mockup</title>
+<style>
+  :root { --ink:#2C2C2A; --soft:#4A4842; --muted:#6F6D64; --rule:#E3E0D7; --amber:#BA7517; --gold:#A3660F; --tint:#FDF7EE; --paper:#F1EFE8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+  .page { max-width:1100px; margin:24px auto; padding:0 16px; display:flex; flex-direction:column; gap:28px; }
+  button { font:inherit; cursor:pointer; }
+  h1 { font-family:"Playfair Display",Georgia,serif; color:var(--gold); font-size:28px; margin:0; }
+  .tag { font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+
+  /* 1. The popup over Spark Studio */
+  .stage { position:relative; border-radius:18px; overflow:hidden; border:1px solid var(--rule); background:#fff; min-height:640px; }
+  .behind { padding:20px; filter:blur(2px); opacity:.55; }
+  .behind .bar { height:44px; border-bottom:1px solid var(--rule); display:flex; gap:22px; align-items:center; font-size:15px; font-weight:600; color:var(--soft); }
+  .behind .bar b { color:var(--gold); }
+  .behind .mic { margin:40px auto 0; max-width:620px; border:1px solid var(--rule); border-radius:16px; padding:22px; font-size:18px; color:var(--muted); }
+  .scrim { position:absolute; inset:0; background:rgba(28,26,22,.55); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .modal { width:100%; max-width:760px; background:#fff; border-radius:20px; padding:20px; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  .modal h2 { font-family:"Playfair Display",Georgia,serif; color:var(--gold); font-size:30px; margin:0 0 14px; text-align:center; }
+  .x { float:right; border:0; background:none; font-size:24px; line-height:1; color:var(--muted); }
+
+  .player { position:relative; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#1d1b18; }
+  .screen { position:absolute; inset:6% 6% 12% 6%; background:#fff; border-radius:8px; padding:10px 14px; }
+  .screen .nav { display:flex; gap:14px; font-size:11px; font-weight:600; color:var(--soft); border-bottom:1px solid var(--rule); padding-bottom:6px; }
+  .screen .nav b { color:var(--gold); }
+  .screen .box { margin:22px auto 0; width:70%; border:1px solid var(--rule); border-radius:10px; padding:12px; font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+  .screen .box i { width:22px; height:22px; border-radius:50%; background:var(--amber); flex:none; }
+  .cursor { position:absolute; left:40%; top:44%; width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent; border-bottom:16px solid #111; transform:rotate(-30deg); }
+  .twin { position:absolute; left:3%; bottom:5%; width:22%; aspect-ratio:1; border-radius:50%; border:4px solid #d9a441; background:radial-gradient(circle at 50% 38%, #e9c9a8 0 22%, transparent 23%), radial-gradient(circle at 50% 100%, #6b4a33 0 46%, transparent 47%), #c9b79f; }
+  .cap { position:absolute; left:28%; right:4%; bottom:6%; text-align:center; color:#fff; font-weight:700; font-size:15px; text-shadow:0 1px 3px #000; }
+  .play { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:68px; height:68px; border-radius:50%; background:rgba(186,117,23,.92); display:flex; align-items:center; justify-content:center; }
+  .play::after { content:""; border-left:22px solid #fff; border-top:14px solid transparent; border-bottom:14px solid transparent; margin-left:6px; }
+  .len { position:absolute; right:10px; top:10px; background:rgba(0,0,0,.6); color:#fff; border-radius:8px; padding:3px 8px; font-size:13px; font-weight:600; }
+
+  .chaps { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:14px 0 4px; }
+  .chap { border:1px solid var(--rule); border-radius:999px; padding:6px 12px; font-size:14px; font-weight:600; color:var(--soft); background:#fff; }
+  .chap.on { border-color:var(--amber); background:var(--tint); color:var(--gold); }
+  .chap small { color:var(--muted); font-weight:500; margin-left:4px; }
+  .acts { display:flex; gap:10px; justify-content:center; margin-top:16px; }
+  .btn { border:0; border-radius:12px; padding:12px 20px; font-weight:700; font-size:16px; color:#fff; background:var(--amber); }
+  .ghost { border:0; background:none; padding:12px 14px; font-size:15px; font-weight:600; color:var(--muted); }
+
+  /* 2 + 3 */
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:stretch; }
+  @media (max-width:800px){ .two { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--rule); border-radius:16px; padding:18px; height:100%; }
+  .help h3 { font-family:"Playfair Display",Georgia,serif; color:var(--gold); font-size:24px; margin:0 0 12px; }
+  .tour { display:flex; gap:14px; align-items:center; border:1px solid #f1d9b0; background:var(--tint); border-radius:14px; padding:12px; }
+  .mini { position:relative; flex:none; width:132px; aspect-ratio:16/9; border-radius:10px; background:#1d1b18; overflow:hidden; }
+  .mini .twin { width:34%; border-width:2px; }
+  .mini .play { width:34px; height:34px; }
+  .mini .play::after { border-left-width:12px; border-top-width:8px; border-bottom-width:8px; margin-left:3px; }
+  .tour b { display:block; font-size:17px; }
+  .tour span { font-size:14px; color:var(--muted); }
+  .faded { margin-top:14px; font-size:14px; color:var(--muted); opacity:.6; }
+  .mail { font-size:15px; color:var(--soft); line-height:1.5; }
+  .mail .from { font-size:13px; color:var(--muted); border-bottom:1px solid var(--rule); padding-bottom:8px; margin-bottom:12px; }
+  .mail .thumbmail { position:relative; aspect-ratio:16/9; border-radius:12px; background:#1d1b18; overflow:hidden; margin:12px 0; }
+  .mail .mbtn { display:inline-block; background:var(--amber); color:#fff; font-weight:700; border-radius:10px; padding:10px 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Welcome video</h1>
+
+  <div>
+    <p class="tag">1 · Pops up once, the first time they reach Spark Studio after setup</p>
+    <div class="stage">
+      <div class="behind">
+        <div class="bar"><span>Home</span><b>Spark Studio</b><span>My Sparks</span><span>AutoSparks</span><span>Spark Tools</span></div>
+        <div class="mic">🎙 What do you want to create?</div>
+      </div>
+      <div class="scrim">
+        <div class="modal">
+          <button class="x" aria-label="Close">×</button>
+          <h2>Welcome to SparkReels</h2>
+          <div class="player">
+            <div class="screen">
+              <div class="nav"><span>Home</span><b>Spark Studio</b><span>My Sparks</span><span>AutoSparks</span><span>Spark Tools</span><span>Settings</span></div>
+              <div class="box"><i></i> Make a video about getting pre-approved in Springfield…</div>
+            </div>
+            <div class="cursor"></div>
+            <div class="twin"></div>
+            <div class="cap">Everything starts in Spark Studio.</div>
+            <div class="play"></div>
+            <div class="len">2:15</div>
+          </div>
+          <div class="chaps">
+            <button class="chap on">Spark Studio<small>0:10</small></button>
+            <button class="chap">My Sparks<small>0:45</small></button>
+            <button class="chap">AutoSparks<small>1:05</small></button>
+            <button class="chap">Spark Tools<small>1:15</small></button>
+            <button class="chap">Settings<small>1:35</small></button>
+            <button class="chap">Getting help<small>1:50</small></button>
+          </div>
+          <div class="acts">
+            <button class="btn">Make my first video</button>
+            <button class="ghost">Watch later</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div>
+      <p class="tag">2 · Always at the top of How It Works</p>
+      <div class="card help">
+        <h3>How It Works</h3>
+        <div class="tour">
+          <div class="mini"><div class="twin"></div><div class="play"></div></div>
+          <div><b>Welcome tour</b><span>▶ 2:15</span></div>
+        </div>
+        <div class="faded">1 · Your photo &nbsp; 2 · Your AI voice &nbsp; 3 · …</div>
+      </div>
+    </div>
+    <div>
+      <p class="tag">3 · In the welcome email</p>
+      <div class="card mail">
+        <div class="from">From: SparkReels · Welcome to SparkReels</div>
+        Hi Jane, welcome aboard!
+        <div class="thumbmail"><div class="twin"></div><div class="play"></div><div class="len">2:15</div></div>
+        <span class="mbtn">Watch the 2-minute tour</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

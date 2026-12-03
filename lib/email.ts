@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { hasUnlimitedCircle, videosPerMonth } from "@/lib/plan-limits";
+import { WELCOME_VIDEO } from "@/lib/help/welcome-video";
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const NOTIFY_EMAIL = "support@sparkreels.ai";
@@ -1215,6 +1216,23 @@ You asked for these on sparkreels.ai.`,
  * approved wording). Sent once, on their first subscription, from the owner
  * at support@ so a reply reaches her; HTML with a plain-text part.
  */
+/**
+ * The welcome video's still and button (2026-12-03, the owner's mockup), for
+ * the welcome email and free follow-up #1. Opens it on How It Works. Nothing
+ * until the video is published.
+ */
+function welcomeTourBlock(app: string): { html: string; text: string[] } {
+  if (!WELCOME_VIDEO) return { html: "", text: [] };
+  const mins = Math.max(1, Math.round(WELCOME_VIDEO.paid.seconds / 60));
+  const url = `${app}/help?tour=1`;
+  const label = `Watch the ${mins}-minute tour`;
+  return {
+    html: `<p style="margin:18px 0 8px"><a href="${url}"><img src="${WELCOME_VIDEO.emailImage}" alt="${label}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px"></a></p>
+      <p style="margin:0 0 22px"><a href="${url}" style="display:inline-block;background:#BA7517;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">${label}</a></p>`,
+    text: [`${label}: ${url}`, ""],
+  };
+}
+
 export async function sendWelcomeEmail({ email, name, tier, affiliate }: {
   email: string;
   name: string | null;
@@ -1247,12 +1265,14 @@ export async function sendWelcomeEmail({ email, name, tier, affiliate }: {
     ["Turn on AutoSparks", "pick your post days, and your week of drafts arrives every Monday."],
   ];
 
+  const tour = welcomeTourBlock(app);
   const h2 = "margin:26px 0 8px;font-size:16px;font-weight:bold;color:#0f172a";
   const btn = "display:inline-block;background:#1e3a8a;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px";
   const html = `
     <div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;font-size:15px;line-height:1.6">
       <p>Hi ${first},</p>
       <p>Welcome to SparkReels! Your <strong>${plan}</strong> plan is active, and you're all set to start showing up as the local expert in your market.</p>
+      ${tour.html}
       <p style="${h2}">Here's what's yours every month:</p>
       <ul style="margin:0;padding-left:20px">${monthly.map((m) => `<li>${escHtml(m)}</li>`).join("")}</ul>
       <p style="${h2}">Get going in 3 steps:</p>
@@ -1282,6 +1302,7 @@ export async function sendWelcomeEmail({ email, name, tier, affiliate }: {
     "",
     `Welcome to SparkReels! Your ${plan} plan is active, and you're all set to start showing up as the local expert in your market.`,
     "",
+    ...tour.text,
     "Here's what's yours every month:",
     ...monthly.map((m) => `- ${m}`),
     "",
@@ -1383,6 +1404,7 @@ export function buildFreeFollowupEmail({ name, city, step, unsubscribeUrl }: {
   let bodyText: string[];
 
   if (step === 1) {
+    const tour = welcomeTourBlock(app);
     subject = firstRaw === "there" ? "Your free SparkReels video is waiting" : `Your free SparkReels video is waiting, ${firstRaw}`;
     const steps: [string, string][] = [
       ["Add your headshot", "(and record your voice, so it sounds like you)."],
@@ -1393,6 +1415,7 @@ export function buildFreeFollowupEmail({ name, city, step, unsubscribeUrl }: {
       <p>Your free AI video is ready when you are. It takes about a minute of your time:</p>
       <ol style="margin:0;padding-left:20px">${steps.map(([b, t]) => `<li><strong>${b}</strong> ${escHtml(t)}</li>`).join("")}</ol>
       ${cta}
+      ${tour.html}
       <p>Questions? Just reply. It comes straight to us.</p>`;
     bodyText = [
       "Your free AI video is ready when you are. It takes about a minute of your time:",
@@ -1400,6 +1423,7 @@ export function buildFreeFollowupEmail({ name, city, step, unsubscribeUrl }: {
       "",
       ctaText,
       "",
+      ...tour.text,
       "Questions? Just reply. It comes straight to us.",
     ];
   } else if (step === 2) {

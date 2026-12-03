@@ -48,6 +48,7 @@ import Image from "next/image";
 import { ComposerCard } from "@/components/create/composer-card";
 import { BuyerQuestions } from "@/components/create/buyer-questions";
 import { FirstSparkBanner } from "@/components/create/first-spark-banner";
+import { WelcomeVideoPopup } from "@/components/help/welcome-tour";
 import { PAGE_MIC_SLOT } from "@/components/ui/voice-pick-mic";
 import { SparkleeAgent } from "@/components/create/sparklee-agent";
 import { SPARKREELS_CHIPS, SPARKREELS_TRY } from "@/lib/sparkreels-chips";
@@ -5599,6 +5600,8 @@ export default function CreatePage() {
   return (
     <Suspense fallback={<div className="max-w-xl mx-auto h-64 animate-pulse bg-spark-rule-soft rounded-2xl" />}>
       <CreatePageInner />
+      {/* Once, for a new account (2026-12-03). */}
+      <WelcomeVideoPopup />
     </Suspense>
   );
 }

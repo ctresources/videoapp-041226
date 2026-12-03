@@ -24,7 +24,9 @@ async function submit(text, engine) {
     headers: { "x-api-key": KEY, "Content-Type": "application/json" },
     body: JSON.stringify({
       type: "avatar", avatar_id: lookId, voice_id: voiceId, script: text,
-      title: "How-to narration", aspect_ratio: "1:1", resolution: "720p",
+      // TWIN_ASPECT=16:9 for a twin filmed wide (the face is then cropped
+      // with TWIN_CROP in combine.mjs instead of letterboxed in a square).
+      title: "How-to narration", aspect_ratio: process.env.TWIN_ASPECT || "1:1", resolution: "720p",
       ...(engine && { engine: { type: engine } }),
       caption: { file_format: "srt" },
     }),
