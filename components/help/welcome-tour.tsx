@@ -108,13 +108,18 @@ export function WelcomeVideoPopup({ on }: { on: "setup" | "studio" }) {
   );
 }
 
-/** "Welcome tour" at the top of How It Works; /help?tour=1 opens it (the emails link there). */
-export function WelcomeTourCard({ paid }: { paid: boolean }) {
+/**
+ * "Welcome tour" at the top of How It Works, for new accounts (`show`).
+ * /help?tour=1 opens it (the emails link there), so an older account that
+ * follows an email link still gets it.
+ */
+export function WelcomeTourCard({ paid, show }: { paid: boolean; show: boolean }) {
   const [open, setOpen] = useState(false);
+  const [linked, setLinked] = useState(false);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("tour") === "1") setOpen(true);
+    if (new URLSearchParams(window.location.search).get("tour") === "1") { setLinked(true); setOpen(true); }
   }, []);
-  if (!WELCOME_VIDEO) return null;
+  if (!WELCOME_VIDEO || (!show && !linked)) return null;
   const cut = paid ? WELCOME_VIDEO.paid : WELCOME_VIDEO.free;
   return (
     <>

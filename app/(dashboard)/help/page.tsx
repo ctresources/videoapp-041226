@@ -6,6 +6,7 @@ import { FreeOverview } from "@/components/help/free-overview";
 import { SectionVideo, WatchVideo } from "@/components/help/watch-video";
 import { HOW_TO_VIDEOS } from "@/lib/help/how-to-videos";
 import { WelcomeTourCard } from "@/components/help/welcome-tour";
+import { WELCOME_SINCE } from "@/lib/help/welcome-video";
 import {
   Mic, Sparkles, Video, MonitorPlay, Wand2, PlayCircle, FileText,
   MapPin, User, Megaphone, Camera, Upload, Rocket, Bot,
@@ -68,8 +69,11 @@ function Step({ n, title, icon: Icon, anchor, children }: {
  * in lib/help/page-guide.ts.)
  */
 export default async function HelpPage() {
-  const { level } = await getServerAccess();
+  const { level, createdAt } = await getServerAccess();
   const full = canAccessFeature(level, "full_how_it_works");
+  // The Welcome tour card is for new accounts only (the owner's call, 2026-12-03),
+  // and for admins, who check it.
+  const newAccount = level === "admin" || (!!createdAt && createdAt >= WELCOME_SINCE);
   return (
     // Full width, at the owner's request (2026-10-13): held to a narrow
     // column, the guide "looked so long on the page".
@@ -91,8 +95,8 @@ export default async function HelpPage() {
         </p>
       </div>
 
-      {/* The welcome video, for everyone (2026-12-03). */}
-      <WelcomeTourCard paid={full} />
+      {/* The welcome video (2026-12-03). */}
+      <WelcomeTourCard paid={full} show={newAccount} />
 
       {full ? <FullGuide /> : <FreeOverview />}
     </div>
