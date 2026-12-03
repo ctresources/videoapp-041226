@@ -3362,9 +3362,10 @@ export default function ProjectEditorPage() {
 
   async function openTeleprompter() {
     try {
-      // Ask for 1080p at 60fps — browsers gracefully fall back to the best the camera supports
+      // Ask for 1080p at 30fps (60 until 2026-12-02, which most laptop cameras
+      // can't hold steadily); browsers fall back to the best the camera supports.
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } },
+        video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
         audio: true,
       });
       cameraStreamRef.current = stream;

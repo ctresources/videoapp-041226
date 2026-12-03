@@ -779,14 +779,16 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
     // A screen recording with the corner circle off needs no camera at all.
     const wantFace = !screenMode || screenBubble;
     try {
-      // Ask for 1080p at 60fps — browsers gracefully fall back to the best the camera supports
+      // Ask for 1080p at 30fps (60 until 2026-12-02: most laptop cameras can't
+      // hold 60 steadily, and talking to camera doesn't need it). Browsers fall
+      // back to the best the camera supports.
       //
       // The audio half is unchanged when the microphone tools are off. With
       // them on it also names the chosen microphone; if that one has gone, the
       // catch below reopens on the default rather than leaving you stuck.
       const stream = await navigator.mediaDevices.getUserMedia({
         video: wantFace
-          ? { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 }, facingMode: "user" }
+          ? { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, facingMode: "user" }
           : false,
         audio: {
           echoCancellation: true,

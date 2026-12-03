@@ -112,6 +112,17 @@ export class BrandedComposite {
   private ticker: Worker | null = null;
   /** When a frame was last drawn, by either clock, so the worker only fills gaps. */
   private lastDrawAt = 0;
+  /** Hands the drawn frame to the recording, when frames follow the camera's clock (see build). */
+  private pushFrame: (() => void) | null = null;
+  /** When the camera last sent a frame, and whether its signal was given up on (see build). */
+  private lastCameraFrameAt = 0;
+  private pacingLost = false;
+  private onPacingLost: (() => void) | null = null;
+  /** Draws a frame and, on the camera's clock, puts it in the recording. */
+  private paint(W: number, H: number) {
+    this.drawFrame(W, H);
+    this.pushFrame?.();
+  }
   private audioCtx: AudioContext | null = null;
   private musicEl: HTMLAudioElement | null = null;
   private logo: HTMLImageElement | null = null;
@@ -552,17 +563,59 @@ export class BrandedComposite {
     // would otherwise sail through and record a faceless video.
     await BrandedComposite.assertFramesReadBack(videoEl);
 
-    const canvasStream = (canvas as unknown as { captureStream: (fps: number) => MediaStream }).captureStream(30);
+    /**
+     * Frames on the camera's own clock (2026-12-02, the owner: "static, not
+     * smooth"). The picture used to be drawn on the screen's clock
+     * (requestAnimationFrame) while the camera ran on its own and the
+     * recording sampled the canvas on a third, so a take came out at ~27 fps
+     * with frames 10 to 70 ms apart instead of an even 33. Now each new
+     * camera frame is drawn as it arrives (requestVideoFrameCallback) and
+     * handed to the recording at once (captureStream(0) + requestFrame), so
+     * the recording gets exactly the camera's frames, evenly spaced.
+     *
+     * Only for a live camera on its own: a shared screen sends frames only
+     * when it changes and a file plays on its own timing, so those keep the
+     * old clock, as does a browser without either call.
+     */
+    type PacedVideo = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+    const pacer = videoEl as PacedVideo;
+    const paced = !fromFile && !screen && typeof pacer.requestVideoFrameCallback === "function";
+    const canvasStream = (canvas as unknown as { captureStream: (fps?: number) => MediaStream }).captureStream(paced ? 0 : 30);
+    const canvasTrack = canvasStream.getVideoTracks()[0] as (MediaStreamTrack & { requestFrame?: () => void }) | undefined;
+    this.pushFrame = paced && typeof canvasTrack?.requestFrame === "function" ? () => canvasTrack.requestFrame!() : null;
     const tracks = [...canvasStream.getVideoTracks()];
     if (audioTrack) tracks.push(audioTrack);
     this.stream = new MediaStream(tracks);
 
-    const draw = () => {
-      if (this.destroyed) return;
-      this.drawFrame(W, H);
-      this.raf = requestAnimationFrame(draw);
-    };
-    draw();
+    if (this.pushFrame) {
+      const onCameraFrame = () => {
+        if (this.destroyed || this.pacingLost) return;
+        this.lastCameraFrameAt = performance.now();
+        this.paint(W, H);
+        pacer.requestVideoFrameCallback!(onCameraFrame);
+      };
+      this.lastCameraFrameAt = performance.now();
+      this.paint(W, H);
+      pacer.requestVideoFrameCallback!(onCameraFrame);
+      // Safety: if the camera's frame signal goes quiet while the page is on
+      // screen (a browser that doesn't send it for an off-screen element),
+      // draw on the screen's clock instead, still handing each frame over.
+      this.onPacingLost = () => {
+        const draw = () => {
+          if (this.destroyed) return;
+          this.paint(W, H);
+          this.raf = requestAnimationFrame(draw);
+        };
+        draw();
+      };
+    } else {
+      const draw = () => {
+        if (this.destroyed) return;
+        this.drawFrame(W, H);
+        this.raf = requestAnimationFrame(draw);
+      };
+      draw();
+    }
 
     try {
       const src = URL.createObjectURL(new Blob(["setInterval(function(){postMessage(0)},33)"], { type: "text/javascript" }));
@@ -574,7 +627,18 @@ export class BrandedComposite {
       // slowed or stopped without the page being told; that froze a screen
       // recording at 3:02 while the voice ran on to 4:13 (2026-10-14).
       ticker.onmessage = () => {
-        if (!this.destroyed && performance.now() - this.lastDrawAt > 60) this.drawFrame(W, H);
+        if (this.destroyed) return;
+        const now = performance.now();
+        // The camera's frame signal stopped while the page is showing: back
+        // to the screen's clock for the rest of this camera session.
+        if (this.pushFrame && !this.pacingLost && document.visibilityState === "visible" && now - this.lastCameraFrameAt > 400) {
+          this.pacingLost = true;
+          console.warn("[branded-recorder] camera frame signal quiet; drawing on the screen's clock");
+          this.onPacingLost?.();
+        }
+        // With frames on the camera's clock this only steps in when the camera
+        // stalls or the tab is hidden, so the take never freezes.
+        if (now - this.lastDrawAt > (this.pushFrame && !this.pacingLost ? 80 : 60)) this.paint(W, H);
       };
       this.ticker = ticker;
     } catch {
@@ -903,6 +967,8 @@ export class BrandedComposite {
     this.brollRunning = false;
     this.photos = [];
     cancelAnimationFrame(this.raf);
+    this.pushFrame = null;
+    this.onPacingLost = null;
     this.ticker?.terminate();
     this.ticker = null;
     try { this.musicEl?.pause(); } catch { /* noop */ }
