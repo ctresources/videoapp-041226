@@ -61,6 +61,9 @@ execFileSync(FF, ["-y", "-hide_banner", "-loglevel", "error", "-ss", "3", "-i", 
   "-filter_complex", `[0:v]scale=1120:-2[bg];[1:v]format=rgba,${play}[p];[bg][p]overlay=(W-w)/2:(H-h)/2`,
   "-frames:v", "1", "-q:v", "3", email]);
 
+// --preview: stop here, for the owner to watch both cuts before anything goes live.
+if (process.argv.includes("--preview")) { console.log("preview only:", full, freeFile, email); process.exit(0); }
+
 // ── Upload, then write the list the app reads ──────────────────────────────
 async function put(bucket, p, file, type) {
   const res = await fetch(`${SUPA}/storage/v1/object/${bucket}/${p}`, {

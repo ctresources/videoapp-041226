@@ -5,61 +5,211 @@
     "scenes": [
       {
         "say": "Hi, and welcome to SparkReels! I'm so glad you're here. In the next two minutes, I'll show you how to make your first video, and where everything lives.",
-        "do": [{ "go": "/create" }, "|", { "hover": "h:What do you want to create?" }]
+        "do": [
+          {
+            "go": "/create"
+          },
+          "|",
+          {
+            "hover": "h:What do you want to create?"
+          }
+        ]
       },
       {
         "chapter": "Spark Studio",
         "say": "Everything starts in Spark Studio. Tap the mic and tell me what you want to make, like a video about why buyers should get pre-approved in your town.",
-        "do": [{ "hover": "h:What do you want to create?" }, { "wait": 2500 }, { "hover": "btn:Tap the mic and say your topic" }]
+        "do": [
+          {
+            "hover": "h:What do you want to create?"
+          },
+          {
+            "wait": 2500
+          },
+          {
+            "hover": "btn:Tap the mic and say your topic"
+          }
+        ]
       },
       {
         "say": "Or type it in the same box.",
-        "do": [{ "type": "Make a video about why buyers should get pre-approved in Springfield", "into": "#brief-box", "delay": 18 }]
+        "do": [
+          {
+            "type": "Make a video about why buyers should get pre-approved in Springfield",
+            "into": "#brief-box",
+            "delay": 18
+          }
+        ]
       },
       {
         "say": "The page fills itself in. Pick how you want to show up, your Digital Twin or you on camera with the teleprompter, and press Spark It.",
-        "do": [{ "wait": 2500 }, { "scroll": "btn~:^Camera/", "block": "center" }, { "hover": "btn~:^Camera/" }, { "wait": 1500 }, { "hover": "btn~:Next" }]
+        "do": [
+          {
+            "wait": 1500
+          },
+          {
+            "hover": "btn~:^Video / Reel"
+          },
+          {
+            "wait": 1300
+          },
+          {
+            "hover": "btn~:^Camera/"
+          },
+          {
+            "wait": 1300
+          },
+          {
+            "hover": "btn~:^Next"
+          }
+        ]
       },
       {
         "chapter": "My Sparks",
         "say": "Your finished videos land in My Sparks. Watch it, change the words if you like, and press Publish. Your title, description and hashtags are already written.",
-        "do": [{ "nav": "My Sparks" }, { "scroll": "h~:Videos — rendered", "block": "start" }, { "hover": "btn:Preview Video" }, { "wait": 2500 }, { "hover": "btn:Publish" }]
+        "do": [
+          {
+            "nav": "My Sparks"
+          },
+          {
+            "scroll": "h~:Videos — rendered",
+            "block": "start"
+          },
+          {
+            "hover": "btn:Preview Video"
+          },
+          {
+            "wait": 1500
+          },
+          {
+            "hover": "btn:Publish"
+          }
+        ],
+        "lead": 2
       },
       {
         "chapter": "AutoSparks",
         "paid": true,
         "say": "On AutoSparks, SparkReels plans your week for you. Approve what you like, skip what you don't.",
-        "do": [{ "nav": "AutoSparks" }, { "hover": "h:Your week" }, { "scroll": "btn:Approve", "block": "center" }, { "hover": "btn:Approve" }, { "wait": 900 }, { "hover": "btn:Skip" }]
+        "do": [
+          {
+            "nav": "AutoSparks"
+          },
+          {
+            "hover": "h:Your week"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "hover": "btn:1 video + 2 blogs"
+          },
+          {
+            "wait": 900
+          },
+          {
+            "hover": "btn:3 blogs"
+          }
+        ],
+        "lead": 2
       },
       {
         "chapter": "Spark Tools",
         "say": "Spark Tools has the extras: images, blog posts, emails and listing videos.",
-        "do": [{ "nav": "Spark Tools" }, { "hover": "btn:For a video" }, { "wait": 700 }, { "hover": "btn:Images & banners" }, { "wait": 700 }, { "hover": "btn:Sellers & AI search" }]
+        "do": [
+          {
+            "nav": "Spark Tools"
+          },
+          {
+            "hover": "btn:For a video"
+          },
+          {
+            "wait": 700
+          },
+          {
+            "hover": "btn:Images & banners"
+          },
+          {
+            "wait": 700
+          },
+          {
+            "hover": "btn:Sellers & AI search"
+          }
+        ],
+        "lead": 2
       },
       {
         "chapter": "Calendar",
         "paid": true,
         "say": "Spark Calendar shows what's posting and when.",
-        "do": [{ "nav": "Spark Calendar" }, { "hover": "main h2", "fx": 0.5 }]
+        "do": [
+          {
+            "nav": "Spark Calendar"
+          },
+          {
+            "hover": "main h2",
+            "fx": 0.5
+          }
+        ],
+        "lead": 2
       },
       {
         "paid": true,
         "say": "Spark Insights shows how your videos are doing.",
-        "do": [{ "nav": "Spark Insights" }, { "hover": "h:Spark Insights >> nth=1" }]
+        "do": [
+          {
+            "nav": "Spark Insights"
+          },
+          {
+            "hover": "h:Spark Insights >> nth=1"
+          }
+        ],
+        "lead": 2
       },
       {
         "chapter": "Settings",
         "say": "In Settings, add your photo, your voice, your logo and colors, and connect your social accounts. The better your setup, the better your videos.",
-        "do": [{ "nav": "Settings" }, { "scroll": "#voice", "block": "start" }, { "hover": "#voice", "fy": 0.15 }]
+        "do": [
+          {
+            "nav": "Settings"
+          },
+          {
+            "scroll": "#voice",
+            "block": "start"
+          },
+          {
+            "hover": "#voice",
+            "fy": 0.15
+          }
+        ],
+        "lead": 2.5
       },
       {
         "chapter": "Getting help",
         "say": "Stuck? Open How It Works for a short video on every step, or just ask Sparklee.",
-        "do": [{ "nav": "How It Works" }, { "wait": 1200 }, { "hover": "btn:Ask Sparklee" }]
+        "do": [
+          {
+            "nav": "How It Works"
+          },
+          {
+            "wait": 1200
+          },
+          {
+            "hover": "btn:Ask Sparklee"
+          }
+        ],
+        "lead": 2
       },
       {
         "say": "That's it. Press Make my first video, and say what's on your mind.",
-        "do": [{ "nav": "Spark Studio" }, { "hover": "h:What do you want to create?" }]
+        "do": [
+          {
+            "nav": "Spark Studio"
+          },
+          {
+            "hover": "h:What do you want to create?"
+          }
+        ],
+        "lead": 3
       }
     ]
   }

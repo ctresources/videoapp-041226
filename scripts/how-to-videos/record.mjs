@@ -261,7 +261,9 @@ const steps = video.scenes[0].do ? written() : SCRIPTS[id];
 await steps[0]();
 const narrAt = Date.now();
 for (let i = 0; i < video.scenes.length; i++) {
-  const wait = narrAt + starts[i] * 1000 - Date.now();
+  // A scene's "lead" (seconds) starts its moves early, so a page that loads
+  // slowly is ready when the narration names it (welcome video, 2026-12-03).
+  const wait = narrAt + (starts[i] - (video.scenes[i].lead ?? 0)) * 1000 - Date.now();
   if (wait > 0) await pause(wait);
   const dur = (i + 1 < starts.length ? starts[i + 1] : duration) - starts[i];
   try { await steps[i + 1](dur); }
