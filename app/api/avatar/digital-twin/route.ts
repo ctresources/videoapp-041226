@@ -50,10 +50,24 @@ export async function POST(req: NextRequest) {
   const admin0 = createAdminClient();
   const { data: gateRow } = await admin0
     .from("profiles")
-    .select("subscription_tier, role")
+    .select("subscription_tier, role, heygen_digital_twin_group_id, heygen_twin2_group_id")
     .eq("id", user.id)
     .single();
-  const gate = gateRow as { subscription_tier: string | null; role: string | null } | null;
+  const gate = gateRow as {
+    subscription_tier: string | null; role: string | null;
+    heygen_digital_twin_group_id: string | null; heygen_twin2_group_id: string | null;
+  } | null;
+
+  // One Digital Twin per account (2026-12-04, the owner's call): every
+  // approved twin holds one of the video provider's few shared slots. Before
+  // any training is paid for.
+  const otherSlotTaken = slot === 1 ? !!gate?.heygen_twin2_group_id : !!gate?.heygen_digital_twin_group_id;
+  if (otherSlotTaken) {
+    return NextResponse.json(
+      { error: "You already have a Digital Twin. Each account has one; delete it first to make a new one.", code: "one_twin_only" },
+      { status: 409 },
+    );
+  }
 
   if (!canUseDigitalTwin(gate?.subscription_tier, gate?.role)) {
     return NextResponse.json(

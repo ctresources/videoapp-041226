@@ -15,8 +15,6 @@ import { extensionForType, pickAudioMimeType, recordedType } from "@/lib/utils/r
 import { TwinBackgrounds } from "@/components/avatar/twin-backgrounds";
 import { TwinOutfits } from "@/components/avatar/twin-outfits";
 import { PhotoSlots } from "@/components/settings/photo-slots";
-import { useAccount } from "@/lib/hooks/use-account";
-import { UPGRADE_HREF } from "@/lib/access";
 import { takeTwinConsentDone, withTwinConsentDone } from "@/lib/utils/twin-consent-return";
 import {
   AlertCircle, Camera, Upload, Trash2, CheckCircle, Loader2, Mic, Square,
@@ -440,21 +438,20 @@ export function TalkingAvatarUploader({
   );
 }
 
-// ── Two Digital Twins (2026-10-29, the owner's mockup) ───────────────────────
-// One filmed upright for Reels and Shorts, one sideways for YouTube; each
-// video uses the one that fits. Paid plans get both. The free plan gets one,
-// in the shape they choose, with the second slot locked. The shape of a
-// trained twin is measured from its clip (twin_upright); before that, the
-// first slot is the vertical one and the second the horizontal one.
+// ── One Digital Twin per account (2026-12-04, the owner's call) ──────────────
+// Was two (2026-10-29): one upright for Reels and Shorts, one sideways for
+// YouTube. Every approved twin holds one of the video provider's few shared
+// slots, so each account gets one, in the shape they choose. A second twin
+// made before this keeps working and stays listed; none can be started.
 function TwinSlots({ userId, initial }: { userId: string; initial: BrandProfileInitial }) {
-  const account = useAccount();
   const t1Shape: "vertical" | "horizontal" = initial.twin_upright === false ? "horizontal" : "vertical";
   const t2Shape: "vertical" | "horizontal" = initial.twin2_upright == null
     ? (t1Shape === "vertical" ? "horizontal" : "vertical")
     : initial.twin2_upright ? "vertical" : "horizontal";
-  // Free plan: the shape they mean to film (only the recording tips change).
-  const [freeShape, setFreeShape] = useState<"vertical" | "horizontal">(t1Shape);
-  if (!account) return <div className="h-40" />;
+  const has1 = !!initial.heygen_digital_twin_group_id;
+  const has2 = !!initial.heygen_twin2_group_id;
+  // Before training: the shape they mean to film (only the recording tips change).
+  const [newShape, setNewShape] = useState<"vertical" | "horizontal">(t1Shape);
 
   const label = (s: "vertical" | "horizontal") => s === "vertical"
     ? { title: "Vertical twin", tag: "Phone upright · Reels & Shorts" }
@@ -467,89 +464,63 @@ function TwinSlots({ userId, initial }: { userId: string; initial: BrandProfileI
     </div>
   );
 
-  if (!account.paid) {
-    const other = freeShape === "vertical" ? "horizontal" : "vertical";
+  // Both made before 2026-12-04: both kept, side by side.
+  if (has1 && has2) {
     return (
-      <div>
-        <p className="mb-3 text-[13.5px] text-spark-ink-muted">
-          <span className="mr-2 rounded-full bg-spark-amber-tint px-2.5 py-0.5 text-[12px] font-semibold text-[#A3660F]">Free: 1 twin</span>
-          Choose the shape you post most.
-        </p>
-        <div className="grid items-stretch gap-4 lg:grid-cols-2">
-          {column(
-            <DigitalTwinCreator
-              userId={userId}
-              initialGroupId={initial.heygen_digital_twin_group_id ?? null}
-              initialLookId={initial.heygen_digital_twin_look_id ?? null}
-              slot={1}
-              shape={initial.heygen_digital_twin_group_id ? t1Shape : freeShape}
-            />,
-            <div className="flex flex-col gap-2">
-              <p className="text-[15px] font-semibold text-spark-ink">Your twin</p>
-              {!initial.heygen_digital_twin_group_id && (
-                <div className="flex gap-2">
-                  {(["vertical", "horizontal"] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setFreeShape(s)}
-                      className={`rounded-full border px-3.5 py-1 text-[13.5px] font-semibold ${freeShape === s ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]" : "border-spark-rule bg-white text-spark-ink"}`}
-                    >
-                      {s === "vertical" ? "Vertical" : "Horizontal"}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>,
-          )}
-          {column(
-            <>
-              <div className="flex min-h-[160px] flex-1 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-[#e3dccf] bg-[#f7f4ee] text-[13px] text-spark-ink-faint">
-                <ShieldCheck size={16} /> Paid plans
-              </div>
-              <Link href={UPGRADE_HREF} className="self-start rounded-xl border border-spark-rule px-4 py-2 text-[14px] font-semibold text-spark-ink">
-                View Plans
-              </Link>
-            </>,
-            <div>
-              <p className="text-[15px] font-semibold text-spark-ink">Second twin</p>
-              <p className="text-[13px] text-spark-ink-muted">{label(other).title.replace(" twin", "")} · the other shape</p>
-            </div>,
-          )}
-        </div>
+      <div className="grid items-stretch gap-4 lg:grid-cols-2">
+        {column(
+          <DigitalTwinCreator userId={userId} initialGroupId={initial.heygen_digital_twin_group_id ?? null}
+            initialLookId={initial.heygen_digital_twin_look_id ?? null} slot={1} shape={t1Shape} />,
+          <div><p className="text-[15px] font-semibold text-spark-ink">{label(t1Shape).title}</p><p className="text-[13px] text-spark-ink-muted">{label(t1Shape).tag}</p></div>,
+        )}
+        {column(
+          <DigitalTwinCreator userId={userId} initialGroupId={initial.heygen_twin2_group_id ?? null}
+            initialLookId={null} slot={2} shape={t2Shape} />,
+          <div><p className="text-[15px] font-semibold text-spark-ink">{label(t2Shape).title}</p><p className="text-[13px] text-spark-ink-muted">{label(t2Shape).tag}</p></div>,
+        )}
       </div>
     );
   }
 
+  // The one twin: whichever slot holds it, else a new one in slot 1.
+  const slot: 1 | 2 = has2 ? 2 : 1;
+  const shape = has2 ? t2Shape : has1 ? t1Shape : newShape;
   return (
-    <div>
-      <p className="mb-3 text-[13.5px] text-spark-ink-muted">One of each, and we use the one that fits the video.</p>
-      <div className="grid items-stretch gap-4 lg:grid-cols-2">
-        {column(
-          <DigitalTwinCreator
-            userId={userId}
-            initialGroupId={initial.heygen_digital_twin_group_id ?? null}
-            initialLookId={initial.heygen_digital_twin_look_id ?? null}
-            slot={1}
-            shape={t1Shape}
-          />,
-          <div><p className="text-[15px] font-semibold text-spark-ink">{label(t1Shape).title}</p><p className="text-[13px] text-spark-ink-muted">{label(t1Shape).tag}</p></div>,
-        )}
-        {column(
-          <DigitalTwinCreator
-            userId={userId}
-            initialGroupId={initial.heygen_twin2_group_id ?? null}
-            initialLookId={null}
-            slot={2}
-            shape={t2Shape}
-          />,
-          <div><p className="text-[15px] font-semibold text-spark-ink">{label(t2Shape).title}</p><p className="text-[13px] text-spark-ink-muted">{label(t2Shape).tag}</p></div>,
-        )}
-      </div>
+    <div className="max-w-xl">
+      {column(
+        <DigitalTwinCreator
+          userId={userId}
+          initialGroupId={(slot === 2 ? initial.heygen_twin2_group_id : initial.heygen_digital_twin_group_id) ?? null}
+          initialLookId={slot === 2 ? null : initial.heygen_digital_twin_look_id ?? null}
+          slot={slot}
+          shape={shape}
+        />,
+        <div className="flex flex-col gap-2">
+          <p className="text-[15px] font-semibold text-spark-ink">{has1 || has2 ? label(shape).title : "Your twin"}</p>
+          {!has1 && !has2 ? (
+            <>
+              <p className="text-[13px] text-spark-ink-muted">Choose the shape you post most.</p>
+              <div className="flex gap-2">
+                {(["vertical", "horizontal"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setNewShape(s)}
+                    className={`rounded-full border px-3.5 py-1 text-[13.5px] font-semibold ${newShape === s ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]" : "border-spark-rule bg-white text-spark-ink"}`}
+                  >
+                    {s === "vertical" ? "Vertical" : "Horizontal"}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="text-[13px] text-spark-ink-muted">{label(shape).tag}</p>
+          )}
+        </div>,
+      )}
     </div>
   );
 }
-
 // ── Digital Twin Creator ─────────────────────────────────────────────────────
 function DigitalTwinCreator({
   userId,
