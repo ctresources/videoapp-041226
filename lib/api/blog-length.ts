@@ -1,5 +1,6 @@
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 import { guardMessages } from "@/lib/api/ai-guard";
+import { DEFAULT_RECENCY, withToday } from "@/lib/api/freshness";
 import { PLAIN_COPY_RULES } from "@/lib/utils/copy-style";
 
 /**
@@ -112,7 +113,9 @@ Return ONLY a JSON object with the same three keys:
         },
         body: JSON.stringify({
           model: "sonar",
-          messages: guardMessages([{ role: "user", content: prompt }]),
+          // Today's date and the past month of pages (lib/api/freshness.ts).
+          messages: withToday(guardMessages([{ role: "user", content: prompt }])),
+          search_recency_filter: DEFAULT_RECENCY,
           temperature: 0.6,
           // 1,200 words across three JSON strings, escaped newlines included.
           max_tokens: 3800,

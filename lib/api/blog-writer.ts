@@ -1,5 +1,6 @@
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 import { guardMessages } from "@/lib/api/ai-guard";
+import { DEFAULT_RECENCY, withToday } from "@/lib/api/freshness";
 import { faqInstruction } from "@/lib/api/article-faq";
 import { PLAIN_COPY_RULES } from "@/lib/utils/copy-style";
 import { expandShortArticle } from "@/lib/api/blog-length";
@@ -154,7 +155,9 @@ Return ONLY a JSON object:
         },
         body: JSON.stringify({
           model: "sonar",
-          messages: guardMessages([{ role: "user", content: prompt }]),
+          // Today's date and the past month of pages (lib/api/freshness.ts).
+          messages: withToday(guardMessages([{ role: "user", content: prompt }])),
+          search_recency_filter: DEFAULT_RECENCY,
           temperature: 0.7,
           max_tokens: 3800,
         }),

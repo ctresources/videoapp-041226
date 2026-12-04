@@ -3,6 +3,7 @@ import { guardMessages } from "@/lib/api/ai-guard";
 import { createClient } from "@/lib/supabase/server";
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 import { geminiFromMessages, parseJsonReply } from "@/lib/api/gemini";
+import { windowFromPerplexity, withToday } from "@/lib/api/freshness";
 
 export const maxDuration = 30;
 
@@ -60,7 +61,7 @@ Search for what buyers, sellers, and investors in this area are currently asking
     const viaGoogle = await geminiFromMessages(guardMessages([
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
-    ]), { search: true, label: "trending-topics", temperature: 0.4 });
+    ]), { search: true, label: "trending-topics", temperature: 0.4, window: windowFromPerplexity({ search_recency_filter: "week" }) });
     const googleTopics = viaGoogle ? parseJsonReply<TrendingTopic[]>(viaGoogle) : null;
     if (Array.isArray(googleTopics) && googleTopics.length >= 3 && googleTopics.every((t) => t && typeof t.title === "string")) {
       return NextResponse.json({ topics: googleTopics.slice(0, 6), location: locationContext });
@@ -74,10 +75,10 @@ Search for what buyers, sellers, and investors in this area are currently asking
       },
       body: JSON.stringify({
         model: "sonar",
-        messages: guardMessages([
+        messages: withToday(guardMessages([
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
-        ]),
+        ])),
         search_domain_filter: [
           "zillow.com", "redfin.com", "realtor.com", "housingwire.com",
           "nar.realtor", "inman.com", "bankrate.com", "themortgagereports.com",

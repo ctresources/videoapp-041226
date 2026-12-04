@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { googleTimeRange, pastMonth, todayLine, type SearchWindow } from "@/lib/api/freshness";
 
 /**
  * Gemini (2026-11-15, the owner's approved plan, docs/mockups/gemini-five-mockup.html).
@@ -76,20 +77,28 @@ export async function geminiGenerate(opts: {
   maxTokens?: number;
   timeoutMs?: number;
   label?: string;
+  /**
+   * Which pages a search may use (lib/api/freshness.ts). Default: the past
+   * month, so search answers are current. "any" for no date limit.
+   */
+  window?: SearchWindow | "any";
 }): Promise<GeminiAnswer | null> {
   const key = geminiKey();
   if (!key) return null;
   const label = opts.label ?? "gemini";
   if (opts.search && !(await searchAllowed())) return null;
   const model = opts.model || geminiModel();
+  const range = opts.search && opts.window !== "any" ? googleTimeRange(opts.window ?? pastMonth()) : null;
+  // Searching answers are told today's date, so "current" means today.
+  const system = opts.search ? [opts.system, todayLine()].filter(Boolean).join("\n\n") : opts.system;
   try {
-    const res = await fetch(`${BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    const send = (withRange: boolean) => fetch(`${BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...(opts.system && { systemInstruction: { parts: [{ text: opts.system }] } }),
+        ...(system && { systemInstruction: { parts: [{ text: system }] } }),
         contents: [{ role: "user", parts: opts.parts }],
-        ...(opts.search && { tools: [{ google_search: {} }] }),
+        ...(opts.search && { tools: [{ google_search: withRange && range ? { timeRangeFilter: range } : {} }] }),
         generationConfig: {
           ...(opts.json && !opts.search && { responseMimeType: "application/json" }),
           ...(opts.temperature !== undefined && { temperature: opts.temperature }),
@@ -98,6 +107,19 @@ export async function geminiGenerate(opts: {
       }),
       signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
     });
+    let res = await send(true);
+    // A model that refuses the date filter still answers, without it, rather
+    // than leaving the caller with nothing. Logged so it can be noticed.
+    if (range && res.status === 400) {
+      const body = await res.text().catch(() => "");
+      if (/time_range|timeRange/i.test(body)) {
+        console.warn(`[${label}] gemini refused the date filter, searching without it: ${body.slice(0, 160)}`);
+        res = await send(false);
+      } else {
+        console.error(`[${label}] gemini 400: ${body.slice(0, 200)}`);
+        return null;
+      }
+    }
     if (!res.ok) {
       console.error(`[${label}] gemini ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
       return null;
@@ -139,7 +161,7 @@ export async function geminiJson<T = Record<string, unknown>>(opts: Parameters<t
  */
 export async function geminiFromMessages(
   messages: { role: string; content: string }[],
-  opts: { search?: boolean; json?: boolean; label?: string; maxTokens?: number; temperature?: number; timeoutMs?: number } = {},
+  opts: { search?: boolean; json?: boolean; label?: string; maxTokens?: number; temperature?: number; timeoutMs?: number; window?: SearchWindow | "any" } = {},
 ): Promise<string | null> {
   const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
   const turns = messages.filter((m) => m.role !== "system");
@@ -150,6 +172,7 @@ export async function geminiFromMessages(
     parts: [{ text }],
     system: system || undefined,
     search: opts.search,
+    window: opts.window,
     json: opts.json,
     label: opts.label,
     maxTokens: opts.maxTokens,

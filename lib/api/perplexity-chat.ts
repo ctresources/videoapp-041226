@@ -9,6 +9,7 @@
 
 import { withNoReveal } from "@/lib/api/ai-guard";
 import { geminiFromMessages, parseJsonReply } from "@/lib/api/gemini";
+import { pastMonth, todayLine } from "@/lib/api/freshness";
 
 const PERPLEXITY_API_URL = "https://api.perplexity.ai/chat/completions";
 
@@ -35,7 +36,8 @@ function requestBody(
     ...(search
       ? { search_recency_filter: "month", web_search_options: { search_context_size: "high" } }
       : { disable_search: true }),
-    messages: [{ role: "system", content: withNoReveal(system) }, ...turns],
+    // A searching turn is told today's date, so "current" means today.
+    messages: [{ role: "system", content: search ? `${withNoReveal(system)}\n\n${todayLine()}` : withNoReveal(system) }, ...turns],
   };
 }
 export interface ChatTurn {
@@ -58,6 +60,8 @@ export interface ChatTurn {
 async function geminiBackup(system: string, turns: ChatTurn[], opts: { json: boolean; search: boolean; label: string; maxTokens: number; temperature: number }) {
   return geminiFromMessages([{ role: "system", content: withNoReveal(system) }, ...turns], {
     json: opts.json, search: opts.search, label: `${opts.label}-backup`, maxTokens: opts.maxTokens, temperature: opts.temperature,
+    // The past month, as Perplexity's searching turns use.
+    window: pastMonth(),
   }).catch(() => null);
 }
 

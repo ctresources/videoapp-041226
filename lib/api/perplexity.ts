@@ -1,6 +1,7 @@
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 import { guardMessages } from "@/lib/api/ai-guard";
 import { geminiFromMessages } from "@/lib/api/gemini";
+import { windowFromPerplexity, withFreshSearch, withToday } from "@/lib/api/freshness";
 
 const PERPLEXITY_API = "https://api.perplexity.ai";
 
@@ -70,6 +71,8 @@ export async function perplexityChat(messages: { role: string; content: string }
   } catch (err) {
     const backup = await geminiFromMessages(guardMessages(messages), {
       search: model === "sonar-pro" && extra?.disable_search !== true,
+      // The same date window Perplexity was given (lib/api/freshness.ts).
+      window: windowFromPerplexity(withFreshSearch(extra)),
       label: "perplexity-backup",
       timeoutMs: waits.backupTimeoutMs,
     }).catch(() => null);
@@ -106,10 +109,12 @@ async function perplexityChatOnly(messages: { role: string; content: string }[],
       },
       body: JSON.stringify({
         model,
-        messages: guardMessages(messages),
+        // Searching calls get today's date and, unless they chose their own
+        // window, only the past month of pages (lib/api/freshness.ts).
+        messages: extra?.disable_search === true ? guardMessages(messages) : withToday(guardMessages(messages)),
         temperature: 0.7,
         max_tokens: 4000,
-        ...extra,
+        ...withFreshSearch(extra),
       }),
       signal: controller.signal,
     }).finally(() => clearTimeout(timeout));

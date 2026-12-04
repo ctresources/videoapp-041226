@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { guardMessages } from "@/lib/api/ai-guard";
+import { DEFAULT_RECENCY, withToday } from "@/lib/api/freshness";
 import { noteProbe } from "@/lib/security/probe";
 import { NextRequest, NextResponse } from "next/server";
 import { FAIR_HOUSING_SHORT } from "@/lib/utils/fair-housing";
@@ -169,10 +170,12 @@ Rules:
       },
       body: JSON.stringify({
         model: "sonar-pro",
-        messages: guardMessages([
+        // Today's date and the past month of pages (lib/api/freshness.ts).
+        messages: withToday(guardMessages([
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
-        ]),
+        ])),
+        search_recency_filter: DEFAULT_RECENCY,
         temperature: 0.7,
         max_tokens: maxTokens,
       }),

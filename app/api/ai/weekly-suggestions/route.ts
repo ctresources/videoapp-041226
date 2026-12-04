@@ -3,6 +3,7 @@ import { guardMessages } from "@/lib/api/ai-guard";
 import { NextRequest, NextResponse } from "next/server";
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 import { geminiFromMessages, parseJsonReply } from "@/lib/api/gemini";
+import { windowFromPerplexity, withToday } from "@/lib/api/freshness";
 
 export const maxDuration = 30;
 
@@ -43,7 +44,7 @@ ${FAIR_HOUSING_GUARDRAIL}`;
     const viaGoogle = await geminiFromMessages(guardMessages([
       { role: "system", content: "You are a real estate content strategist. Return only valid JSON." },
       { role: "user", content: prompt },
-    ]), { search: true, label: "weekly-suggestions", temperature: 0.5 });
+    ]), { search: true, label: "weekly-suggestions", temperature: 0.5, window: windowFromPerplexity({ search_recency_filter: "week" }) });
     const googleIdeas = viaGoogle ? parseJsonReply<Suggestion[]>(viaGoogle) : null;
     if (Array.isArray(googleIdeas) && googleIdeas.length >= 1 && googleIdeas.every((s) => s && typeof s.title === "string")) {
       return NextResponse.json({ suggestions: googleIdeas.slice(0, 2), location });
@@ -57,10 +58,10 @@ ${FAIR_HOUSING_GUARDRAIL}`;
       },
       body: JSON.stringify({
         model: "sonar",
-        messages: guardMessages([
+        messages: withToday(guardMessages([
           { role: "system", content: "You are a real estate content strategist. Return only valid JSON." },
           { role: "user", content: prompt },
-        ]),
+        ])),
         search_recency_filter: "week",
         temperature: 0.5,
         max_tokens: 500,
