@@ -330,12 +330,6 @@ function buildCommunityEventsRequest(params: LocationParams): Record<string, unk
   const location = `${city}, ${state}${zip ? ` (zip ${zip})` : ""}`;
   const monthYear = `${month} ${year}`;
 
-  const monthIndex = new Date(`${month} 1, ${year}`).getMonth() + 1;
-  const afterDate = `${String(monthIndex).padStart(2, "0")}/01/${year}`;
-  const nextMonthIndex = monthIndex === 12 ? 1 : monthIndex + 1;
-  const nextMonthYear = monthIndex === 12 ? Number(year) + 1 : year;
-  const beforeDate = `${String(nextMonthIndex).padStart(2, "0")}/01/${nextMonthYear}`;
-
   return {
     model: "sonar-pro",
     messages: [
@@ -394,8 +388,10 @@ ${FAIR_HOUSING_GUARDRAIL}`,
 Search Eventbrite, Ticketmaster, and Meetup specifically for events listed in ${city}, ${state}. Focus on family-friendly events, festivals, farmers markets, outdoor activities, community gatherings, arts events, and local meetups. Include specific dates, venue names, and a brief description for each event.`,
       },
     ],
-    search_after_date_filter: afterDate,
-    search_before_date_filter: beforeDate,
+    // Past month only. Exact dates were sent too, and Perplexity refuses
+    // recency together with dates (400, found in a live test 2026-12-04), so
+    // every events script went to the Gemini stand-in. Event pages for this
+    // month are mostly posted the month before, which past-month covers.
     search_recency_filter: "month",
     web_search_options: { search_context_size: "high" },
     return_citations: true,
