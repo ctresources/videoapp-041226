@@ -21,6 +21,7 @@ import { sanitizeNarration } from "@/lib/utils/sanitize-narration";
 import { buildCallbackUrl } from "@/lib/utils/webhook-callback";
 import { cropPhotosToAspect } from "@/lib/utils/crop-photos";
 import { stockBrollFor, countWords } from "@/lib/utils/stock-broll";
+import { recentBroll } from "@/lib/video/recent-broll";
 import { footageTerms } from "@/lib/utils/script-keywords";
 import { MUSIC_PROMPT_INSTRUCTION } from "@/lib/utils/music-presets";
 import { chargeFor, chargeOneVideo, type VideoKind } from "@/lib/utils/video-allowance";
@@ -1581,6 +1582,8 @@ export async function startRender(
         city,
         state,
         orientation: orientation === "portrait" ? "portrait" : "landscape",
+        // Not the clips the agent's last videos used (2026-12-04).
+        avoid: (await recentBroll(user.id)).stock,
       });
 
       const { data: videoRow, error: videoRowErr } = await admin

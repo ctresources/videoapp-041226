@@ -55,6 +55,12 @@ export async function stockBrollFor(opts: {
   city?: string | null;
   state?: string | null;
   orientation: "landscape" | "portrait";
+  /**
+   * Clips used in the agent's recent videos (lib/video/recent-broll.ts),
+   * skipped while there are others (2026-12-04: four clips turned up twice
+   * each across the owner's last ten videos). Used only if nothing else is found.
+   */
+  avoid?: string[];
 }): Promise<string[]> {
   if (opts.scriptWords > STOCK_BROLL_MAX_WORDS) {
     console.log(`[stock-broll] Script is ${opts.scriptWords} words — too long to composite, skipping`);
@@ -117,11 +123,18 @@ export async function stockBrollFor(opts: {
   ].filter((t) => t.length > 0);
 
   const urls: string[] = [];
+  const avoid = new Set(opts.avoid ?? []);
+  // Recently used ones that matched, kept in case nothing fresh turns up.
+  const usedBefore: string[] = [];
+  const topUp = () => {
+    for (const u of usedBefore) if (urls.length < wanted && !urls.includes(u)) urls.push(u);
+  };
   try {
     for (const queries of tiers) {
       const clips = await searchStockVideos(queries, opts.orientation);
       for (const clip of clips) {
         if (urls.length >= wanted) break;
+        if (avoid.has(clip.url)) { if (!usedBefore.includes(clip.url)) usedBefore.push(clip.url); continue; }
         // Across tiers as well as within one: a generic term can return a clip
         // the specific term already found.
         if (!urls.includes(clip.url)) urls.push(clip.url);
@@ -131,14 +144,16 @@ export async function stockBrollFor(opts: {
         `[stock-broll] tier returned ${urls.length}/${wanted} clip(s) — widening the search`,
       );
     }
+    topUp();
     console.log(
       `[stock-broll] ${opts.userPhotoCount} photo(s) + ${urls.length} stock clip(s) ` +
-      `for ~${Math.round(runtimeSeconds)}s of runtime`,
+      `for ~${Math.round(runtimeSeconds)}s of runtime (${usedBefore.length} recently used skipped)`,
     );
     return urls;
   } catch (err) {
     console.warn("[stock-broll] Lookup failed:", err instanceof Error ? err.message : err);
     // Whatever the earlier tiers did return is still better than nothing.
+    topUp();
     return urls;
   }
 }

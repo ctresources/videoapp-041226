@@ -159,7 +159,9 @@ interface Shoot { description: string; shot: Shot; light: Light; place: string }
  */
 function shootingPlan(scenes: string[]): Shoot[] {
   const out: Shoot[] = [];
-  let houses = 0;
+  // A different first house each video (2026-12-04): it always started at the
+  // white colonial, so every video's first house shot was the same house.
+  let houses = Math.floor(Math.random() * HOUSES.length);
   scenes.forEach((raw, i) => {
     const m = raw.match(TAG);
     const description = m ? raw.slice(m[0].length) : raw;
@@ -279,7 +281,11 @@ Hard limits, every scene:
  * could not be reached, so the caller can fall back rather than show pictures
  * that were not chosen for these words.
  */
-export async function planScenesForBeats(beats: string[]): Promise<string[]> {
+export async function planScenesForBeats(
+  beats: string[],
+  /** Scenes from the agent's recent videos, not to be shown again (lib/video/recent-broll.ts). */
+  opts: { avoid?: string[] } = {},
+): Promise<string[]> {
   const n = beats.length;
   if (n === 0) return [];
   const system = `You choose the pictures for a short video made by a real-estate professional, who narrates it. Their narration is below, cut into ${n} numbered parts. While each part is spoken, one short clip plays. For each part, describe what that clip shows.
@@ -300,6 +306,7 @@ The second rule: THE PICTURES MUST KEEP CHANGING. A viewer shown the same kind o
 - The outside of a house: in at most one part in four, never in two parts running, and never seen through a window or a doorway from indoors.
 - No two parts running share a setting (the same room, the same desk, the same street) or a shot. Use every shot at least once when there are six parts or more, and make about half of all parts close or detail.
 - Change the light too: not the same light in more than two parts running. Use dusk where lamps or lit windows are the point.
+- SCREENS AT MOST ONCE: no more than one part in the whole video may show a laptop, computer, tablet or phone screen, even when the narration is about websites, apps, blogs, email or marketing (2026-12-04, the owner: ten videos about websites were all laptops and desks). For those parts show what the work is FOR, out in the real world: the main street of the town the narration names, a local café or park (name a real place only if the narration names it; never one from the examples here), a front door with a lockbox, someone from behind walking up to an open house, a buyer's car pulling into a driveway, a neighbour's porch at dusk, a farmers market, a moving truck.
 - If the narration is about a season or a kind of weather, name it in the words of every description where the outdoors can be seen at all, through a window included ("on a winter day", "bare trees outside"). Do not mix snow with green summer lawns.
 - A hallway, entryway or front door seen from indoors has its door closed.
 - Do not say what colour a house is or what it is built of; that is chosen for you.
@@ -316,7 +323,14 @@ Hard limits, every scene:
 - A real public place the part names may be shown (the owner's call, 2026-10-24): a park, shopping center, train station, main street or landmark in that town. Write its name and town, like "Reiff Park in Harleysville, Pennsylvania", and describe it as such a place generally looks there. Never a specific private home or property.
 - No two scenes alike.`;
 
-  const turns = [{ role: "user" as const, content: `NARRATION:\n${beats.map((b, i) => `${i + 1}. ${b.slice(0, 400)}`).join("\n")}` }];
+  // What the agent's last videos already showed (2026-12-04): the planner
+  // never knew, and ten videos about websites came out as ten sets of the
+  // same laptops and desks.
+  const avoid = (opts.avoid ?? []).map((s) => s.replace(TAG, "").trim()).filter(Boolean).slice(0, 60);
+  const avoidBlock = avoid.length
+    ? `\n\nALREADY SHOWN in this agent's recent videos. Their viewers have seen these; do not show any of them again or anything close to them (same object, same setting, same kind of shot). Pick different pictures:\n${avoid.map((s) => `- ${s.slice(0, 160)}`).join("\n")}`
+    : "";
+  const turns = [{ role: "user" as const, content: `NARRATION:\n${beats.map((b, i) => `${i + 1}. ${b.slice(0, 400)}`).join("\n")}${avoidBlock}` }];
   const read = (out: Record<string, unknown> | null): string[] => {
     const raw = Array.isArray(out?.scenes) ? (out!.scenes as unknown[]) : [];
     const scenes = raw

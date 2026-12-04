@@ -7,6 +7,7 @@ import { ensureFaststart } from "@/lib/utils/faststart";
 import { transcribeToSrt } from "@/lib/utils/srt";
 import { makeSceneClips, planScenes, planScenesForBeats, SCENES_MIN } from "@/lib/api/scene-clips";
 import { beatsFromSrt } from "@/lib/utils/script-beats";
+import { recentBroll } from "@/lib/video/recent-broll";
 import { lineIsWaiting } from "@/lib/video/render-queue";
 import { makeCinematicClips, type CinematicClip } from "@/lib/api/cinematic-clips";
 import { CINEMATIC_DISCLOSURE } from "@/lib/utils/ai-made";
@@ -344,7 +345,9 @@ export async function storeVideoDetailed(
     if (opts.sceneScript && opts.dimension) {
       // The captions say when each sentence is spoken, which is what lets a
       // scene be cut to it. With none, the scenes are still made, untimed.
-      const made = await sceneBackground(videoId, opts.sceneScript, opts.dimension, srt ?? opts.cachedSrt ?? null, photos, opts.clipUrls ?? []);
+      // What this agent's last videos showed, so the scenes don't repeat it.
+      const recent = await recentBroll(userId, videoId);
+      const made = await sceneBackground(videoId, opts.sceneScript, opts.dimension, srt ?? opts.cachedSrt ?? null, photos, opts.clipUrls ?? [], recent.scenes);
       const scenes = made.items.filter((it) => it.kind === "clip");
       if (scenes.length > 0) {
         if (made.photosPlaced) cutToWords = made.items;
@@ -352,6 +355,8 @@ export async function storeVideoDetailed(
         await mergeMetadata(admin, videoId, {
           scene_clips: scenes.length,
           scenes_timed: scenes.some((c) => !!c.seconds),
+          // Kept so the agent's next videos can avoid these (recent-broll.ts).
+          ...(made.plan.length > 0 && { scene_plan: made.plan.map((s) => s.slice(0, 200)) }),
           ...(made.photosPlaced && { scene_photos: made.items.length - scenes.length }),
         });
         await admin.from("api_usage_log").insert({
@@ -683,10 +688,12 @@ async function sceneBackground(
   photos: string[] = [],
   /** Free stock clips, to fill time a scene can't (2026-10-24). */
   stock: string[] = [],
-): Promise<{ items: BackgroundItem[]; photosPlaced: boolean }> {
+  /** Scenes from the agent's recent videos, not to repeat (2026-12-04). */
+  avoid: string[] = [],
+): Promise<{ items: BackgroundItem[]; photosPlaced: boolean; plan: string[] }> {
   const started = Date.now();
   const aspect = dimension.height > dimension.width ? "9:16" as const : "16:9" as const;
-  const none = { items: [] as BackgroundItem[], photosPlaced: false };
+  const none = { items: [] as BackgroundItem[], photosPlaced: false, plan: [] as string[] };
   try {
     /**
      * One picture per sentence (2026-10-24, the owner's ask): up to 12 beats
@@ -700,7 +707,7 @@ async function sceneBackground(
       console.log(`[store-video] ${videoId}: ${photos.length} photo(s) for ${beats.length} sentence(s) — the photos are the background, no scenes made`);
       return none;
     }
-    const plan = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text)) : [];
+    const plan = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { avoid }) : [];
 
     if (plan.length === beats.length && plan.length >= SCENES_MIN) {
       // Which sentence each photo is shown over: spread evenly, the first on
@@ -779,7 +786,7 @@ async function sceneBackground(
           `[store-video] ${videoId}: ${got}/${forScenes.length} scene(s)${photos.length ? ` and ${photos.length} photo(s)` : ""} matched to the narration in ${Math.round((Date.now() - started) / 1000)}s ` +
           `(${onScreen.map((t) => t.toFixed(1)).join(", ")}s)`,
         );
-        return { items: out, photosPlaced: photos.length > 0 };
+        return { items: out, photosPlaced: photos.length > 0, plan: forScenes.filter((i) => made.get(i)).map((i) => plan[i]) };
       }
       console.warn(`[store-video] ${videoId}: only ${got}/${forScenes.length} matched scene(s) could be made — using stock footage`);
       return none;
@@ -798,7 +805,7 @@ async function sceneBackground(
       return none;
     }
     console.log(`[store-video] ${videoId}: ${made.length} scene(s) made for the background in ${Math.round((Date.now() - started) / 1000)}s (not timed: no captions to cut to)`);
-    return { items: made.map((c) => ({ url: c.url, kind: "clip" as const })), photosPlaced: false };
+    return { items: made.map((c) => ({ url: c.url, kind: "clip" as const })), photosPlaced: false, plan: loose };
   } catch (err) {
     console.warn(`[store-video] ${videoId}: scenes failed, using stock footage:`, err instanceof Error ? err.message : err);
     return none;
