@@ -32,8 +32,11 @@ ffmpeg.setFfmpegPath(ffmpegPath.path);
  * about a particular voice over a particular track, which is why this stays
  * env-overridable: MUSIC_LEVEL can be moved against a real video without a
  * deploy, and this constant is only the starting point.
+ *
+ * 0.25 since 2026-12-04: the owner found 0.45 too loud and asked for it a
+ * couple of tenths lower (about -5 dB, still above the 0.16 that read as none).
  */
-const MUSIC_LEVEL = Number(process.env.MUSIC_LEVEL || "") || 0.45;
+const MUSIC_LEVEL = Number(process.env.MUSIC_LEVEL || "") || 0.25;
 
 /**
  * How hard the voiceover pushes the music down while it is speaking.
