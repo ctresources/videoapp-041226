@@ -589,6 +589,72 @@ export async function deleteGoogleReviewReply(username: string, reviewName: stri
   });
 }
 
+// ── Comment-to-DM (Instagram, account-wide rules) ───────────────────────────
+//
+// A rule answers, by private DM, anyone who comments on any of the agent's
+// Instagram posts (new ones included), replies to a story, mentions them in a
+// story, or DMs a keyword. No expiry. Up to 10 per Instagram account. There is
+// no edit: a change is delete + create. Written from docs.upload-post.com/api/
+// autodms (read 2026-12-03); unverified against a live response.
+
+export type AutoDmTrigger = "comment" | "story_reply" | "story_mention" | "dm_keyword";
+export const AUTO_DM_TRIGGERS: AutoDmTrigger[] = ["comment", "story_reply", "story_mention", "dm_keyword"];
+
+export interface AutoDmRule {
+  rule_id: string;
+  profile_username: string;
+  triggers: AutoDmTrigger[];
+  trigger_keywords: string[] | null;
+  reply_message: string;
+  buttons: { title?: string; url?: string }[];
+  status: "active" | "paused" | "reconnect_required" | "stopped" | "disabled" | string;
+  stop_reason?: string | null;
+  is_paused?: boolean;
+  created_at?: string;
+  last_sent_at?: string | null;
+  stats?: { successful_replies?: number; failed_replies?: number; skipped_cooldown?: number };
+}
+
+export async function listAutoDmRules(username: string): Promise<AutoDmRule[]> {
+  const data = await call<{ rules?: AutoDmRule[] }>(
+    `/api/uploadposts/autodms/rules?profile_username=${encodeURIComponent(username)}`,
+  );
+  // Filtered again here: every customer's rules sit under our one key, and
+  // a rule that is not this profile's must never be shown or touched.
+  return (data.rules ?? []).filter((r) => r.profile_username === username);
+}
+
+export async function createAutoDmRule(p: {
+  username: string;
+  triggers: AutoDmTrigger[];
+  keywords: string[];
+  message: string;
+  button?: { title: string; url: string } | null;
+}): Promise<AutoDmRule> {
+  const data = await call<{ rule: AutoDmRule }>("/api/uploadposts/autodms/rules", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      profile_username: p.username,
+      triggers: p.triggers,
+      trigger_keywords: p.keywords.length ? p.keywords : null,
+      reply_message: p.message,
+      ...(p.button ? { buttons: [p.button] } : {}),
+      per_user_cooldown_hours: 24,
+    }),
+  });
+  return data.rule;
+}
+
+/** Pause, resume or delete. The caller must already have checked the rule is this profile's. */
+export async function changeAutoDmRule(ruleId: string, action: "pause" | "resume" | "delete"): Promise<void> {
+  await call(`/api/uploadposts/autodms/rules/${action}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rule_id: ruleId }),
+  });
+}
+
 // ── Webhooks ────────────────────────────────────────────────────────────────
 
 /**

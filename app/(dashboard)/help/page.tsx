@@ -448,6 +448,15 @@ function FullGuide() {
                 Google Business location. Pick once and every post goes there. With two Facebook
                 Pages or two locations you do have to pick, or posts there won&apos;t go out.
               </span>
+              {/* Instagram auto DMs (comment-to-DM), 2026-12-03. */}
+              <span className="block mt-1.5">
+                <strong>Instagram auto DMs</strong> (paid plans, Instagram connected): press{" "}
+                <strong>Add an auto DM</strong>, pick when it sends (comments, story replies, story
+                mentions or DMs), type a keyword like GUIDE, write the message and, if you like, add a
+                button with a link. Then say &ldquo;Comment GUIDE and I&apos;ll send it&rdquo; in your
+                video. It works on every post, new ones too, and each person gets it once a day at most.
+                Leave the keyword empty to answer every comment. Pause or delete it any time.
+              </span>
               {/* Moved here from Profile (2026-10-30, the owner's ask). */}
               <span className="block mt-1.5 scroll-mt-20" id="review-link">
                 <strong>Your Google review link</strong><SectionVideo id="review-link" /> is at the bottom of this tab (paid plans). In your

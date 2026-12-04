@@ -15,6 +15,7 @@ import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { SettingsSteps } from "@/components/settings/settings-steps";
 import { ReviewLinkCard } from "@/components/settings/review-link-card";
+import { AutoDmCard } from "@/components/settings/auto-dm-card";
 import { useAuth } from "@/providers/supabase-provider";
 
 interface SocialAccount {
@@ -261,6 +262,7 @@ function SocialSettingsContent() {
         steps={[
           { id: "youtube", n: "9.1", label: "YouTube", done: !!youtubeConnected && !youtubeChannel?.needsReconnect },
           { id: "other-platforms", n: "9.2", label: "Other platforms", done: connectedCount > 0 },
+          ...(more?.available ? [{ id: "auto-dm", n: "9.3", label: "Instagram auto DMs", done: false }] : []),
         ]}
       />
 
@@ -581,6 +583,18 @@ function SocialSettingsContent() {
           )}
         </Card>
       )}
+
+      {/* Instagram auto DMs (comment-to-DM), 2026-12-03. */}
+      {more?.available && (() => {
+        const ig = more.platforms.find((p) => p.id === "instagram");
+        return (
+          <AutoDmCard
+            allowed={more.allowed}
+            connected={!!ig?.connected}
+            needsReconnect={!!ig?.needsReconnect}
+          />
+        );
+      })()}
 
       {/* The Google review link, moved here from Profile (2026-10-30, the owner's ask). */}
       {user && <div className="mt-6"><ReviewLinkCard userId={user.id} /></div>}
