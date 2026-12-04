@@ -935,6 +935,28 @@ export async function notifyTwinRefused({ userEmail, slot, detail }: { userEmail
 }
 
 /**
+ * A customer pressed Approve on a trained twin and the video provider refused:
+ * every verified twin slot on the shared workspace is in use (2026-12-04,
+ * Abby Vellucci). Nothing the customer can do; a slot has to be freed or bought.
+ */
+export async function notifyTwinSlotsFull({ userEmail, slot, detail }: { userEmail: string; slot: number; detail: string }): Promise<boolean> {
+  if (!RESEND_API_KEY) return false;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const res = await resendPost({
+    method: "POST",
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: NOTIFY_EMAIL,
+      // No vendor names in this alert (the owner's ask, 2026-11-27).
+      subject: "Digital Twin slots are full: a customer can't approve their twin",
+      html: `<p>A customer's Digital Twin is trained, but it can't be approved: every verified twin slot on the video provider's workspace is in use.</p><p><b>Customer:</b> ${esc(userEmail)}</p><p><b>Twin:</b> ${slot === 2 ? "Second twin" : "First twin"}</p><p><b>To fix:</b> delete a twin that isn't needed, or add slots on the video provider's plan. Then the customer presses Approve again.</p><p><b>Exact reply:</b> ${esc(detail.slice(0, 1000))}</p>`,
+    }),
+  }).catch(() => null);
+  return !!res?.ok;
+}
+
+/**
  * Weekly Autopilot's Monday email (2026-10-21): the week's drafts are written
  * and waiting. Links to /autopilot, where each is approved, changed or skipped.
  */

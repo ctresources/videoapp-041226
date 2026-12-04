@@ -1990,9 +1990,11 @@ export default function ProjectEditorPage() {
       const d = await r.json();
       if (!r.ok || !d.url) throw new Error(d.error || "No approval link");
       if (win) win.location.href = d.url; else window.location.href = d.url;
-    } catch {
+    } catch (err) {
       win?.close();
-      toast.error("Couldn't open the approval page. Try again from Settings.");
+      // The server's own words when it sent some (2026-12-04: slots full).
+      const msg = err instanceof Error && err.message !== "No approval link" ? err.message : "";
+      toast.error(msg || "Couldn't open the approval page. Try again from Settings.", { duration: msg ? 9000 : 4000 });
     }
   }
 
