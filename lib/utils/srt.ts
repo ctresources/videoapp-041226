@@ -112,34 +112,52 @@ export function srtToPlainText(cues: SrtCue[]): string {
  * call itself fails, so callers can tell "nothing to caption" from "the
  * transcription broke".
  */
+/**
+ * One speech-to-text call. A language the service turns down is retried once
+ * with no language at all, so it listens and decides: captions in roughly the
+ * right words beat no captions.
+ */
+async function speechToText(
+  apiKey: string,
+  bytes: Uint8Array,
+  contentType: string,
+  fileName: string,
+  languageCode: string,
+): Promise<Response> {
+  const send = (lang: string | null) => {
+    const formData = new FormData();
+    formData.append("file", new Blob([bytes as BlobPart], { type: contentType }), fileName);
+    formData.append("model_id", "scribe_v1");
+    if (lang) formData.append("language_code", lang);
+    formData.append("timestamps_granularity", "word");
+    return fetch("https://api.elevenlabs.io/v1/speech-to-text", {
+      method: "POST",
+      headers: { "xi-api-key": apiKey },
+      body: formData,
+    });
+  };
+  let res = await send(languageCode || null);
+  if (!res.ok && languageCode && languageCode !== "en" && (res.status === 400 || res.status === 422)) {
+    console.warn(`[srt] language "${languageCode}" refused (${res.status}); listening without one`);
+    res = await send(null);
+  }
+  if (!res.ok) {
+    throw new Error(`Transcription failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  }
+  return res;
+}
+
 export async function transcribeToSrt(
   media: Buffer | ArrayBuffer,
   contentType = "video/mp4",
+  /** The language spoken (Video Language, 2026-12-04); English unless said. */
+  languageCode = "en",
 ): Promise<string | null> {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) throw new Error("ELEVENLABS_API_KEY is not set");
 
   const bytes = media instanceof Buffer ? new Uint8Array(media) : new Uint8Array(media);
-
-  const formData = new FormData();
-  formData.append(
-    "file",
-    new Blob([bytes], { type: contentType }),
-    contentType.includes("webm") ? "video.webm" : "video.mp4",
-  );
-  formData.append("model_id", "scribe_v1");
-  formData.append("language_code", "en");
-  formData.append("timestamps_granularity", "word");
-
-  const res = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
-    method: "POST",
-    headers: { "xi-api-key": apiKey },
-    body: formData,
-  });
-  if (!res.ok) {
-    throw new Error(`Transcription failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`);
-  }
-
+  const res = await speechToText(apiKey, bytes, contentType, contentType.includes("webm") ? "video.webm" : "video.mp4", languageCode);
   const result = await res.json();
   const words: SttWord[] = (result.words || [])
     .filter((w: SttWord) => (w.type ?? "word") === "word" && typeof w.start === "number")
@@ -164,26 +182,14 @@ export async function transcribeToSrt(
 export async function transcribeToWords(
   media: Buffer | ArrayBuffer,
   contentType = "audio/webm",
+  /** The language spoken (Video Language, 2026-12-04); English unless said. */
+  languageCode = "en",
 ): Promise<{ word: string; start: number; end: number }[]> {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) throw new Error("ELEVENLABS_API_KEY is not set");
 
   const bytes = media instanceof Buffer ? new Uint8Array(media) : new Uint8Array(media);
-  const formData = new FormData();
-  formData.append("file", new Blob([bytes], { type: contentType }), "voiceover.webm");
-  formData.append("model_id", "scribe_v1");
-  formData.append("language_code", "en");
-  formData.append("timestamps_granularity", "word");
-
-  const res = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
-    method: "POST",
-    headers: { "xi-api-key": apiKey },
-    body: formData,
-  });
-  if (!res.ok) {
-    throw new Error(`Transcription failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`);
-  }
-
+  const res = await speechToText(apiKey, bytes, contentType, "voiceover.webm", languageCode);
   const result = await res.json();
   return ((result.words || []) as SttWord[])
     .filter((w) => (w.type ?? "word") === "word" && typeof w.start === "number")

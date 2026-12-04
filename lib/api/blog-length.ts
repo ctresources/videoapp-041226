@@ -84,6 +84,7 @@ HOW TO ADD LENGTH (depth, never padding):
 - Keep the "H2: Frequently Asked Questions" section, its six "H3: " questions and their answers. Add length in the sections above it, not by lengthening the answers.
 - Where the draft says whose figure a number is ("According to Redfin", "Realtor.com reports"), keep that with the number. Keep a closing line that begins "Sources:" exactly as written, as the last line of the conclusion.
 - Never repeat a point already made, and never add filler about how stunning, perfect or beautiful something is.
+- Write in the same language as the draft. The "H2: " and "H3: " prefixes stay as they are.
 ${opts.closingRule}
 
 FORMAT, plain text, no markdown, no asterisks, no numbered lists:

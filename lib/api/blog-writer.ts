@@ -61,6 +61,8 @@ export interface BlogFromScriptInput {
   audience?: string | null;
   tone?: string | null;
   purpose?: string | null;
+  /** Video Language and Community (lib/api/writer-rules.ts audienceRulesFor). */
+  rules?: string;
 }
 
 export async function generateBlogFromScript(
@@ -125,7 +127,7 @@ FAIR HOUSING (overrides everything above):
 - Schools: only a school district or school rating the script itself gives, with any rating credited to GreatSchools or Niche. Never describe a school by who attends it, and never use schools to say who an area is for.
 - Write about places and property. Never about the people who live there.
 ${closingRule}
-
+${input.rules ? `\n${input.rules}\n` : ""}
 FORMAT — plain text, no markdown, no asterisks, no bullet characters, no numbered lists, no emoji:
 - Headings are their own line, starting with "H2: ".
 - Subheadings are their own line, starting with "H3: ".

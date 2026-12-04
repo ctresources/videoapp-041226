@@ -235,6 +235,12 @@ function FullGuide() {
               In <Link href="/settings#preferences" className="text-primary-600 font-medium hover:underline">Settings → Profile → 1 · Content Preferences</Link>,
               enter your city, state, and video language.
               This powers live local market research, trending topics, and auto-localized templates.
+              Scripts, captions, blog posts and social posts are all written in your video language.
+              <span className="block mt-1.5">
+                <strong>Community you serve</strong> (optional): pick the community you market to, such as Kenyan or Mexican,
+                and your scripts will speak to them directly. You can change it for each video on Create.
+                Fair housing rules always apply: no neighborhood is described by who lives there.
+              </span>
             </Step>
             <Step n={2} title="Create Your AI Voice" icon={Mic}>
               In <Link href="/settings#voice" className="text-primary-600 font-medium hover:underline">Settings → Profile → 2 · AI Voice Clone</Link>, record or upload about 30 seconds of your voice.

@@ -23,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { SUPPORTED_LANGUAGES } from "@/lib/utils/languages";
+import { CommunityChips } from "@/components/settings/community-chips";
 import { allTimeZones, browserTimeZone, isValidTimeZone, US_TIME_ZONES } from "@/lib/utils/time-zone";
 
 export default function SettingsPage() {
@@ -31,7 +32,7 @@ export default function SettingsPage() {
   const [passwords, setPasswords] = useState({ current: "", newPass: "", confirm: "" });
   const [savingPassword, setSavingPassword] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [prefs, setPrefs] = useState({ language: "en", city: "", state: "", timeZone: "" });
+  const [prefs, setPrefs] = useState<{ language: string; city: string; state: string; timeZone: string; communities: string[] }>({ language: "en", city: "", state: "", timeZone: "", communities: [] });
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [brandData, setBrandData] = useState<BrandProfileInitial | null>(null);
   const [ctaTemplate, setCtaTemplate] = useState(DEFAULT_CTA_TEMPLATE);
@@ -57,7 +58,7 @@ export default function SettingsPage() {
     const supabase = createClient();
     supabase
       .from("profiles")
-      .select("full_name, company_name, phone, company_phone, mobile_phone, sms_consent_at, company_address, preferred_language, location_city, location_state, avatar_url, logo_url, voice_clone_id, heygen_voice_id, heygen_photo_id, website, license_number, heygen_digital_twin_group_id, heygen_digital_twin_look_id, default_cta, market_years, heygen_brand_kit_id, time_zone, brand_colors, youtube_channel_id, photo_tall_url, photo_wide_url, heygen_twin2_group_id, twin_upright, twin2_upright")
+      .select("full_name, company_name, phone, company_phone, mobile_phone, sms_consent_at, company_address, preferred_language, location_city, location_state, avatar_url, logo_url, voice_clone_id, heygen_voice_id, heygen_photo_id, website, license_number, heygen_digital_twin_group_id, heygen_digital_twin_look_id, default_cta, market_years, heygen_brand_kit_id, time_zone, brand_colors, youtube_channel_id, photo_tall_url, photo_wide_url, heygen_twin2_group_id, twin_upright, twin2_upright, communities")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
@@ -77,6 +78,7 @@ export default function SettingsPage() {
           youtube_channel_id: string | null;
           photo_tall_url: string | null; photo_wide_url: string | null;
           heygen_twin2_group_id: string | null; twin_upright: boolean | null; twin2_upright: boolean | null;
+          communities: string[] | null;
         } | null;
         if (row) {
           setPrefs({
@@ -85,6 +87,7 @@ export default function SettingsPage() {
             state: row.location_state || "",
             // Never set yet: offer the browser's zone, saved with the rest.
             timeZone: isValidTimeZone(row.time_zone) ? row.time_zone : browserTimeZone(),
+            communities: row.communities ?? [],
           });
           if (row.default_cta?.trim()) setCtaTemplate(row.default_cta);
           setSavedCity(!!row.location_city?.trim());
@@ -188,6 +191,7 @@ export default function SettingsPage() {
         location_city: prefs.city.trim() || null,
         location_state: prefs.state.trim() || null,
         time_zone: isValidTimeZone(prefs.timeZone) ? prefs.timeZone : null,
+        communities: prefs.communities.slice(0, 5),
       })
       .eq("id", user.id);
     if (error) toast.error(error.message);
@@ -317,7 +321,7 @@ export default function SettingsPage() {
                 <option key={lang.code} value={lang.code}>{lang.flag} {lang.label}</option>
               ))}
             </select>
-            <p className="text-xs text-slate-400 mt-1">AI scripts will be written and narrated in this language</p>
+            <p className="text-xs text-slate-400 mt-1">Scripts, captions and posts are written in this language</p>
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1.5 flex items-center gap-1.5">
@@ -360,6 +364,12 @@ export default function SettingsPage() {
             <p className="text-xs text-slate-400 mt-1">
               Powers hyper-local scripts and trending topic suggestions
             </p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              Community you serve <span className="font-normal text-slate-400">(optional)</span>
+            </label>
+            <CommunityChips value={prefs.communities} onChange={(communities) => setPrefs((p) => ({ ...p, communities }))} />
           </div>
           <Button type="submit" loading={savingPrefs} className="self-start">
             Save Preferences

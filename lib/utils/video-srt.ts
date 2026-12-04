@@ -9,6 +9,7 @@
  */
 import { createAdminClient } from "@/lib/supabase/admin";
 import { transcribeToSrt } from "@/lib/utils/srt";
+import { captionLanguageFor } from "@/lib/api/writer-rules";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -53,7 +54,7 @@ export async function ensureVideoSrt(
     const videoRes = await fetch(video.video_url as string);
     if (!videoRes.ok) throw new Error("Failed to fetch video file");
     const buffer = await videoRes.arrayBuffer();
-    const srt = await transcribeToSrt(buffer, videoRes.headers.get("content-type") || "video/mp4");
+    const srt = await transcribeToSrt(buffer, videoRes.headers.get("content-type") || "video/mp4", await captionLanguageFor(admin, userId));
     if (!srt) return { ok: false, status: 422, error: "No speech detected in this video" };
 
     await admin

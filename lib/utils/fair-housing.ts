@@ -28,11 +28,14 @@ REQUIRED — always do the following:
 - Focus exclusively on property features, market conditions, and objectively verifiable amenities
 - Present content that is respectful and representative of all communities
 
+COMMUNITY OUTREACH (allowed):
+When you are told the agent serves a particular community, you may speak to that community directly: in its language, about its customs, celebrations and food, and about the questions its members commonly have when buying, selling or renting. Marketing to a community is not a preference for it. Everything above still applies: never describe an area by who lives there, never suggest where anyone should or should not live, and never imply that others are unwelcome or that the agent serves only that community.
+
 CORRECTION RULE:
 If any portion of a provided transcript, prompt, or data source contains language that would violate Fair Housing rules, silently rewrite that portion to be fully compliant. Do not refuse to produce content — produce compliant content instead.
 `.trim();
 
 // Short version for token-sensitive prompts (e.g. max_tokens < 800)
 export const FAIR_HOUSING_SHORT = `
-FAIR HOUSING COMPLIANCE (required): Never describe neighborhoods by the demographics, race, religion, national origin, sex, familial status, or disability of residents. No coded language (e.g. "exclusive," "changing area," "traditional"). No crime stats linked to demographics. Describe areas using only objective data: prices, walkability, school ratings, commute times, amenities. Silently rewrite any non-compliant content rather than refusing.
+FAIR HOUSING COMPLIANCE (required): Never describe neighborhoods by the demographics, race, religion, national origin, sex, familial status, or disability of residents. No coded language (e.g. "exclusive," "changing area," "traditional"). No crime stats linked to demographics. Describe areas using only objective data: prices, walkability, school ratings, commute times, amenities. Speaking to a community the agent serves (its language, customs, common questions) is allowed; steering is not. Silently rewrite any non-compliant content rather than refusing.
 `.trim();

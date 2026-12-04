@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { writerRulesFor } from "@/lib/api/writer-rules";
 import { perplexityChat } from "@/lib/api/perplexity";
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
@@ -29,6 +31,8 @@ export async function POST(req: NextRequest) {
     purpose?: string;
   };
   if (!topic?.trim()) return NextResponse.json({ error: "topic required" }, { status: 400 });
+  // My voice, Video Language and Community (2026-12-04).
+  const rules = await writerRulesFor(createAdminClient(), user.id);
 
   const location = [city, state].filter(Boolean).join(", ");
   // These have to match the caps the renderer enforces (video-length.ts:
@@ -45,7 +49,7 @@ export async function POST(req: NextRequest) {
   const raw = await perplexityChat([
     {
       role: "system",
-      content: `You are an expert real estate video scriptwriter. Write scripts that are conversational, data-driven, and authoritative. Search for current market data when location is provided. Return only valid JSON.\n\n${FAIR_HOUSING_GUARDRAIL}`,
+      content: `You are an expert real estate video scriptwriter. Write scripts that are conversational, data-driven, and authoritative. Search for current market data when location is provided. Return only valid JSON.${rules ? `\n\n${rules}` : ""}\n\n${FAIR_HOUSING_GUARDRAIL}`,
     },
     {
       role: "user",

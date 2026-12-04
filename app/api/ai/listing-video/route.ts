@@ -16,6 +16,7 @@ import { freeTrialLocked } from "@/lib/utils/free-trial";
 import { PLAIN_COPY_RULES, plainCopy, plainCopyAll } from "@/lib/utils/copy-style";
 import { dropDuplicateCta, scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { expandShortArticle } from "@/lib/api/blog-length";
+import { writerContextFor, writerRules } from "@/lib/api/writer-rules";
 
 // The script, the YouTube metadata and the article are three Perplexity calls
 // already, and a short article gets a fourth. The platform default is not
@@ -45,6 +46,8 @@ async function generateListingBlog(
   state: string | undefined,
   agentName: string | undefined,
   unbranded: boolean,
+  /** Video Language (lib/api/writer-rules.ts). */
+  rules = "",
 ): Promise<{ intro: string; body: string; conclusion: string } | null> {
   const where = [city, state].filter(Boolean).join(", ") || "the local area";
   const details = [
@@ -69,7 +72,7 @@ Key Features: ${listing.features.slice(0, 8).join(", ")}`;
     : `- Close with an invitation to arrange a showing${agentName ? `, naming ${agentName}` : ""}.`;
 
   const prompt = `${FAIR_HOUSING_GUARDRAIL}
-
+${rules ? `\n${rules}\n` : ""}
 ---
 
 Write a property blog post for this listing, between 800 and 1,200 words total, for the agent's own website. An article under 800 words is unfinished. It accompanies a video tour, so it must stand on its own rather than describe the video.
@@ -168,6 +171,8 @@ async function generateListingScript(
    * ask and the name that was stapled to it.
    */
   unbranded = false,
+  /** My voice and Video Language (lib/api/writer-rules.ts). */
+  rules = "",
 ): Promise<{
   title: string;
   script: string;
@@ -193,7 +198,7 @@ async function generateListingScript(
   const cap = maxWords(length, tier);
 
   const prompt = `${FAIR_HOUSING_GUARDRAIL}
-
+${rules ? `\n${rules}\n` : ""}
 ---
 
 You are a real estate video script writer. Write an engaging property tour script for this listing, about ${target} words — roughly ${minutesFor(target)} minutes spoken aloud. Never exceed ${cap} words.
@@ -315,11 +320,17 @@ export async function POST(req: NextRequest) {
   const length: VideoLength = videoLength === "long" ? "long" : "standard";
   const tier = (profile as { subscription_tier?: string | null }).subscription_tier ?? null;
 
+  // My voice and Video Language (2026-12-04). No community on a listing: a
+  // tour describes one property, and that is where steering would creep in.
+  const writer = await writerContextFor(admin, user.id);
+  const listingRules = writerRules(writer, { community: "" });
+  const listingCopyRules = writerRules(writer, { community: "", voice: false });
+
   // Generate script
   let scriptData: Awaited<ReturnType<typeof generateListingScript>>;
   try {
     const agentName = (profile as { full_name?: string | null }).full_name || undefined;
-    scriptData = await generateListingScript(listing, agentName, length, tier, isUnbranded);
+    scriptData = await generateListingScript(listing, agentName, length, tier, isUnbranded, listingRules);
   } catch (err) {
     console.error("Listing script error:", err);
     return NextResponse.json({ error: "Failed to generate script. Please try again." }, { status: 500 });
@@ -426,6 +437,7 @@ export async function POST(req: NextRequest) {
     keywords: scriptData.keywords,
     website: prof.website || undefined,
     phone: prof.phone || prof.company_phone || undefined,
+    rules: listingCopyRules,
   }).catch((err) => {
     console.error("[listing-video] YouTube metadata failed:", err);
     return null;
@@ -445,7 +457,7 @@ export async function POST(req: NextRequest) {
   );
   const blog = blogAllowed
     ? await generateListingBlog(
-        listing, listingCity, listingState, prof.full_name || undefined, isUnbranded,
+        listing, listingCity, listingState, prof.full_name || undefined, isUnbranded, listingCopyRules,
       )
     : null;
 

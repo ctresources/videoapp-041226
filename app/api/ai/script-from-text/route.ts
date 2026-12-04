@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { writerRulesFor } from "@/lib/api/writer-rules";
 import { freeTrialGateResponse } from "@/lib/utils/free-trial";
 import { chatText } from "@/lib/api/perplexity-chat";
 import {
@@ -47,8 +49,11 @@ export async function POST(req: NextRequest) {
   const gate = await freeTrialGateResponse(user.id, { preVideo: "toward-video" });
   if (gate) return gate;
 
-  const body = (await req.json()) as { text?: string; length?: string; budget?: number };
+  const body = (await req.json()) as { text?: string; length?: string; budget?: number; community?: string };
   const source = (body.text ?? "").trim();
+  const rules = await writerRulesFor(createAdminClient(), user.id, {
+    community: typeof body.community === "string" ? body.community : undefined,
+  });
 
   if (source.length < 200) {
     return NextResponse.json(
@@ -187,6 +192,8 @@ export async function POST(req: NextRequest) {
     "Return the script itself as plain prose and nothing else: no preamble, no",
     "notes about what you left out, no markdown.",
     PLAIN_COPY_RULES,
+    // My voice, Video Language and Community (2026-12-04).
+    rules ? `\n\n${rules}` : "",
   ].join(" ");
 
   const raw = await chatText(

@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { generateBlogFromScript } from "@/lib/api/blog-writer";
 import { freeTrialGateResponse } from "@/lib/utils/free-trial";
 import { spokenWords } from "@/lib/content/spoken";
+import { audienceRulesFor } from "@/lib/api/writer-rules";
 import { fromResponse, type ServiceResult } from "@/lib/content/service-result";
 
 /**
@@ -86,6 +87,8 @@ export async function writeBlog(
     audience: typeof script.audience === "string" ? script.audience : null,
     tone: typeof script.tone === "string" ? script.tone : null,
     purpose: typeof script.purpose === "string" ? script.purpose : null,
+    // Video Language and the community the video was written for (2026-12-04).
+    rules: await audienceRulesFor(admin, userId, typeof script.community === "string" ? script.community : undefined),
   });
 
   if (!article) {

@@ -13,7 +13,7 @@ import {
 } from "@/lib/utils/video-length";
 import { closingLineWords, shortScriptBudget } from "@/lib/utils/script-budget";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
-import { myVoiceRuleFor } from "@/lib/api/my-voice";
+import { writerRulesFor } from "@/lib/api/writer-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSparkreelsMode, sparkreelsFacts } from "@/lib/sparkreels-mode";
 
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { topic, pdfText, photoCount, length, city, state, unbranded, audience, tone, purpose, targetWords } = await req.json();
+  const { topic, pdfText, photoCount, length, city, state, unbranded, audience, tone, purpose, targetWords, community } = await req.json();
   // Who it is for, how it sounds, what it is for: the same brief, and the same
   // guidance text, a market script is written under. Absent means as before.
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
@@ -108,8 +108,11 @@ export async function POST(req: NextRequest) {
 - End by inviting agents to try SparkReels free at SparkReels.ai.
 
 ${promo}` : null;
-  // My voice (2026-11-18): read off the teleprompter the way they talk.
-  const voiceRule = promo ? "" : await myVoiceRuleFor(createAdminClient(), user.id);
+  // My voice (2026-11-18): read off the teleprompter the way they talk; since
+  // 2026-12-04 also in their Video Language, for the community chosen.
+  const voiceRule = promo ? "" : await writerRulesFor(createAdminClient(), user.id, {
+    community: typeof community === "string" ? community : undefined,
+  });
   const systemPrompt = promoSystem ?? `You are a real estate video scriptwriter creating teleprompter-ready scripts for real estate agents. Write in a warm, conversational, first-person voice as the agent speaking directly to camera. Write ${lengthRule}. Getting close to that length matters — the agent is reading this off a teleprompter and expects it to run that long. No stage directions, no headers, no formatting — only the spoken words the agent will read.${briefGuidance ? `\n${briefGuidance}` : ""}${voiceRule ? `\n${voiceRule}` : ""}
 ${isUnbranded ? `
 This script is for an UNBRANDED video and must contain no agent identification of any kind: no names, no brokerage, no team, no licence number, no phone number, no email, no website, and no invitation to contact anyone. This is a compliance requirement, not a style preference — it outranks any instruction elsewhere in this request about how to close the script.

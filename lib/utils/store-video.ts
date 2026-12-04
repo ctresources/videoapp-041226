@@ -8,6 +8,7 @@ import { transcribeToSrt } from "@/lib/utils/srt";
 import { makeSceneClips, planScenes, planScenesForBeats, SCENES_MIN } from "@/lib/api/scene-clips";
 import { beatsFromSrt } from "@/lib/utils/script-beats";
 import { recentBroll } from "@/lib/video/recent-broll";
+import { captionLanguageFor } from "@/lib/api/writer-rules";
 import { lineIsWaiting } from "@/lib/video/render-queue";
 import { makeCinematicClips, type CinematicClip } from "@/lib/api/cinematic-clips";
 import { CINEMATIC_DISCLOSURE } from "@/lib/utils/ai-made";
@@ -287,7 +288,7 @@ export async function storeVideoDetailed(
     // Get the captions up front — they feed either the composite pass or the
     // standalone burn below.
     let srtPath: string | null = null;
-    const { srt, transcribed } = await resolveCaptions(videoId, buffer, opts);
+    const { srt, transcribed } = await resolveCaptions(videoId, buffer, opts, await captionLanguageFor(admin, userId));
     if (srt) {
       // Burned only when the render didn't caption itself (a Video Agent
       // render does, 2026-10-16); the SRT is kept for download either way.
@@ -827,6 +828,8 @@ async function resolveCaptions(
   videoId: string,
   video: Buffer,
   opts: StoreOptions,
+  /** The agent's Video Language, for a transcription (2026-12-04). */
+  language = "en",
 ): Promise<{ srt: string | null; transcribed: boolean }> {
   if (opts.captionsEnabled === false) return { srt: null, transcribed: false };
 
@@ -858,7 +861,7 @@ async function resolveCaptions(
   }
 
   try {
-    const srt = await transcribeToSrt(video);
+    const srt = await transcribeToSrt(video, "video/mp4", language);
     if (!srt) {
       console.warn(`[store-video] ${videoId}: no speech found, captions skipped`);
       return { srt: null, transcribed: false };

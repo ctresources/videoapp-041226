@@ -5,6 +5,7 @@ import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { generateVideoScript, generateSeoData, generateYoutubeMetadata } from "@/lib/api/perplexity";
 import { searchRealEstateContext } from "@/lib/api/yousearch";
 import { targetWords } from "@/lib/utils/video-length";
+import { writerContextFor, writerRules } from "@/lib/api/writer-rules";
 import { NextRequest, NextResponse } from "next/server";
 
 // sonar-pro web search can take 30-50s; SEO calls add another 15-20s
@@ -79,9 +80,12 @@ export async function POST(req: NextRequest) {
   const tier = (profile as { subscription_tier?: string | null }).subscription_tier ?? null;
   const words = targetWords(videoLength === "long" ? "long" : "standard", tier);
 
+  // My voice, Video Language and Community (lib/api/writer-rules.ts).
+  const writer = await writerContextFor(admin, user.id);
+
   try {
     // Script generation is required — uses sonar-pro with web search (~30-50s)
-    const aiScript = await generateVideoScript(enrichedTranscript, agentName, projectType, words, isUnbranded);
+    const aiScript = await generateVideoScript(enrichedTranscript, agentName, projectType, words, isUnbranded, writerRules(writer));
 
     // The prompt asks for an empty CTA on an unbranded cut; this is what makes
     // it true. The CTA is joined onto the spoken script downstream, so a model
@@ -100,7 +104,7 @@ export async function POST(req: NextRequest) {
     // SEO enrichment is optional — uses sonar (fast, ~5-10s each). If they timeout
     // after the script call consumed most of the 60s budget, proceed without them.
     const [baseSeo, ytMeta] = await Promise.all([
-      generateSeoData(aiScript.title, aiScript.script, aiScript.keywords).catch((err) => {
+      generateSeoData(aiScript.title, aiScript.script, aiScript.keywords, writerRules(writer, { voice: false })).catch((err) => {
         console.error("[generate-script] SEO generation failed (non-fatal):", err);
         return null;
       }),
@@ -114,6 +118,7 @@ export async function POST(req: NextRequest) {
         keywords: aiScript.keywords,
         website: profile.website || undefined,
         phone: profile.phone || profile.company_phone || undefined,
+        rules: writerRules(writer, { voice: false }),
       }).catch((err) => {
         console.error("[generate-script] YouTube metadata failed (non-fatal):", err);
         return null;

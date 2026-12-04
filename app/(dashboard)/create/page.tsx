@@ -413,6 +413,10 @@ function CreatePageInner() {
   }, [commandPending]);
   const [locTone, setLocTone] = useState("");
   const [locCta, setLocCta] = useState("");
+  // Community you serve (2026-12-04): saved in Settings; null here = the
+  // first saved one, "" = none for this video.
+  const [communities, setCommunities] = useState<string[]>([]);
+  const [locCommunity, setLocCommunity] = useState<string | null>(null);
   /**
    * Why this video exists — the one thing the brief never asked.
    *
@@ -903,7 +907,7 @@ function CreatePageInner() {
       setUserId(user.id);
       supabase
         .from("profiles")
-        .select("location_city, location_state, saved_markets, onboarding_done, heygen_voice_id")
+        .select("location_city, location_state, saved_markets, onboarding_done, heygen_voice_id, communities")
         .eq("id", user.id)
         .single()
         .then(({ data }) => {
@@ -922,6 +926,7 @@ function CreatePageInner() {
            * ever naming a town for you.
            */
           if (data?.location_state) setProfileHomeState(data.location_state);
+          if (Array.isArray(data?.communities)) setCommunities((data.communities as string[]).filter((c) => typeof c === "string" && c.trim()));
           // Seeded from Settings again, at the owner's ask (2026-10-15): the
           // city and state there fill Details, and can be changed. A city
           // named in the topic still replaces it (onSlots), and a ?city= from
@@ -1222,6 +1227,7 @@ function CreatePageInner() {
           tone: spoken?.tone || locTone || undefined,
           ctaPreference: locCta || undefined,
           purpose: spoken?.purpose || locPurpose || undefined,
+          community: briefFields().community,
           videoLength: length,
           videoPlatform: platform,
           ...(platform === "reel" && length !== "long" && !asBlog && { shortScript: true }),
@@ -2597,7 +2603,7 @@ function CreatePageInner() {
    */
   function renderBriefPickers(withCta: boolean) {
     return (
-      <div className={`grid grid-cols-1 gap-2.5 ${withCta ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+      <div className={`grid grid-cols-1 gap-2.5 ${communities.length ? (withCta ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2") : withCta ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
           {[
             {
               // Custom audiences join the list. Saying "people
@@ -2629,6 +2635,13 @@ function CreatePageInner() {
                 [ADD_AUDIENCE, "Add your own…"],
               ] as [string, string][],
             },
+            // Community you serve (2026-12-04), when Settings has one.
+            ...(communities.length ? [{
+              label: "Community",
+              value: locCommunity ?? communities[0],
+              set: (v: string) => setLocCommunity(v),
+              options: [...communities.map((c) => [c, c] as [string, string]), ["", "None"]] as [string, string][],
+            }] : []),
             {
               // "Tone" is what the field is — the voice the script is
               // written in. "Style" reads as a visual setting on a
@@ -2687,6 +2700,9 @@ function CreatePageInner() {
                 >
                   Remove &ldquo;{locAudience}&rdquo; from my list
                 </button>
+              )}
+              {label === "Community" && (
+                <p className="mt-1.5 text-[13px] text-spark-ink-faint">⚖ Fair housing rules apply</p>
               )}
               {label === "Audience" && audienceAdding && (
                 <div className="mt-2">
@@ -2751,6 +2767,8 @@ function CreatePageInner() {
       audience: locAudience || undefined,
       tone: locTone || undefined,
       purpose: locPurpose || undefined,
+      // Only when Settings has one; "" = none for this video.
+      community: communities.length ? (locCommunity ?? communities[0]) : undefined,
     };
   }
   // Listings keep their own submit inside ListingVideoForm, which owns that

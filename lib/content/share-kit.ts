@@ -3,6 +3,7 @@ import { generateSeoData } from "@/lib/api/perplexity";
 import { generateBlogFromScript } from "@/lib/api/blog-writer";
 import { freeTrialGateResponse } from "@/lib/utils/free-trial";
 import { spokenWords } from "@/lib/content/spoken";
+import { audienceRulesFor } from "@/lib/api/writer-rules";
 import { fromResponse, type ServiceResult } from "@/lib/content/service-result";
 import { metaFromArticle, placeholderSlug, weakMeta } from "@/lib/utils/meta-description";
 
@@ -62,10 +63,12 @@ export async function writeShareKit(
 
   const { data: profileRow } = await admin.from("profiles").select("full_name").eq("id", userId).maybeSingle();
   const agentName = (profileRow as { full_name: string | null } | null)?.full_name ?? null;
+  // Video Language and the community the video was written for (2026-12-04).
+  const rules = await audienceRulesFor(admin, userId, typeof script.community === "string" ? script.community : undefined);
 
   const [seoNew, blogNew] = await Promise.all([
     socialMissing
-      ? generateSeoData(title, spoken, keywords).catch((e) => { console.warn("[share-kit] social copy failed:", e); return null; })
+      ? generateSeoData(title, spoken, keywords, rules).catch((e) => { console.warn("[share-kit] social copy failed:", e); return null; })
       : Promise.resolve(null),
     blogMissing
       ? generateBlogFromScript({
@@ -78,6 +81,7 @@ export async function writeShareKit(
           audience: typeof script.audience === "string" ? script.audience : null,
           tone: typeof script.tone === "string" ? script.tone : null,
           purpose: typeof script.purpose === "string" ? script.purpose : null,
+          rules,
         }).catch((e) => { console.warn("[share-kit] blog failed:", e); return null; })
       : Promise.resolve(null),
   ]);

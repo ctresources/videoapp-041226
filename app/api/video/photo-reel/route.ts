@@ -1,3 +1,4 @@
+import { captionLanguageFor } from "@/lib/api/writer-rules";
 import { announceVideoReady } from "@/lib/video/ready-notice";
 /**
  * POST /api/video/photo-reel
@@ -266,7 +267,7 @@ export async function POST(req: NextRequest) {
        */
       if (body.captions) {
         try {
-          wordTimestamps = await transcribeToWords(audioBuffer, "audio/webm");
+          wordTimestamps = await transcribeToWords(audioBuffer, "audio/webm", await captionLanguageFor(admin, user.id));
         } catch (e) {
           console.warn("[photo-reel] could not transcribe the voiceover for captions:", e);
         }
@@ -322,7 +323,7 @@ export async function POST(req: NextRequest) {
       wordTimestamps = body.captions ? speech.wordTimestamps : [];
       if (body.captions && !wordTimestamps.length) {
         try {
-          wordTimestamps = await transcribeToWords(audioBuffer, "audio/mpeg");
+          wordTimestamps = await transcribeToWords(audioBuffer, "audio/mpeg", await captionLanguageFor(admin, user.id));
         } catch (e) {
           console.warn("[photo-reel] could not time the narration for captions:", e);
         }

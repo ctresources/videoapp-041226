@@ -15,7 +15,7 @@ import { freeBlogAvailable, freeTrialLocked, isPreVideoAccount, markFreeBlog } f
 import { isPlaceholderTitle } from "@/lib/utils/article-headline";
 import { closingLineWords, shortScriptBudget } from "@/lib/utils/script-budget";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
-import { myVoiceRuleFor } from "@/lib/api/my-voice";
+import { writerContextFor, writerRules, pickCommunity } from "@/lib/api/writer-rules";
 import { isSparkreelsMode, sparkreelsFacts } from "@/lib/sparkreels-mode";
 import { noteProbe } from "@/lib/security/probe";
 import type { ServiceResult } from "@/lib/content/service-result";
@@ -66,6 +66,8 @@ export interface CreateSparkBody {
   regenerateOnly?: boolean;
   /** The Create page's Blog route: an article and no video. */
   blogOnly?: boolean;
+  /** Community picked on Create; absent = the first saved in Settings, "" = none. */
+  community?: string;
 }
 
 export async function createSparkScript(
@@ -81,7 +83,7 @@ export async function createSparkScript(
   const {
     videoType, city, state, zip, month, year, customTopic, sourceText, sourceIsOwn,
     audience, tone, ctaPreference, purpose, videoLength, videoPlatform, shortScript,
-    avatarStyle, renderMode, regenerateOnly, blogOnly,
+    avatarStyle, renderMode, regenerateOnly, blogOnly, community,
   } = body;
 
   // Typed asks for the AI's instructions go on the weekly watch email
@@ -147,6 +149,12 @@ export async function createSparkScript(
   // The cap is stated in the prompt too.
   const cap = short ? VERTICAL_MAX_WORDS : standardBudget ? standardBudget.cap : maxWords(length, tier);
 
+  // My voice, Video Language and Community (lib/api/writer-rules.ts). In
+  // SparkReels mode the video is for agents: no community, no voice note.
+  const writer = await writerContextFor(admin, userId);
+  const videoCommunity = promo ? "" : pickCommunity(writer, typeof community === "string" ? community : undefined);
+  const rules = writerRules(writer, { community: videoCommunity });
+
   const params: LocationParams = {
     city, state, zip, month, year, customTopic,
     sourceText: typeof sourceText === "string" ? sourceText : undefined,
@@ -156,8 +164,9 @@ export async function createSparkScript(
     promo,
     targetWords: words,
     maxWords: cap,
-    // My voice (2026-11-18): the draft is written the way this agent talks.
-    myVoice: await myVoiceRuleFor(createAdminClient(), userId),
+    // My voice (2026-11-18): the draft is written the way this agent talks;
+    // since 2026-12-04 also in their Video Language, for their community.
+    myVoice: rules,
   };
   const agentName = (profile as { full_name?: string | null }).full_name || undefined;
 
@@ -208,6 +217,9 @@ export async function createSparkScript(
     cta_preference: ctaPreference || null,
     // The AI Tools read the brief back off the project.
     purpose: purpose || null,
+    // The community this video speaks to ("" = none), read back by the blog,
+    // Share Kit and redo writers.
+    community: videoCommunity,
     video_length: videoLength === "long" ? "long" : "standard",
     video_platform: videoPlatform === "reel" ? "reel" : "youtube",
     ...(renderMode === "voice_only" || renderMode === "avatar_voice" ? { render_mode: renderMode } : {}),
@@ -239,6 +251,7 @@ export async function createSparkScript(
       website: prof.website || undefined,
       phone: prof.phone || prof.company_phone || undefined,
       promo: !!promo,
+      rules: promo ? "" : writerRules(writer, { community: videoCommunity, voice: false }),
     }),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), YT_META_TIMEOUT_MS)),
   ]).catch((err) => {

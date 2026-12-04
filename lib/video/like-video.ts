@@ -161,6 +161,8 @@ export async function writeLikeScript(opts: {
   audience?: string;
   tone?: string;
   purpose?: string;
+  /** My voice, Video Language and Community (lib/api/writer-rules.ts). */
+  rules?: string;
 }): Promise<{ script: string; title: string } | null> {
   const { style } = opts;
   const words = Math.min(opts.maxWords, Math.max(60, Math.round(style.seconds * 2.5)));
@@ -168,7 +170,7 @@ export async function writeLikeScript(opts: {
   const market = [opts.city, opts.state].map((v) => (v ?? "").trim()).filter(Boolean).join(", ");
   const brief = scriptBriefGuidance({ audience: opts.audience, tone: opts.tone, purpose: opts.purpose });
 
-  const system = `You write short spoken scripts for real estate agents' social videos. First person, the agent talking to the viewer. Only the words to be spoken: no labels, no headings, no stage directions, no emojis, no hashtags, no citations.${brief ? `\n${brief}` : ""}
+  const system = `You write short spoken scripts for real estate agents' social videos. First person, the agent talking to the viewer. Only the words to be spoken: no labels, no headings, no stage directions, no emojis, no hashtags, no citations.${brief ? `\n${brief}` : ""}${opts.rules ? `\n${opts.rules}` : ""}
 ${FAIR_HOUSING_SHORT}`;
 
   const user = `Write a script on this topic: "${opts.topic.trim()}"

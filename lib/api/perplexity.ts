@@ -177,6 +177,8 @@ export async function generateVideoScript(
    * agent out of their own blog post would be a different (wrong) feature.
    */
   unbranded = false,
+  /** My voice, Video Language and Community (lib/api/writer-rules.ts). */
+  rules = "",
 ): Promise<ScriptOutput> {
   // The closing beat of the script, and the single place the agent's name is
   // invited into the narration. Everything else about the script is unchanged
@@ -211,7 +213,7 @@ UNBRANDED VIDEO — COMPLIANCE RULE, NOT A STYLE PREFERENCE:
 - Return "cta" as an empty string. Do not close the script with an ask of any kind.
 - This outranks any other instruction about how to close the script.
 - The blog fields and description are published to the agent's own channels and stay written as normal.
-` : ""}
+` : ""}${rules ? `\n${rules}\n` : ""}
 ${FAIR_HOUSING_GUARDRAIL}`;
 
   const userPrompt = `Real estate agent "${agentName}" recorded this voice note:
@@ -278,6 +280,8 @@ export async function generateYoutubeMetadata(params: {
   phone?: string;
   /** SparkReels mode (2026-11-01): a video promoting SparkReels to agents. */
   promo?: boolean;
+  /** Video Language and Community (lib/api/writer-rules.ts audienceRulesFor). */
+  rules?: string;
 }): Promise<YoutubeMetadata> {
   if (params.promo) return promoYoutubeMetadata(params);
   const location = [params.city, params.state].filter(Boolean).join(", ");
@@ -295,7 +299,7 @@ export async function generateYoutubeMetadata(params: {
 3. AEO — Answer engines (voice search, featured snippets). Includes a short FAQ block of 3-4 direct-answer questions phrased the way people speak them out loud.
 
 Always respond with valid JSON only.
-
+${params.rules ? `\n${params.rules}\n` : ""}
 ${FAIR_HOUSING_GUARDRAIL}`;
 
   const userPrompt = `Generate an SEO/GEO/AEO-optimized YouTube title and description for this real estate video.
@@ -386,10 +390,12 @@ Return ONLY valid JSON:
 export async function generateSeoData(
   title: string,
   script: string,
-  keywords: string[]
+  keywords: string[],
+  /** Video Language and Community (lib/api/writer-rules.ts audienceRulesFor). */
+  rules = "",
 ): Promise<SeoOutput> {
   const systemPrompt = `You are an SEO expert specializing in real estate content. Generate optimized metadata for video and blog content. Always respond with valid JSON only.
-
+${rules ? `\n${rules}\n` : ""}
 ${FAIR_HOUSING_GUARDRAIL}`;
 
   const userPrompt = `Generate SEO metadata for this real estate video content.

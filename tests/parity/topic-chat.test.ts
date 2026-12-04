@@ -14,9 +14,9 @@ vi.mock("@vercel/functions", () => ({ waitUntil: (p: Promise<unknown>) => p }));
 
 const learn = vi.fn(async () => {});
 vi.mock("@/lib/api/my-voice", () => ({
-  myVoiceRuleFor: async () => "MY VOICE: short punchy sentences.",
   learnMyVoice: (...a: unknown[]) => learn(...(a as [])),
 }));
+vi.mock("@/lib/api/writer-rules", () => ({ writerRulesFor: async () => "MY VOICE: short punchy sentences." }));
 
 const SCRIPT = "This is the agent talking about the market in town and what buyers should know this spring season right now. ".repeat(2);
 const openai = vi.fn(async (_system: string, _msgs: unknown, _o: unknown): Promise<Record<string, unknown> | null> => ({ title: "New", hook: "Hook two", script: SCRIPT }));

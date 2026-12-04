@@ -2,7 +2,8 @@ import { waitUntil } from "@vercel/functions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { openaiChatJson } from "@/lib/api/openai-chat";
 import { chatJson } from "@/lib/api/perplexity-chat";
-import { learnMyVoice, myVoiceRuleFor } from "@/lib/api/my-voice";
+import { learnMyVoice } from "@/lib/api/my-voice";
+import { writerRulesFor } from "@/lib/api/writer-rules";
 import { PLAIN_COPY_RULES, plainCopy } from "@/lib/utils/copy-style";
 import { FAIR_HOUSING_SHORT } from "@/lib/utils/fair-housing";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
@@ -29,7 +30,7 @@ export type TopicChatAction = "second" | "pick" | "refine" | "again";
 const WRITER = (voice: string, words: number) => `You write short spoken video scripts for a real estate agent, in first person, to camera.
 ${voice}
 Keep every fact, number and place from the material you are given. Never invent a statistic, price, client or promise. If you are asked to add a story, use only what the agent tells you about it.
-About ${words} words of script (never more than ${Math.round(words * 1.15)}). The script does not repeat the hook, and has no call to action at the end: that is added separately. No stage directions, labels, headings or markdown. Plain spoken English.
+About ${words} words of script (never more than ${Math.round(words * 1.15)}). The script does not repeat the hook, and has no call to action at the end: that is added separately. No stage directions, labels, headings or markdown. Plain spoken words, in the same language as the material.
 ${FAIR_HOUSING_SHORT}
 ${PLAIN_COPY_RULES}`;
 
@@ -71,7 +72,8 @@ export async function topicChat(
   const current: Version = { title: String(ai.title ?? ""), hook: String(ai.hook ?? ""), script: String(ai.script ?? "") };
   const target = Math.max(60, words(original.script));
   const cap = Math.round(target * 1.15);
-  const voice = await myVoiceRuleFor(admin, userId);
+  // My voice, Video Language and the draft's community (2026-12-04).
+  const voice = await writerRulesFor(admin, userId, { community: typeof ai.community === "string" ? ai.community : undefined });
   const facts = `Title: ${original.title}\nHook: ${original.hook}\nScript:\n${original.script}`;
 
   const save = async (patch: Record<string, unknown>) => {

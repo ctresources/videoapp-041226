@@ -6,6 +6,7 @@ import { geminiKey } from "@/lib/api/gemini";
 import { freeTrialGateResponse } from "@/lib/utils/free-trial";
 import { closingLineWords, shortScriptBudget } from "@/lib/utils/script-budget";
 import { noteProbe } from "@/lib/security/probe";
+import { writerRulesFor } from "@/lib/api/writer-rules";
 import {
   MONTHLY_READS, readVideoStyle, writeLikeScript, youtubeWatchUrl, type LikeStyle,
 } from "@/lib/video/like-video";
@@ -70,7 +71,11 @@ export async function POST(req: NextRequest) {
   const city = text(b.city, 80) || undefined;
   const state = text(b.state, 20) || undefined;
   const camera = b.for === "camera";
-  const brief = { audience: text(b.audience, 80) || undefined, tone: text(b.tone, 80) || undefined, purpose: text(b.purpose, 80) || undefined };
+  const brief = {
+    audience: text(b.audience, 80) || undefined, tone: text(b.tone, 80) || undefined, purpose: text(b.purpose, 80) || undefined,
+    // My voice, Video Language and Community (2026-12-04).
+    rules: await writerRulesFor(s.admin, s.user.id, { community: typeof b.community === "string" ? b.community : undefined }),
+  };
   if (!topic) return NextResponse.json({ error: "Say or type your topic first." }, { status: 400 });
   noteProbe({ text: topic, source: "like-video-topic", userId: s.user.id, req });
 

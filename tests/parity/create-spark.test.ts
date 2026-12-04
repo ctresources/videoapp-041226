@@ -11,7 +11,11 @@ let db = fakeDb();
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => db.db }));
 vi.mock("@/lib/utils/ensure-spark", () => ({ ensureSparkFor: vi.fn(async () => {}) }));
 vi.mock("@/lib/sparkreels-mode", () => ({ isSparkreelsMode: async () => false, sparkreelsFacts: () => "" }));
-vi.mock("@/lib/api/my-voice", () => ({ myVoiceRuleFor: async () => "MY VOICE: warm and direct." }));
+vi.mock("@/lib/api/writer-rules", () => ({
+  writerContextFor: async () => ({ voiceNote: "warm", language: { code: "en" }, communities: [] }),
+  writerRules: (_c: unknown, o?: { voice?: boolean }) => (o?.voice === false ? "" : "MY VOICE: warm and direct."),
+  pickCommunity: () => "",
+}));
 vi.mock("@/lib/utils/script-budget", () => ({
   closingLineWords: async () => 30,
   shortScriptBudget: () => ({ target: 200, cap: 260 }),

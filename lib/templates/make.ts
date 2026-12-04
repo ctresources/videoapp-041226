@@ -171,7 +171,11 @@ async function download(url: string, file: string) {
 }
 
 /** A short spoken script for the design, from the words on screen. */
-export async function writeTemplateScript(o: { design: DesignId; shape: Shape; fields: Record<string, string>; name: string | null; city: string | null }): Promise<string> {
+export async function writeTemplateScript(o: {
+  design: DesignId; shape: Shape; fields: Record<string, string>; name: string | null; city: string | null;
+  /** Video Language and Community (lib/api/writer-rules.ts). */
+  rules?: string;
+}): Promise<string> {
   const d = designById(o.design)!;
   if (o.design === "celebration") return writeCelebrationScript(o);
   const words = o.shape === "vertical" ? 75 : 105;
@@ -184,7 +188,7 @@ export async function writeTemplateScript(o: { design: DesignId; shape: Shape; f
       ? "Say when and where clearly, and end with one short line inviting viewers to come, or to call or message the agent."
       : "End with one short line inviting viewers to call or message the agent.";
   const kind = own ? "short social" : d.name;
-  const system = `You write short spoken scripts for a real estate agent's ${kind} video. First person, warm and confident, plain spoken English, short sentences, no stage directions, no emojis, no hashtags. About ${words} words (never more than ${words + 15}). Use only the facts given; never invent numbers, features or promises. ${ask} Return ONLY JSON: {"script":"..."}`;
+  const system = `You write short spoken scripts for a real estate agent's ${kind} video. First person, warm and confident, plain spoken words, short sentences, no stage directions, no emojis, no hashtags. About ${words} words (never more than ${words + 15}). Use only the facts given; never invent numbers, features or promises. ${ask}${o.rules ? `\n${o.rules}\n${FAIR_HOUSING_GUARDRAIL}\n` : " "}Return ONLY JSON: {"script":"..."}`;
   const facts = Object.entries(o.fields).filter(([k, v]) => !isStyleKey(k) && v?.trim()).map(([k, v]) => `${k}: ${v}`).join("\n");
   const user = `Agent: ${o.name ?? "the agent"}${o.city ? `, ${o.city}` : ""}\nWords on screen:\n${facts}`;
   const out = await openaiChatJson(system, [{ role: "user", content: user }], { label: "template-script", maxTokens: 600, timeoutMs: 30_000 });
@@ -194,13 +198,13 @@ export async function writeTemplateScript(o: { design: DesignId; shape: Shape; f
 }
 
 /** Write it again on Celebrations (2026-12-01): a fresh greeting, never a sales pitch. */
-async function writeCelebrationScript(o: { fields: Record<string, string>; name: string | null; city: string | null }): Promise<string> {
+async function writeCelebrationScript(o: { fields: Record<string, string>; name: string | null; city: string | null; rules?: string }): Promise<string> {
   const f = o.fields;
   const what = f.occ === "home" ? "a client's home anniversary (the day they got their keys)" : f.occ === "birthday" ? "someone's birthday" : "a holiday";
   const tone = isSolemn(f)
     ? "This is a day of remembrance: be respectful and plain. No \"happy\", no thanks for business, no talk of clients or homes for sale."
     : "Warm, personal and sincere, like a note to a friend.";
-  const system = `You write a very short spoken greeting from a real estate agent for ${what}. First person, plain spoken English, short sentences, no stage directions, no emojis, no hashtags. About 35 words, never more than 55. ${tone} It is a greeting, not an ad: no selling, no call to action, no market talk, no mention of listings. Don't assume what the viewer believes or how they celebrate. Use a person's name only if it is in the words on screen, and never invent names, places, dates or memories. ${FAIR_HOUSING_GUARDRAIL} Return ONLY JSON: {"script":"..."}`;
+  const system = `You write a very short spoken greeting from a real estate agent for ${what}. First person, plain spoken words, short sentences, no stage directions, no emojis, no hashtags. About 35 words, never more than 55. ${tone} It is a greeting, not an ad: no selling, no call to action, no market talk, no mention of listings. Don't assume what the viewer believes or how they celebrate. Use a person's name only if it is in the words on screen, and never invent names, places, dates or memories. ${o.rules ? `${o.rules} ` : ""}${FAIR_HOUSING_GUARDRAIL} Return ONLY JSON: {"script":"..."}`;
   const user = `Agent: ${o.name ?? "the agent"}${o.city ? `, ${o.city}` : ""}\nWords on screen: ${[f.title, f.line2].filter((x) => x?.trim()).join(". ")}`;
   const out = await openaiChatJson(system, [{ role: "user", content: user }], { label: "celebration-script", maxTokens: 300, timeoutMs: 30_000 });
   const s = typeof out?.script === "string" ? out.script.trim() : "";

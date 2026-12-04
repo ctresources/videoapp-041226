@@ -12,6 +12,7 @@ import { cameraGateResponse } from "@/lib/utils/free-trial";
 import { finishTemplateVideo } from "@/lib/templates/make";
 import { openaiChatJson } from "@/lib/api/openai-chat";
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
+import { writerRulesFor } from "@/lib/api/writer-rules";
 
 export const dynamic = "force-dynamic";
 // Changing the words re-makes the video's picture (about a minute).
@@ -100,7 +101,9 @@ Return ONLY JSON: {"reply":"one short friendly sentence","ideas":[{"label":"..."
   }
   if (b.action === "script") {
     try {
-      const script = await writeTemplateScript({ design, shape, fields, name: p?.full_name ?? null, city: p?.location_city ?? null });
+      // Video Language and Community (2026-12-04); a greeting gets the language only.
+      const rules = await writerRulesFor(s.admin, s.user.id, { voice: false, community: design === "celebration" ? "" : undefined });
+      const script = await writeTemplateScript({ design, shape, fields, name: p?.full_name ?? null, city: p?.location_city ?? null, rules });
       return NextResponse.json({ script: scriptWithoutRepeats(script) });
     } catch (err) {
       return NextResponse.json({ error: err instanceof Error ? err.message : "Couldn't write the script." }, { status: 502 });

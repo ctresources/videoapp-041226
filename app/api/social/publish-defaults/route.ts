@@ -208,7 +208,7 @@ export async function GET(req: NextRequest) {
     || (aiDesc && aiDesc !== ytText && aiDesc.length <= 600 ? aiDesc : "");
   if (!caption && projectId && (ai.script || proj?.title)) {
     const written = await chatText(
-      `You write Instagram captions for real estate agents' videos. 150 to 220 characters, punchy, first person, one emoji at most, no hashtags (they are added separately), no phone numbers or links. Return only the caption.\n${FAIR_HOUSING_SHORT}`,
+      `You write Instagram captions for real estate agents' videos. 150 to 220 characters, punchy, first person, one emoji at most, no hashtags (they are added separately), no phone numbers or links. Write it in the same language as the words said in the video. Return only the caption.\n${FAIR_HOUSING_SHORT}`,
       [{ role: "user", content: `Video title: "${proj?.title ?? ""}"\nWhat is said in it:\n"${(ai.script ?? "").slice(0, 3000)}"` }],
       { maxTokens: 200, temperature: 0.6, label: "publish-caption" },
     ).catch(() => null);

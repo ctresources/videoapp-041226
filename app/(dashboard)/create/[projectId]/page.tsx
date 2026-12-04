@@ -1649,6 +1649,8 @@ export default function ProjectEditorPage() {
           audience: s.audience || undefined,
           tone: s.tone || undefined,
           ctaPreference: s.cta_preference || undefined,
+          // The community it was written for, kept on a redo (2026-12-04).
+          ...(typeof (s as { community?: unknown }).community === "string" && { community: (s as { community?: string }).community }),
           videoLength: s.video_length || "standard",
           // A vertical video's script is about a minute; written again, it still is.
           ...(s.video_platform === "reel" && s.video_length !== "long" && { shortScript: true }),
