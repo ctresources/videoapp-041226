@@ -438,7 +438,7 @@ export function TalkingAvatarUploader({
   );
 }
 
-// ── One Digital Twin per account (2026-12-04, the owner's call) ──────────────
+// ── One Digital Twin per account, horizontal (2026-12-04, the owner's call) ──
 // Was two (2026-10-29): one upright for Reels and Shorts, one sideways for
 // YouTube. Every approved twin holds one of the video provider's few shared
 // slots, so each account gets one, in the shape they choose. A second twin
@@ -450,8 +450,8 @@ function TwinSlots({ userId, initial }: { userId: string; initial: BrandProfileI
     : initial.twin2_upright ? "vertical" : "horizontal";
   const has1 = !!initial.heygen_digital_twin_group_id;
   const has2 = !!initial.heygen_twin2_group_id;
-  // Before training: the shape they mean to film (only the recording tips change).
-  const [newShape, setNewShape] = useState<"vertical" | "horizontal">(t1Shape);
+  // A new twin is always horizontal, filmed sideways (2026-12-04, the owner's call).
+  const newShape = "horizontal" as const;
 
   const label = (s: "vertical" | "horizontal") => s === "vertical"
     ? { title: "Vertical twin", tag: "Phone upright · Reels & Shorts" }
@@ -497,25 +497,7 @@ function TwinSlots({ userId, initial }: { userId: string; initial: BrandProfileI
         />,
         <div className="flex flex-col gap-2">
           <p className="text-[15px] font-semibold text-spark-ink">{has1 || has2 ? label(shape).title : "Your twin"}</p>
-          {!has1 && !has2 ? (
-            <>
-              <p className="text-[13px] text-spark-ink-muted">Choose the shape you post most.</p>
-              <div className="flex gap-2">
-                {(["vertical", "horizontal"] as const).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setNewShape(s)}
-                    className={`rounded-full border px-3.5 py-1 text-[13.5px] font-semibold ${newShape === s ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]" : "border-spark-rule bg-white text-spark-ink"}`}
-                  >
-                    {s === "vertical" ? "Vertical" : "Horizontal"}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="text-[13px] text-spark-ink-muted">{label(shape).tag}</p>
-          )}
+          <p className="text-[13px] text-spark-ink-muted">{label(shape).tag}</p>
         </div>,
       )}
     </div>

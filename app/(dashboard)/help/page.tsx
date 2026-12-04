@@ -302,13 +302,10 @@ function FullGuide() {
               if you try, the video setup offers <strong>Approve now</strong> and nothing is charged.
               In <strong>AI Avatar in Circle</strong>, the circle follows you as you move.
               You can delete your twin any time in Settings.
-              {/* Two twins (2026-10-29, the owner's ask). */}
+              {/* One horizontal twin per account (2026-12-04, the owner's call; was two twins 2026-10-29). */}
               <span className="block mt-1.5 scroll-mt-20" id="two-twins">
-                <strong>Two twins, one of each shape.</strong><SectionVideo id="two-twins" /> On paid plans, make a <strong>Vertical twin</strong>{" "}
-                (phone upright) for Reels and Shorts and a <strong>Horizontal twin</strong> (phone sideways) for
-                YouTube; each video uses the one that fits, so you&apos;re full screen in both. Each is trained and
-                approved on its own. With only an upright twin, a YouTube video shows you in a corner over
-                full-screen footage. On the free plan you have one twin: choose the shape you post most.
+                <strong>One twin per account.</strong><SectionVideo id="two-twins" /> Record it with your phone held{" "}
+                <strong>sideways</strong>. To make a new one, delete your twin in Settings first.
               </span>
               {/* Digital Twin backgrounds (2026-10-24, the owner's mockup; Photos & footage 2026-10-31). */}
               <span className="block mt-3 scroll-mt-20 font-semibold text-brand-text" id="digital-twin-backgrounds">Backgrounds for your twin<SectionVideo id="digital-twin-backgrounds" /></span>
