@@ -111,7 +111,7 @@ export default async function BillingPage({
   const admin = createAdminClient();
   const { data: profileData } = await admin
     .from("profiles")
-    .select("subscription_tier, subscription_status, credits_remaining, long_credits_remaining, purchased_short_videos, purchased_long_videos, current_period_end, cancel_at_period_end, stripe_customer_id, stripe_subscription_id, role, plan_videos_override")
+    .select("subscription_tier, subscription_status, credits_remaining, long_credits_remaining, purchased_short_videos, purchased_long_videos, current_period_end, cancel_at_period_end, stripe_customer_id, stripe_subscription_id, role, plan_videos_override, plan_perks")
     .eq("id", user.id)
     .single();
 
@@ -128,6 +128,7 @@ export default async function BillingPage({
     stripe_subscription_id: string | null;
     role: string | null;
     plan_videos_override: number | null;
+    plan_perks: string[] | null;
   } | null;
 
   const currentTier = profile?.subscription_tier || "free";
@@ -317,7 +318,7 @@ export default async function BillingPage({
                   ? "Included with beta access · add-on videos you purchase never expire"
                   : "Plan videos reset each billing period · add-on videos you purchase never expire"}
               </p>
-              {hasUnlimitedCircle(currentTier) && (
+              {hasUnlimitedCircle(currentTier, profile?.plan_perks) && (
                 <p className="text-xs font-semibold text-slate-600 mt-1">Plus unlimited AI Avatar in Circle, up to 1 a day</p>
               )}
             </div>

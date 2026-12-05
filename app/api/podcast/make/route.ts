@@ -48,10 +48,10 @@ export async function POST(req: NextRequest) {
   }
 
   const { data: profData } = await s.admin.from("profiles")
-    .select(`${ALLOWANCE_SELECT}, role, subscription_tier, full_name, heygen_voice_id, voice_sample_url, heygen_photo_id, heygen_look_wide, heygen_digital_twin_look_id, heygen_twin2_look_id, twin_outfit_look_ids, twin_consent_needed, twin2_consent_needed, location_city, location_state`)
+    .select(`${ALLOWANCE_SELECT}, role, subscription_tier, plan_perks, full_name, heygen_voice_id, voice_sample_url, heygen_photo_id, heygen_look_wide, heygen_digital_twin_look_id, heygen_twin2_look_id, twin_outfit_look_ids, twin_consent_needed, twin2_consent_needed, location_city, location_state`)
     .eq("id", s.user.id).single();
   const p = profData as unknown as TwinLookFields & {
-    role: string | null; subscription_tier: string | null; full_name: string | null; heygen_voice_id: string | null; voice_sample_url: string | null;
+    role: string | null; subscription_tier: string | null; plan_perks: string[] | null; full_name: string | null; heygen_voice_id: string | null; voice_sample_url: string | null;
     heygen_photo_id: string | null; heygen_look_wide: string | null; twin_consent_needed: boolean | null; twin2_consent_needed: boolean | null;
     location_city: string | null; location_state: string | null;
   } | null;
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
   const twin = isTwinLook(hostLook, p);
   // The desk cuts each person out of their own video: that takes a twin.
   if (layout === "desk" && !twin) return NextResponse.json({ error: "At the desk needs your Digital Twin as your look. Pick it, or choose One at a time." }, { status: 400 });
-  if (twin && !canUseDigitalTwin(p.subscription_tier, p.role)) {
+  if (twin && !canUseDigitalTwin(p.subscription_tier, p.role, p.plan_perks)) {
     return NextResponse.json({ error: "Your Digital Twin comes with a paid plan. Pick a photo look." }, { status: 403 });
   }
   if (twin && ((hostLook === p.heygen_twin2_look_id && p.twin2_consent_needed) || (hostLook !== p.heygen_twin2_look_id && p.twin_consent_needed))) {

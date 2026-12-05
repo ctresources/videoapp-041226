@@ -58,4 +58,31 @@ describe("plan video counts", () => {
     expect(hasUnlimitedCircle("free")).toBe(false);
     expect(hasUnlimitedCircle(null)).toBe(false);
   });
+
+  it("the circle_unlimited perk gives circle on any plan", async () => {
+    const { hasUnlimitedCircle } = await import("@/lib/plan-limits");
+    expect(hasUnlimitedCircle("starter", ["twin", "circle_unlimited"])).toBe(true);
+    expect(hasUnlimitedCircle("starter", ["twin"])).toBe(false);
+    expect(hasUnlimitedCircle("starter", null)).toBe(false);
+  });
+});
+
+describe("Digital Twin plan gate (Producer only, 2026-12-04)", () => {
+  it("Producer and admins pass; free and Creator don't", async () => {
+    const { canUseDigitalTwin, canUseTwinInFullVideo } = await import("@/lib/utils/plan-features");
+    expect(canUseDigitalTwin("agent")).toBe(true);
+    expect(canUseDigitalTwin("pro")).toBe(true);
+    expect(canUseDigitalTwin("starter")).toBe(false);
+    expect(canUseDigitalTwin("free")).toBe(false);
+    expect(canUseDigitalTwin("starter", "admin")).toBe(true);
+    expect(canUseTwinInFullVideo("starter")).toBe(false);
+    expect(canUseTwinInFullVideo("agent")).toBe(true);
+  });
+
+  it("the twin perk lets a Creator account keep its twin", async () => {
+    const { canUseDigitalTwin, canUseTwinInFullVideo } = await import("@/lib/utils/plan-features");
+    expect(canUseDigitalTwin("starter", "user", ["twin"])).toBe(true);
+    expect(canUseTwinInFullVideo("starter", "user", ["twin"])).toBe(true);
+    expect(canUseDigitalTwin("starter", "user", ["circle_unlimited"])).toBe(false);
+  });
 });

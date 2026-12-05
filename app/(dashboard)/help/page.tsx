@@ -285,15 +285,14 @@ function FullGuide() {
             </Step>
             {/* Back since 2026-10-20: HeyGen confirmed API twins need no
                 Enterprise plan. The owner's wording. */}
-            <Step n={4} title="Make Your Digital Twin (Optional)" icon={Video}>
+            <Step n={4} title="Make Your Digital Twin (Producer Plan)" icon={Video}>
               Your Digital Twin is a lifelike video of you that talks and moves like you. In{" "}
               <strong>Settings → Profile → 4 · Digital Twin</strong> (inside Brand &amp; AI Profile), record about 2 minutes of yourself
               talking to the camera: phone at eye level, good light, quiet room, only you in the shot.
               Upload it or pick a recording from the Camera tab, then tap{" "}
               <strong>Train Digital Twin</strong>. It&apos;s ready in 15 to 30 minutes, and it shows up
-              as an avatar look in every video. On the free plan your twin appears in{" "}
-              <strong>Avatar (You) in circle</strong>; on paid plans it works in{" "}
-              <strong>Avatar (You in full) video</strong> too. A <strong>vertical</strong> video
+              as an avatar look in every video, in <strong>Avatar (You) in circle</strong> and{" "}
+              <strong>Avatar (You in full) video</strong>. A <strong>vertical</strong> video
               shows you in the room you filmed in. Your twin needs your{" "}
               <strong>approval once</strong>, right after it&apos;s trained: Settings shows{" "}
               <strong>Approval Required</strong>. Press <strong>Approve My Digital Twin</strong>, follow the
@@ -337,7 +336,7 @@ function FullGuide() {
               </span>
               {/* Twin outfits (2026-10-28, the owner's ask). */}
               {/* Paid plans only (2026-10-28): data-paid-only keeps it out of a free account's Sparklee. */}
-              <span className="block mt-3 scroll-mt-20 font-semibold text-brand-text" id="twin-outfits" data-paid-only="true">Outfits for your twin (paid plans)<SectionVideo id="twin-outfits" /></span>
+              <span className="block mt-3 scroll-mt-20 font-semibold text-brand-text" id="twin-outfits" data-paid-only="true">Outfits for your twin (Producer plan)<SectionVideo id="twin-outfits" /></span>
               <span className="block mt-1" data-paid-only="true">
                 Want your twin in something else? In <strong>Settings → 4 · Digital Twin</strong>, under{" "}
                 <strong>Outfits</strong>, describe it (like <em>navy blazer over a white shirt</em>) and press{" "}
@@ -870,7 +869,7 @@ function FullGuide() {
               {/* Paid plans, Digital Twin only (2026-11-24, the owner's ask). data-paid-only
                   keeps it out of a free account's Sparklee. */}
               <span className="block mt-1.5 scroll-mt-20" id="cinematic-ai-avatar" data-paid-only="true">
-                <strong>Cinematic AI Avatar</strong> (paid plans, <strong>Digital Twin only</strong>) — your
+                <strong>Cinematic AI Avatar</strong> (Producer plan, <strong>Digital Twin only</strong>) — your
                 Digital Twin says each line of your script in a different place, like a café, a tree-lined
                 street or a bright kitchen, in your own voice. It works only with your Digital Twin, not a
                 photo avatar, so make your twin in Settings first. Pick it and <strong>Your scenes</strong>{" "}

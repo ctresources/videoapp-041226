@@ -133,9 +133,9 @@ export interface TemplateRecord {
   sceneCount?: number;
 }
 
-const PROFILE = `${ALLOWANCE_SELECT}, role, subscription_tier, full_name, company_name, phone, company_phone, mobile_phone, website, location_city, location_state, brand_colors, logo_url, photo_wide_url, photo_tall_url, avatar_url, heygen_voice_id, voice_sample_url, heygen_look_wide, heygen_look_tall, heygen_digital_twin_look_id, twin_consent_needed, heygen_photo_id, heygen_twin2_look_id, twin_outfit_look_ids, twin2_consent_needed`;
+const PROFILE = `${ALLOWANCE_SELECT}, role, subscription_tier, plan_perks, full_name, company_name, phone, company_phone, mobile_phone, website, location_city, location_state, brand_colors, logo_url, photo_wide_url, photo_tall_url, avatar_url, heygen_voice_id, voice_sample_url, heygen_look_wide, heygen_look_tall, heygen_digital_twin_look_id, twin_consent_needed, heygen_photo_id, heygen_twin2_look_id, twin_outfit_look_ids, twin2_consent_needed`;
 export interface TemplateProfile {
-  role: string | null; subscription_tier: string | null; full_name: string | null; company_name: string | null;
+  role: string | null; subscription_tier: string | null; plan_perks: string[] | null; full_name: string | null; company_name: string | null;
   phone: string | null; company_phone: string | null; mobile_phone: string | null; website: string | null;
   location_city: string | null; location_state: string | null; brand_colors: string[] | null; logo_url: string | null;
   photo_wide_url: string | null; photo_tall_url: string | null; avatar_url: string | null;
@@ -153,7 +153,7 @@ export const accentOf = (p: TemplateProfile | null) => {
 };
 /** Which faces the agent can put on screen: an approved Digital Twin, a headshot avatar. */
 export const facesOf = (p: TemplateProfile | null) => ({
-  twin: !!p?.heygen_digital_twin_look_id && !p.twin_consent_needed && canUseDigitalTwin(p.subscription_tier, p.role),
+  twin: !!p?.heygen_digital_twin_look_id && !p.twin_consent_needed && canUseDigitalTwin(p.subscription_tier, p.role, p.plan_perks),
   avatar: !!(p?.heygen_look_wide || p?.heygen_look_tall),
 });
 /** A Market Update needs at least one of its three numbers. */
@@ -292,7 +292,7 @@ export async function makeTemplateVideo(admin: Admin, user: { id: string }, o: {
     const own = p.heygen_photo_id ? (await getAvatarLooks(p.heygen_photo_id).catch(() => [])).map((l) => l.id) : [];
     if (!own.includes(asked) && !twinLookIds(p).includes(asked)) return { error: "That photo isn't on your account. Pick another.", status: 400 };
     const twin = isTwinLook(asked, p);
-    if (twin && !canUseDigitalTwin(p.subscription_tier, p.role)) return { error: "Your Digital Twin comes with a paid plan. Pick a photo look.", status: 403 };
+    if (twin && !canUseDigitalTwin(p.subscription_tier, p.role, p.plan_perks)) return { error: "Your Digital Twin comes with the Producer plan. Pick a photo look.", status: 403 };
     if (twin && (asked === p.heygen_twin2_look_id ? p.twin2_consent_needed : p.twin_consent_needed)) {
       return { error: "Your Digital Twin needs your one-time approval first. Approve it in Settings.", status: 409, code: "twin_consent_required" };
     }

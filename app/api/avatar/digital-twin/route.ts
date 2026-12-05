@@ -50,11 +50,11 @@ export async function POST(req: NextRequest) {
   const admin0 = createAdminClient();
   const { data: gateRow } = await admin0
     .from("profiles")
-    .select("subscription_tier, role, heygen_digital_twin_group_id, heygen_twin2_group_id")
+    .select("subscription_tier, role, plan_perks, heygen_digital_twin_group_id, heygen_twin2_group_id")
     .eq("id", user.id)
     .single();
   const gate = gateRow as {
-    subscription_tier: string | null; role: string | null;
+    subscription_tier: string | null; role: string | null; plan_perks: string[] | null;
     heygen_digital_twin_group_id: string | null; heygen_twin2_group_id: string | null;
   } | null;
 
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (!canUseDigitalTwin(gate?.subscription_tier, gate?.role)) {
+  if (!canUseDigitalTwin(gate?.subscription_tier, gate?.role, gate?.plan_perks)) {
     return NextResponse.json(
       { error: DIGITAL_TWIN_UPGRADE_MESSAGE, code: "upgrade_required" },
       { status: 403 },

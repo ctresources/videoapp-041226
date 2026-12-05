@@ -105,7 +105,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
       "Works for market updates, listings and tips",
       "On every plan: free plans use it in the AI Avatar in Circle video, paid plans in the Full AI Avatar video too",
       "Your photo avatar stays available as well",
-      "New outfits for your twin: describe one and your twin wears it (paid plans)",
+      "New outfits for your twin: describe one and your twin wears it (Producer plan)",
     ],
     forTitle: "A twin is for you if…",
     forList: [
@@ -116,9 +116,9 @@ export const FEATURE_PAGES: FeaturePage[] = [
     faqs: [
       { q: "What's the difference between a photo avatar and a Digital Twin?", a: "A photo avatar is made from one headshot. A Digital Twin is made from a short video of you, so it moves and gestures more like you do." },
       { q: "How do I record the clip?", a: "Settings walks you through it: good light, a plain background, look at the camera and talk naturally. A phone video is fine." },
-      { q: "Is a Digital Twin included on my plan?", a: "Yes, on every plan. On the free plan you can use it in the AI Avatar in Circle video. The Full AI Avatar video with your twin needs a paid plan." },
+      { q: "Is a Digital Twin included on my plan?", a: "It's on the Producer plan, in both AI Avatar in Circle and Full AI Avatar videos." },
       { q: "Can someone else make a twin of me?", a: "No. Every twin goes through a consent check, so it can only be made from you, with your OK." },
-      { q: "Can my twin wear something different?", a: "Yes, on paid plans. Describe an outfit in Settings and your twin wears it in your videos, moving just like you." },
+      { q: "Can my twin wear something different?", a: "Yes, on the Producer plan. Describe an outfit in Settings and your twin wears it in your videos, moving just like you." },
     ],
   },
   {
@@ -320,7 +320,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     title: "Your avatar and voice",
     items: [
       { q: "How do I make my avatar?", a: "Upload a headshot in Settings and SparkReels makes your photo avatar. You can add more looks, or make a Digital Twin from a short video of you." },
-      { q: "What is a Digital Twin?", a: "A video avatar made from a short clip of you talking, so it moves and looks like you. It's on every plan." },
+      { q: "What is a Digital Twin?", a: "A video avatar made from a short clip of you talking, so it moves and looks like you. It's on the Producer plan." },
       { q: "How is my voice cloned?", a: "Record a short sample of you talking in Settings. Your videos, and Listen read-alouds, then use your cloned voice." },
       { q: "Can anyone else use my avatar or voice?", a: "No. Your avatar, twin and voice belong to your account only." },
     ],

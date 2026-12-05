@@ -32,7 +32,19 @@ import { hasAdminPerks } from "@/lib/utils/roles";
  * and Producer ("agent"): paying customers on those plans were refused a twin
  * while free accounts got one.
  */
-export const DIGITAL_TWIN_TIERS: readonly string[] = ["free", "starter", "agent", "pro", "agency"];
+/*
+ * Producer only since 2026-12-04, the owner's call: every approved twin holds
+ * one of the video provider's 5 shared slots, and they ran out. "pro" and
+ * "agency" are the old higher tiers, kept so nobody above Producer loses it.
+ * An account with the 'twin' plan perk (profiles.plan_perks) passes on any
+ * plan; Abby has it, on Creator, because she helps build the app.
+ */
+export const DIGITAL_TWIN_TIERS: readonly string[] = ["agent", "pro", "agency"];
+
+/** Extras one account has on top of its plan (profiles.plan_perks, migration 128). */
+export type PlanPerks = readonly string[] | null | undefined;
+export const hasPerk = (perks: PlanPerks, perk: "twin" | "circle_unlimited"): boolean =>
+  Array.isArray(perks) && perks.includes(perk);
 
 /** Every paying plan: Creator, Producer, Influencer (and the old agency tier). */
 export const PAID_TIERS: readonly string[] = ["starter", "agent", "pro", "agency"];
@@ -42,26 +54,22 @@ export const PAID_TIERS: readonly string[] = ["starter", "agent", "pro", "agency
  * paid plans; on the free plan the twin works in "Avatar in circle" (2026-10-20,
  * the owner's call). Admins always pass.
  */
-export function canUseTwinInFullVideo(tier: string | null | undefined, role?: string | null): boolean {
+export function canUseTwinInFullVideo(tier: string | null | undefined, role?: string | null, perks?: PlanPerks): boolean {
   if (hasAdminPerks(role)) return true;
+  if (!canUseDigitalTwin(tier, role, perks)) return false;
   return PAID_TIERS.includes(tier ?? "free");
 }
 
-/** Said when the render refuses a free-plan twin in Avatar video. No vendor names. */
+/** Said when the render refuses a twin in Avatar video. No vendor names. */
 export const TWIN_FULL_VIDEO_MESSAGE =
-  "Full AI Avatar with your Digital Twin is on the paid plans. Choose AI Avatar in Circle, or see plans in Billing.";
+  "Your Digital Twin comes with the Producer plan. See plans in Billing.";
 
-export function canUseDigitalTwin(tier: string | null | undefined, role?: string | null): boolean {
+export function canUseDigitalTwin(tier: string | null | undefined, role?: string | null, perks?: PlanPerks): boolean {
   if (hasAdminPerks(role)) return true;
+  if (hasPerk(perks, "twin")) return true;
   return DIGITAL_TWIN_TIERS.includes(tier ?? "free");
 }
 
-/**
- * Says the feature is not offered, not that a bigger plan would unlock it.
- *
- * The old wording pointed at Billing and promised a twin on Producer or
- * Influencer. Once no tier passes the gate, that sends a paying customer to
- * spend more money on something they still will not get.
- */
+/** Said when a twin is refused on a plan without it (2026-12-04). No vendor names. */
 export const DIGITAL_TWIN_UPGRADE_MESSAGE =
-  "Digital twins aren't available right now. Your photo avatar works on every plan and is what your videos are made with — nothing to set up beyond the headshot in your profile.";
+  "Your Digital Twin comes with the Producer plan. See plans in Billing.";

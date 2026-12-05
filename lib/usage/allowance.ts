@@ -28,11 +28,14 @@ type Db = SupabaseClient<any, any, any>;
 export async function getAllowance(db: Db, userId: string, opts: { touchLastActive?: boolean } = {}) {
   const { data } = await db
     .from("profiles")
-    .select(`${ALLOWANCE_SELECT}, subscription_tier, role, first_video_generated_at, last_seen_whats_new, current_period_end, last_active_at, plan_videos_override, time_zone`)
+    .select(`${ALLOWANCE_SELECT}, subscription_tier, role, first_video_generated_at, last_seen_whats_new, current_period_end, last_active_at, plan_videos_override, time_zone, plan_perks`)
     .eq("id", userId)
     .single();
 
   const profile = (data ?? {}) as Record<string, number | string | null>;
+  // Extras on top of the plan (profiles.plan_perks, migration 128).
+  const perks = (Array.isArray((data as { plan_perks?: unknown } | null)?.plan_perks)
+    ? (data as { plan_perks: string[] }).plan_perks : []) as string[];
 
   // Opening the app counts as being back (2026-10-29): read by the account
   // cleanup job. Written at most once a day.
@@ -73,9 +76,10 @@ export async function getAllowance(db: Db, userId: string, opts: { touchLastActi
     shortBought: Number(profile.purchased_short_videos ?? 0),
     shortPerMonth: videosPerMonth(profile.subscription_tier as string | null, profile.plan_videos_override as number | null),
     // Producer: unlimited AI Avatar in Circle, up to 1 a day (2026-11-22).
-    circleUnlimited: hasUnlimitedCircle(profile.subscription_tier as string | null),
-    circleFreeToday: await circleFreeToday(createAdminClient(), userId, profile.subscription_tier as string | null, profile.time_zone as string | null),
+    circleUnlimited: hasUnlimitedCircle(profile.subscription_tier as string | null, perks),
+    circleFreeToday: await circleFreeToday(createAdminClient(), userId, profile.subscription_tier as string | null, profile.time_zone as string | null, perks),
     tier: (profile.subscription_tier as string) ?? "free",
+    perks,
     isAdmin,
     isRealAdmin,
     isStaff: profile.role === "staff",

@@ -30,4 +30,9 @@ export const CIRCLE_DAILY_LIMIT = 1;
 /** What a free one is recorded as on the video, for counting today's. */
 export const CIRCLE_CREDIT_SOURCE = "circle_unlimited";
 
-export const hasUnlimitedCircle = (tier: string | null | undefined): boolean => tier === "agent" || tier === "pro";
+/**
+ * `perks` is profiles.plan_perks (migration 128): 'circle_unlimited' gives one
+ * account Producer's circle allowance on any plan (Abby, 2026-12-04).
+ */
+export const hasUnlimitedCircle = (tier: string | null | undefined, perks?: readonly string[] | null): boolean =>
+  tier === "agent" || tier === "pro" || (Array.isArray(perks) && perks.includes("circle_unlimited"));

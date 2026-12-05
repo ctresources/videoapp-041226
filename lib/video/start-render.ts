@@ -845,7 +845,7 @@ export async function startRender(
 
   const { data: profileData } = await admin
     .from("profiles")
-    .select("heygen_voice_id, voice_sample_url, heygen_photo_id, heygen_digital_twin_look_id, avatar_url, logo_url, full_name, company_name, phone, company_phone, location_city, location_state, website, voice_clone_id, credits_remaining, long_credits_remaining, purchased_short_videos, purchased_long_videos, role, subscription_tier, heygen_brand_kit_id, first_video_generated_at, heygen_look_wide, heygen_look_tall, twin_wide_mode, twin_footage_layout, twin_default_bg,twin_consent_needed, twin_outfit_look_ids, twin_upright, heygen_twin2_look_id, twin2_upright, twin2_consent_needed, time_zone")
+    .select("heygen_voice_id, voice_sample_url, heygen_photo_id, heygen_digital_twin_look_id, avatar_url, logo_url, full_name, company_name, phone, company_phone, location_city, location_state, website, voice_clone_id, credits_remaining, long_credits_remaining, purchased_short_videos, purchased_long_videos, role, subscription_tier, plan_perks, heygen_brand_kit_id, first_video_generated_at, heygen_look_wide, heygen_look_tall, twin_wide_mode, twin_footage_layout, twin_default_bg,twin_consent_needed, twin_outfit_look_ids, twin_upright, heygen_twin2_look_id, twin2_upright, twin2_consent_needed, time_zone")
     .eq("id", user.id)
     .single();
 
@@ -889,6 +889,8 @@ export async function startRender(
     twin_footage_layout: string | null;
     twin_default_bg: unknown;
     time_zone: string | null;
+    /** Extras on top of the plan (migration 128). */
+    plan_perks: string[] | null;
   } | null;
 
   // Auto-register the headshot with HeyGen if avatar_url exists but heygen_photo_id is not yet set
@@ -1060,8 +1062,8 @@ export async function startRender(
    * an automatic draft never fails just for being the day's second.
    */
   const circleVideo = useDirectVideo && !wantsFull && !isAgentIntro && !isLongForm && !voiceOnly;
-  const circleOnPlan = circleVideo && !isAdmin && !remakeFree && hasUnlimitedCircle(tier);
-  const circleFree = circleOnPlan && await circleFreeToday(admin, user.id, tier, profile.time_zone);
+  const circleOnPlan = circleVideo && !isAdmin && !remakeFree && hasUnlimitedCircle(tier, profile.plan_perks);
+  const circleFree = circleOnPlan && await circleFreeToday(admin, user.id, tier, profile.time_zone, profile.plan_perks);
   /**
    * One free redo per project within 48 hours (2026-11-25, the owner's
    * approved plan; lib/utils/free-redo.ts). Asked last, so a video that's
@@ -1213,7 +1215,7 @@ export async function startRender(
     const uprightTwinPicked = !!avatarId
       && ((avatarId === twin1 && profile.twin_upright !== false) || (avatarId === twin2 && profile.twin2_upright !== false));
     if (wantsFull && !useDirectVideo && orientation === "landscape" && uprightTwinPicked
-        && bgAsked && bgAsked.type !== "circle" && canUseTwinInFullVideo(tier, profile.role)) {
+        && bgAsked && bgAsked.type !== "circle" && canUseTwinInFullVideo(tier, profile.role, profile.plan_perks)) {
       useDirectVideo = true;
       console.log(`[create-blog] project=${projectId} wide Avatar video, twin on a ${bgAsked.type} background (asked in setup)`);
     }
@@ -1228,7 +1230,7 @@ export async function startRender(
     // locks the tile; this holds for any other way a render is asked for.
     // Before anything is charged or written.
     if (!useDirectVideo && isTwinLook(avatarId, profile)
-        && !canUseTwinInFullVideo(tier, profile.role)) {
+        && !canUseTwinInFullVideo(tier, profile.role, profile.plan_perks)) {
       return NextResponse.json({ error: TWIN_FULL_VIDEO_MESSAGE, code: "twin_full_paid" }, { status: 403 });
     }
 
@@ -1468,7 +1470,7 @@ export async function startRender(
       // downgraded still has the look id on their profile, so gate it here too
       // — the id is deliberately NOT cleared, so upgrading restores the twin
       // without retraining.
-      const twinAllowed = canUseDigitalTwin(tier, profile.role);
+      const twinAllowed = canUseDigitalTwin(tier, profile.role, profile.plan_perks);
       const twinLookId = profile.heygen_digital_twin_look_id;
       if (!twinAllowed && twinLookId) {
         console.log(`[create-blog] Digital twin ignored — tier=${tier} is not Agent/Pro; using photo avatar.`);

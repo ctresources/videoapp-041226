@@ -54,7 +54,7 @@ export const pricingTiers = [
 const SHARED = [
   { title: "Unlimited blog writing", text: "A researched article with every script, or on its own." },
   { title: "AI scripts", text: "Speak a topic and get a script written for your market." },
-  { title: "Your avatar and voice", text: "Your AI avatar or Digital Twin, speaking in your cloned voice." },
+  { title: "Your avatar and voice", text: "Your AI avatar, speaking in your cloned voice." },
   { title: "Built-in teleprompter", text: "Film yourself with a script that scrolls as you talk." },
   { title: "AutoSparks", text: "3 posts drafted for you every week, ready to approve." },
   { title: "Camera and screen recording", text: "Unlimited: up to 15 minutes on camera, 10 on screen." },
@@ -84,7 +84,9 @@ const COMPARISON: { feature: string; values: [boolean | string, boolean | string
   { feature: "Platforms: Instagram, Facebook, LinkedIn, TikTok, X, Threads and Google Business", values: [true, true] },
   { feature: "Seller updates, newsletters and video emails, sent through BoldTrail or your own email", values: [true, true] },
   // Paid-plan features added to the table 2026-10-28, at the owner's ask.
-  { feature: "Digital Twin outfits: describe a new outfit and your twin wears it", values: [true, true] },
+  // Digital Twin is Producer only (2026-12-04, the owner's call).
+  { feature: "Digital Twin: a video avatar made from a short clip of you", values: [false, true] },
+  { feature: "Digital Twin outfits: describe a new outfit and your twin wears it", values: [false, true] },
   { feature: "Spark Insights and Spark Calendar", values: [true, true] },
   { feature: "Affiliate Program: earn 20% of what each customer you refer pays, for their first 12 months", values: [true, true] },
   { feature: "Ask Sparklee voice help", values: [true, true] },

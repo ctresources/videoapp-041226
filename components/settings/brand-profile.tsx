@@ -7,6 +7,7 @@ import { AvatarLooksManager } from "@/components/settings/avatar-looks-manager";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { canUseDigitalTwin } from "@/lib/utils/plan-features";
+import { UPGRADE_HREF } from "@/lib/access";
 import { uploadWithProgress } from "@/lib/utils/upload-with-progress";
 import toast from "react-hot-toast";
 import { uploadImage, type ImageUploadKind } from "@/lib/utils/upload-image";
@@ -427,10 +428,6 @@ export function TalkingAvatarUploader({
         <p className="mt-2 text-xs text-spark-blue leading-relaxed">
           Then tap <strong>Train Digital Twin</strong>. It&apos;s ready in 15 to 30 minutes, and you approve it once.
         </p>
-        <p className="mt-1 text-xs text-spark-blue leading-relaxed">
-          On the free plan your twin appears in <strong>Avatar (You) in circle</strong>; on paid plans it works in{" "}
-          <strong>Avatar (You in full) video</strong> too.
-        </p>
       </div>
 
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
@@ -549,7 +546,7 @@ function DigitalTwinCreator({
       .then((r) => (r.ok ? r.json() : null))
       .then((a) => {
         if (!a) return;
-        setCanTrain(a.isAdmin || canUseDigitalTwin(a.tier));
+        setCanTrain(a.isAdmin || canUseDigitalTwin(a.tier, null, a.perks));
       })
       .catch(() => setCanTrain(true)); // don't block on a failed check — the API still gates
   }, []);
@@ -708,19 +705,17 @@ function DigitalTwinCreator({
       <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl">
         <ShieldCheck size={18} className="text-amber-600 shrink-0 mt-0.5" />
         <div className="flex-1">
-          {/* No plan unlocks this any more, so nothing here points at Billing.
-              Creating a twin per customer needs HeyGen's Enterprise API; on
-              the current plan the account holds one identity and it is not
-              theirs to have. Sending someone to spend more on a feature they
-              still would not get is the worse outcome by far. */}
-          <p className="text-sm font-bold text-amber-900">
-            {hasTwin ? "Digital Twin paused" : "Digital Twin isn't available"}
-          </p>
-          <p className="text-xs text-amber-800 mt-1 leading-relaxed">
-            {hasTwin
-              ? "Your trained twin is kept and nothing is lost — videos are made with your photo avatar in the meantime."
-              : "Your videos are made with your photo avatar, which works on every plan and needs only the headshot in your profile."}
-          </p>
+          {/* Producer plan only since 2026-12-04, the owner's call (DIGITAL_TWIN_TIERS). */}
+          <p className="text-sm font-bold text-amber-900">Digital Twin is on the Producer plan.</p>
+          {hasTwin && (
+            <p className="text-xs text-amber-800 mt-1 leading-relaxed">Your twin is kept, and nothing is lost.</p>
+          )}
+          <a
+            href={UPGRADE_HREF}
+            className="inline-block mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-600 text-white hover:bg-amber-700"
+          >
+            See plans
+          </a>
         </div>
       </div>
     );

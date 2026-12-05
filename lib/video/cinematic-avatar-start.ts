@@ -54,10 +54,10 @@ export async function planCinematicScenes(
   input: { script?: unknown; town?: unknown },
 ): Promise<Result> {
   const admin = createAdminClient();
-  const { data: profile } = await admin.from("profiles").select("subscription_tier, role").eq("id", user.id).single();
-  const p = (profile ?? {}) as { subscription_tier?: string | null; role?: string | null };
-  if (!canUseTwinInFullVideo(p.subscription_tier, p.role)) {
-    return { status: 403, body: { error: "Cinematic AI Avatar is on the paid plans.", code: "paid_only" } };
+  const { data: profile } = await admin.from("profiles").select("subscription_tier, role, plan_perks").eq("id", user.id).single();
+  const p = (profile ?? {}) as { subscription_tier?: string | null; role?: string | null; plan_perks?: string[] | null };
+  if (!canUseTwinInFullVideo(p.subscription_tier, p.role, p.plan_perks)) {
+    return { status: 403, body: { error: "Cinematic AI Avatar is on the Producer plan.", code: "paid_only" } };
   }
   const script = typeof input.script === "string" ? scriptWithoutRepeats(input.script.slice(0, 6000)) : "";
   const lines = splitSceneLines(script);
@@ -81,7 +81,7 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
-    .select(`id, role, subscription_tier, logo_url, location_city, heygen_digital_twin_look_id, heygen_twin2_look_id, heygen_digital_twin_group_id, heygen_twin2_group_id, twin_consent_needed, twin2_consent_needed, ${ALLOWANCE_SELECT}`)
+    .select(`id, role, subscription_tier, plan_perks, logo_url, location_city, heygen_digital_twin_look_id, heygen_twin2_look_id, heygen_digital_twin_group_id, heygen_twin2_group_id, twin_consent_needed, twin2_consent_needed, ${ALLOWANCE_SELECT}`)
     .eq("id", user.id)
     .single();
   const p = (profile ?? {}) as Record<string, unknown>;
@@ -89,8 +89,8 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
   const tier = (p.subscription_tier as string | null) ?? "free";
   const isAdmin = hasAdminPerks(role);
 
-  if (!canUseTwinInFullVideo(tier, role)) {
-    return { status: 403, body: { error: "Cinematic AI Avatar is on the paid plans. See plans in Billing.", code: "paid_only" } };
+  if (!canUseTwinInFullVideo(tier, role, p.plan_perks as string[] | null)) {
+    return { status: 403, body: { error: "Cinematic AI Avatar is on the Producer plan. See plans in Billing.", code: "paid_only" } };
   }
 
   // Digital Twin only, approved: only a twin speaks in the agent's own voice.

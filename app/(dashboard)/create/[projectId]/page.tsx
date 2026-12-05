@@ -1035,7 +1035,7 @@ export default function ProjectEditorPage() {
       // never needed them because its recorder composited nothing.
       // The last four decide whether the "add your photos and voice" nudge is
       // still worth showing — an agent who did both was being told to do them.
-      .select("full_name, company_name, phone, company_phone, company_address, website, subscription_tier, role, license_number, logo_url, avatar_url, location_city, location_state, heygen_photo_id, heygen_digital_twin_group_id, voice_clone_id, heygen_voice_id, twin_consent_needed")
+      .select("full_name, company_name, phone, company_phone, company_address, website, subscription_tier, role, plan_perks, license_number, logo_url, avatar_url, location_city, location_state, heygen_photo_id, heygen_digital_twin_group_id, voice_clone_id, heygen_voice_id, twin_consent_needed")
       .eq("id", user.id)
       .single();
     if (data) {
@@ -1048,6 +1048,7 @@ export default function ProjectEditorPage() {
         heygen_photo_id?: string | null; heygen_digital_twin_group_id?: string | null;
         voice_clone_id?: string | null; heygen_voice_id?: string | null;
         twin_consent_needed?: boolean | null;
+        plan_perks?: string[] | null;
       };
       setHasVoice(!!(p.voice_clone_id || p.heygen_voice_id));
       setTwinConsentNeeded(!!p.twin_consent_needed);
@@ -1073,7 +1074,7 @@ export default function ProjectEditorPage() {
       setLongFormIncluded(
         p.subscription_tier === "pro" || p.subscription_tier === "agent" || hasAdminPerks(p.role),
       );
-      setTwinFullOk(canUseTwinInFullVideo(p.subscription_tier, p.role));
+      setTwinFullOk(canUseTwinInFullVideo(p.subscription_tier, p.role, p.plan_perks));
     }
   }
 
@@ -2432,7 +2433,7 @@ export default function ProjectEditorPage() {
               mode: "avatar_voice" as const,
               style: "full" as const,
               label: "Full AI Avatar",
-              desc: twinFullLocked ? "Paid plans" : fullBlocked ? "Up to 2 minutes" : "B-roll and graphics made for you",
+              desc: twinFullLocked ? "Producer plan" : fullBlocked ? "Up to 2 minutes" : "B-roll and graphics made for you",
               blocked: fullBlocked,
             },
             {
@@ -2441,7 +2442,7 @@ export default function ProjectEditorPage() {
               mode: "avatar_voice" as const,
               style: null,
               label: "Cinematic AI Avatar",
-              desc: !twinFullOk ? "Paid plans" : baseTwinIds.length === 0 ? "Needs your Digital Twin" : tooLongForShort ? "Up to 2 minutes" : "Your Digital Twin in a new place for each line",
+              desc: !twinFullOk ? "Producer plan" : baseTwinIds.length === 0 ? "Needs your Digital Twin" : tooLongForShort ? "Up to 2 minutes" : "Your Digital Twin in a new place for each line",
               blocked: cineBlocked,
             },
             {
@@ -2539,7 +2540,7 @@ export default function ProjectEditorPage() {
         {twinFullLocked && !selfRecord && !cinematicOn && (
           <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-5">
             <p className="text-[11px] text-spark-ink-faint">
-              Paid plans ·{" "}
+              Producer plan ·{" "}
               <Link href="/settings/billing" className="font-semibold text-spark-ink underline underline-offset-2">See plans</Link>
             </p>
           </div>

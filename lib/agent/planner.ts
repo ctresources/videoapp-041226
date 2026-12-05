@@ -191,8 +191,8 @@ export function shortTopic(topic: string, max = 90): string {
 function twinRules(ctx: AgentContext) {
   const role = ctx.allowance.isAdmin ? "admin" : null;
   return {
-    full: canUseTwinInFullVideo(ctx.allowance.tier, role),
-    circle: canUseDigitalTwin(ctx.allowance.tier, role),
+    full: canUseTwinInFullVideo(ctx.allowance.tier, role, ctx.allowance.perks),
+    circle: canUseDigitalTwin(ctx.allowance.tier, role, ctx.allowance.perks),
   };
 }
 

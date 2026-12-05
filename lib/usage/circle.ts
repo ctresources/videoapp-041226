@@ -12,8 +12,9 @@ export async function circleFreeToday(
   userId: string,
   tier: string | null | undefined,
   timeZone: string | null | undefined,
+  perks?: readonly string[] | null,
 ): Promise<boolean> {
-  if (!hasUnlimitedCircle(tier)) return false;
+  if (!hasUnlimitedCircle(tier, perks)) return false;
   const tz = isValidTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE;
   const start = zonedToUtc(dayKey(new Date(), tz), "00:00", tz);
   const { count } = await admin
