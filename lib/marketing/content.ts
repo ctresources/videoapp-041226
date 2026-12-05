@@ -86,7 +86,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
     metaTitle: "AI Digital Twin for Realtors: A Video Avatar of You",
     metaDescription:
       "Record a short clip of yourself once and SparkReels makes a Digital Twin: a video avatar that looks, moves and sounds like you, for every real estate video after that.",
-    eyebrow: "Digital Twin for real estate agents",
+    eyebrow: "Digital Twin for real estate agents · Producer plan",
     h1: "Film yourself once.",
     h1Accent: "Your twin does the rest.",
     lead:

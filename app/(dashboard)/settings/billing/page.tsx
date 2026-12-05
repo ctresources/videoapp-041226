@@ -51,6 +51,8 @@ const PLANS = [
     highlighted: true,
     features: [
       "Unlimited AI Avatar in Circle videos — up to 1 a day",
+      // Producer only since 2026-12-04 (DIGITAL_TWIN_TIERS).
+      "Your Digital Twin: a video avatar made from a short clip of you",
       "4 Full AI Avatar videos/month — up to 2 minutes each, with automatic b-roll",
       "A free Agent Intro video every month",
       "AutoSparks — 3 posts drafted for you every week, ready to approve",
