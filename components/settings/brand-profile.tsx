@@ -1582,7 +1582,10 @@ export function BrandProfile({ userId, email, initial }: BrandProfileProps) {
           : null,
         sms_consent_source: smsConsent && fields.mobile_phone.trim() ? "settings" : null,
         company_address: fields.company_address.trim() || null,
-        avatar_url:      fields.avatar_url             || null,
+        // avatar_url is not written here (2026-12-06): the photo upload
+        // (/api/profile/photo) owns it. Saving it from the form copied a blank
+        // value back over and over, so Joe Masalta's headshot vanished
+        // everywhere while his photo still showed in Settings.
         logo_url:        fields.logo_url               || null,
         website:         fields.website.trim()         || null,
         license_number:  fields.license_number.trim()  || null,
