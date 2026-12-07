@@ -16,11 +16,10 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/providers/supabase-provider";
 import { PAID_TIERS } from "@/lib/utils/plan-features";
 import { useHalo } from "@/components/halo/use-halo";
-import { HaloDrafts, SparkleeDrafts } from "@/components/halo/halo-drafts";
+import { SparkleeDrafts } from "@/components/halo/halo-drafts";
 import { HolidayReels } from "@/components/halo/holiday-reels";
 import { RemindersSection } from "@/components/reminders/reminders-section";
 import { SellerAutoSection } from "@/components/seller/seller-auto-section";
-import { HaloLeadsSection } from "@/components/halo/halo-leads-section";
 import { OutOfVideosModal } from "@/components/out-of-videos-modal";
 import { FeatureVideos } from "@/components/autosparks/feature-videos";
 import { useAccount } from "@/lib/hooks/use-account";
@@ -382,11 +381,10 @@ export default function AutopilotPage() {
         </div>
       )}
 
-      {/* Halo sites moved to Settings after CRM Integration (2026-10-24, the
-          owner's mockup); a link for agents who have one, above their drafts. */}
+      {/* Halo posts and leads have their own page since 2026-12-07 (HaloSparks). */}
       {halo.loaded && halo.sites.length > 0 && (
-        <Link href="/settings/crm#halo" className="-mb-2 self-end text-[13px] font-semibold text-[#A3660F] hover:underline">
-          Halo settings →
+        <Link href="/halosparks" className="-mb-2 self-end text-[13px] font-semibold text-[#A3660F] hover:underline">
+          HaloSparks →
         </Link>
       )}
 
@@ -435,14 +433,11 @@ export default function AutopilotPage() {
       {/* SparkReels mode (2026-11-01): the demo account's feature list. */}
       {account?.sparkreelsMode && <FeatureVideos onMade={() => setTimeout(() => void halo.reloadDrafts(), 1500)} />}
 
-      {/* Halo leads (2026-11-09): replies to leads Halo sent, ready to approve. */}
-      <HaloLeadsSection />
       <SparkleeDrafts halo={halo} needsVideo={needsVideo} onOutOfVideos={() => setOutOfVideos(true)} />
       {/* Holiday reels (2026-12-02, the owner's approved mockup). */}
       {halo.loaded && <HolidayReels halo={halo} needsVideo={needsVideo} onOutOfVideos={() => setOutOfVideos(true)} />}
       {/* Birthdays and home anniversaries from BoldTrail (2026-12-02, the owner's approved mockup). */}
       {halo.loaded && <RemindersSection onOutOfVideos={() => setOutOfVideos(true)} />}
-      <HaloDrafts halo={halo} needsVideo={needsVideo} onOutOfVideos={() => setOutOfVideos(true)} />
       {/* Seller updates through BoldTrail (2026-10-26). */}
       <SellerAutoSection />
       {halo.drafts.length > 0 && (

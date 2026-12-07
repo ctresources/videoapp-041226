@@ -322,7 +322,7 @@ function LeadCard({ l, boldtrail, reload }: { l: Lead; boldtrail: boolean; reloa
   );
 }
 
-export function HaloLeadsSection() {
+export function HaloLeadsSection({ emptyText }: { emptyText?: string } = {}) {
   const [data, setData] = useState<Data | null>(null);
   const [showDone, setShowDone] = useState(false);
 
@@ -340,6 +340,10 @@ export function HaloLeadsSection() {
     return () => clearInterval(t);
   }, [data, load]);
 
+  // HaloSparks' Halo leads tab says so when there are none (2026-12-07).
+  if (data && !data.leads.length && emptyText) {
+    return <p className="rounded-2xl border border-dashed border-spark-rule bg-white/60 px-5 py-8 text-center text-sm text-spark-ink-muted">{emptyText}</p>;
+  }
   if (!data || !data.leads.length) return null;
   const open = data.leads.filter((l) => l.status !== "sent");
   const done = data.leads.filter((l) => l.status === "sent");

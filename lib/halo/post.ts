@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProfile, profileUsername, uploadPostConfigured } from "@/lib/api/upload-post";
 import { partnerAccountId, type PartnerPlatform } from "@/lib/utils/social-platforms";
 import type { HaloSetup } from "@/lib/halo";
+import { withSourceLinkDescription } from "@/lib/utils/source-link";
 
 /**
  * Posting approved Halo videos (2026-10-24).
@@ -86,8 +87,12 @@ function autoWords(d: DraftRow, ai: Record<string, unknown>, seo: Record<string,
     return { caption, description: caption, title };
   }
   const caption = [hook, link && `Full post: ${link}`].filter(Boolean).join("\n\n");
-  const description = [String(seo.youtube_description || ai.description || hook), link && `Read the full post: ${link}`]
-    .filter(Boolean).join("\n\n");
+  // The link first, "Read the full article: ..." (2026-12-07), once: new drafts
+  // already start with it, older ones get it here.
+  const description = withSourceLinkDescription(
+    String(seo.youtube_description || ai.description || hook),
+    link ? { url: link, own: true } : null,
+  );
   return { caption, description, title: String(seo.youtube_title || ai.title || title).slice(0, 100) };
 }
 

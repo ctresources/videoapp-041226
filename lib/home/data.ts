@@ -162,7 +162,9 @@ export async function loadHome(admin: Admin, userId: string): Promise<HomeData> 
       when: d.slot_at, platforms: d.setup?.platforms ?? [],
       state: v?.video_url && approvable ? "ready" : "needs_video",
       videoUrl: v?.video_url ?? null, thumbUrl: d.projects?.thumbnail_url ?? null,
-      vertical: d.setup?.size === "vertical", href: "/autosparks",
+      // Halo and email drafts are on HaloSparks since 2026-12-07.
+      vertical: d.setup?.size === "vertical",
+      href: d.source?.startsWith("halo") || d.source === "email" ? "/halosparks" : "/autosparks",
     });
   }
   for (const s of sellers.filter((x) => x.status === "ready")) {

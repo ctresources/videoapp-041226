@@ -934,7 +934,7 @@ function FullGuide() {
                 <Link href="/settings/crm#halo" className="text-primary-600 font-medium hover:underline">Settings → 10 · CRM → Halo website</Link>,
                 under CRM Integration: press <strong>Add your Halo site</strong>, type the address,
                 like <em>springfieldhomes.com</em>, and press <strong>Add</strong>. You can add more than
-                one. Its drafts show up on the AutoSparks page. No Halo website yet? The same card has{" "}
+                one. Its drafts show up on the <strong>HaloSparks</strong> page (in the menu once a Halo site is added), under <strong>To do</strong> and <strong>Posted</strong>. No Halo website yet? The same card has{" "}
                 <strong>Get Halo</strong>, which opens Halo&apos;s sign-up ($99 a month, billed by Halo). Every morning SparkReels looks for
                 what is new on them: new blog posts and guides, and your market report and events
                 page when they change. Pages already on your site when you add it are left alone, so
@@ -1099,7 +1099,7 @@ function FullGuide() {
                 <strong>Booking link</strong> for the business email.
               </span>
               <span className="block mt-1.5">
-                Each lead gets a card under <strong>Halo leads</strong> on AutoSparks. Nothing is written or made
+                Each lead gets a card on the <strong>Halo leads</strong> tab of HaloSparks. Nothing is written or made
                 until you press <strong>Write it</strong>: it writes the email and the video script (a welcome
                 for a buyer or seller, a spotlight for a business). Change the script by typing, or tap the mic
                 and say it. Then pick who says it: <strong>AI Avatar in Circle</strong> (about 5 to 15 minutes; for a business, <strong>AI Avatar</strong> in your usual look, up to 30),{" "}
@@ -2068,7 +2068,7 @@ function FullGuide() {
             <li><strong>Once:</strong> set up your profile, voice, avatar, CTA, YouTube and your email import address (Part 1)</li>
             <li><strong>Any time:</strong> on Home, tell Sparklee what you want, check her plan and approve it — then approve each video before it posts</li>
             <li><strong>Weekly:</strong> hit the mic and say it, tap a topic chip, or forward a report → generate script → Spark Video — about 5 minutes of your time</li>
-            <li><strong>Hands off:</strong> add your Halo site on AutoSparks, or forward an email, and approve the drafts that show up there — they make and post themselves</li>
+            <li><strong>Hands off:</strong> add your Halo site in Settings, or forward an email, and approve the drafts that show up on HaloSparks — they make and post themselves</li>
             <li><strong>Publish:</strong> one window sends it to YouTube and the other accounts you connected, with title, description, and tags attached</li>
             <li><strong>For a listing:</strong> a Classic photos only reel is free; Cinematic or a listing video uses one video</li>
             <li><strong>No photos and no camera:</strong> Voice over only makes a Scenes Reel from a topic, up to 3 minutes, for one video</li>

@@ -53,12 +53,15 @@ export async function getAllowance(db: Db, userId: string, opts: { touchLastActi
 
   // Grants live in feature_access, readable only by the service role, so
   // hasFeature uses the admin client whichever client `db` is.
-  const [campaignCalendar, sparkPodcast, sparkreelsMode] = await Promise.all([
+  const [campaignCalendar, sparkPodcast, sparkreelsMode, haloSiteCount] = await Promise.all([
     hasFeature(userId, CAMPAIGN_CALENDAR),
     // Spark Podcast's switch (2026-10-30).
     hasFeature(userId, "spark_podcast"),
     // SparkReels mode (2026-11-01, lib/sparkreels-mode.ts).
     hasFeature(userId, "sparkreels_mode"),
+    // A Halo site saved: the HaloSparks menu item (2026-12-07).
+    createAdminClient().from("halo_sites").select("id", { count: "exact", head: true }).eq("user_id", userId)
+      .then((r) => r.count ?? 0, () => 0),
   ]);
   // Quick Reels Templates: open to everyone since 2026-11-03.
   const videoTemplates = true;
@@ -93,6 +96,7 @@ export async function getAllowance(db: Db, userId: string, opts: { touchLastActi
     // Producer and up only (2026-10-30, the owner's call).
     sparkreelsMode,
     videoTemplates,
+    haloSites: haloSiteCount > 0,
     sparkPodcast: sparkPodcast && ["producer", "influencer", "admin"].includes(getAccessLevel(tierAndRole)),
     // AI images made this calendar month, with the same ceiling the image route enforces.
     images: {

@@ -455,6 +455,8 @@ export async function writeHaloDraft(
       customTopic: page.kind === "events" ? `What's happening this week: ${title}` : title,
       sourceText: read.text,
       sourceIsOwn: true,
+      // "For the full blog article, go to my website." (2026-12-07): a Halo site is theirs.
+      sourceUrl: page.url,
       city: profile.location_city?.trim() ?? "",
       state: profile.location_state?.trim() ?? "",
       month: now.toLocaleString("en-US", { month: "long", timeZone: tz }),

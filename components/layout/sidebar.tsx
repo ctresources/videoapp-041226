@@ -95,6 +95,13 @@ const NAV_ICONS: Record<string, ReactNode> = {
       <path d="M19 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
     </>
   ),
+  // HaloSparks (2026-12-07): a halo ring.
+  "/halosparks": (
+    <>
+      <ellipse cx="12" cy="6" rx="7" ry="2.5" />
+      <path d="M12 11l1.4 3.6L17 16l-3.6 1.4L12 21l-1.4-3.6L7 16l3.6-1.4z" />
+    </>
+  ),
   "/affiliate": (
     <>
       <path d="M12 3v18" />

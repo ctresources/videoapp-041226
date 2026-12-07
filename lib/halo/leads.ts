@@ -758,6 +758,6 @@ export async function startNewLead(admin: Admin, userId: string, l: LeadRow): Pr
     userId, kind: "needs",
     title: l.kind === "buyer" ? `New Halo lead: ${who}.` : `${who} asked to be featured on ${l.site || "your site"}.`,
     body: "Write a reply with a video on AutoSparks.",
-    actionLabel: "Open AutoSparks", actionHref: "/autosparks", dedupeKey: `halo-lead-${l.id}`,
+    actionLabel: "Open HaloSparks", actionHref: "/halosparks", dedupeKey: `halo-lead-${l.id}`,
   }).catch(() => {});
 }

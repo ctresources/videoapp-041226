@@ -25,6 +25,8 @@ export interface Account {
   sparkreelsMode: boolean;
   /** Video templates, while being tested (2026-11-02). */
   videoTemplates: boolean;
+  /** A Halo site saved: HaloSparks shows in the menus (2026-12-07). */
+  haloSites: boolean;
   level: AccessLevel;
   paid: boolean;
   /** Affiliate Program: paid, or canceled but paid through the period. */
@@ -50,6 +52,7 @@ function load(): Promise<Account | null> {
         sparkPodcast: !!a.sparkPodcast,
         sparkreelsMode: !!a.sparkreelsMode,
         videoTemplates: !!a.videoTemplates,
+        haloSites: !!a.haloSites,
         level,
         paid: isPaidLevel(level),
         affiliateEligible: !!a.affiliateEligible,

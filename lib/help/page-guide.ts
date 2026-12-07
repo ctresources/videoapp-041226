@@ -23,6 +23,7 @@ const PAGES: { name: string; match: (p: string) => boolean; steps: number[] }[] 
   { name: "Spark Studio (Create)", match: (p) => p === "/create", steps: [12, 13, 15, 17, 18, 19, 25] },
   { name: "the video editor (script, setup, Share Kit)", match: (p) => p.startsWith("/create/"), steps: [14, 15, 20, 21, 22] },
   { name: "AutoSparks", match: (p) => p.startsWith("/autosparks") || p.startsWith("/autopilot"), steps: [16] },
+  { name: "HaloSparks", match: (p) => p.startsWith("/halosparks"), steps: [16] },
   { name: "My Sparks", match: (p) => p.startsWith("/videos"), steps: [20, 21, 22, 26] },
   { name: "Social Accounts settings", match: (p) => p.startsWith("/settings/social") || p.startsWith("/social"), steps: [9, 21, 22] },
   { name: "CRM settings", match: (p) => p.startsWith("/settings/crm"), steps: [10, 16] },

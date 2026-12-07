@@ -694,25 +694,33 @@ function AlsoNew({ halo }: { halo: Halo }) {
   );
 }
 
-export function HaloDrafts({ halo, needsVideo, onOutOfVideos }: {
+/** The cards HaloSparks lists: not Sparklee's requests or holiday reels, which have their own sections. */
+export const haloSiteDrafts = (halo: Halo): HaloDraft[] =>
+  halo.drafts.filter((d) => d.source !== "sparklee" && d.source !== "holiday");
+
+/**
+ * Finished: posted, and (for a Halo post) on the post. They fold away once
+ * newer cards are there, and stay open while they're all there is
+ * (2026-10-26, the owner's ask). HaloSparks shows them on its Posted tab.
+ */
+export const isHaloDone = (d: HaloDraft) => d.status === "posted" && (d.source !== "halo" || !!d.on_halo_at);
+
+export function HaloDrafts({ halo, needsVideo, onOutOfVideos, view = "all" }: {
   halo: Halo;
   /** Drafts past the videos left this month (2026-10-24). */
   needsVideo: Set<string>;
   onOutOfVideos: () => void;
+  /** HaloSparks' tabs (2026-12-07): only the ones to do, or only the posted ones. */
+  view?: "all" | "todo" | "posted";
 }) {
   const { settings } = halo;
-  // Sparklee's own requests have their own section (SparkleeDrafts).
-  // Holiday reels have their own section (components/halo/holiday-reels.tsx).
-  const drafts = halo.drafts.filter((d) => d.source !== "sparklee" && d.source !== "holiday");
+  const drafts = haloSiteDrafts(halo);
   const [showDone, setShowDone] = useState(false);
   if (!settings || (!drafts.length && !halo.pages.length)) return null;
-  // Finished: posted, and (for a Halo post) on the post. They fold away once
-  // newer cards are there, and stay open while they're all there is
-  // (2026-10-26, the owner's ask).
-  const isDone = (d: HaloDraft) => d.status === "posted" && (d.source !== "halo" || !!d.on_halo_at);
-  const done = drafts.filter(isDone);
-  const open = drafts.filter((d) => !isDone(d));
-  const fold = done.length > 0 && open.length > 0;
+  const isDone = isHaloDone;
+  const done = view === "todo" ? [] : drafts.filter(isDone);
+  const open = view === "posted" ? [] : drafts.filter((d) => !isDone(d));
+  const fold = view === "all" && done.length > 0 && open.length > 0;
 
   // "November · 3 of 4 planned": the month of the next Halo day.
   const halos = drafts.filter((d) => d.source === "halo");
@@ -744,7 +752,9 @@ export function HaloDrafts({ halo, needsVideo, onOutOfVideos }: {
         </button>
       )}
       {(!fold || showDone) && done.map((d) => <Card key={d.id} d={d} halo={halo} needsVideo={needsVideo.has(d.id)} onOutOfVideos={onOutOfVideos} />)}
-      <AlsoNew halo={halo} />
+      {view === "todo" && !open.length && <p className="rounded-2xl border border-dashed border-spark-rule bg-white/60 px-5 py-8 text-center text-sm text-spark-ink-muted">Nothing to do right now.</p>}
+      {view === "posted" && !done.length && <p className="rounded-2xl border border-dashed border-spark-rule bg-white/60 px-5 py-8 text-center text-sm text-spark-ink-muted">Nothing posted yet.</p>}
+      {view !== "posted" && <AlsoNew halo={halo} />}
     </div>
   );
 }

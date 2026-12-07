@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HaloSparks — mockup</title>
+<style>
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f6f1e7; color: #1f1a14; }
+  .bar { display: flex; align-items: center; gap: 4px; padding: 0 24px; height: 52px; background: #fff; border-bottom: 1px solid #e8dfcf; }
+  .logo { font-weight: 800; margin-right: 18px; }
+  .bar a { padding: 14px 9px; font-size: 15px; color: #6b6255; text-decoration: none; white-space: nowrap; }
+  .bar a.on { color: #1f1a14; text-decoration: underline; text-decoration-color: #d18a1f; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+  .new { position: relative; }
+  .new::after { content: "NEW"; position: absolute; top: 4px; right: -14px; font-size: 9px; font-weight: 700; background: #d18a1f; color: #fff; border-radius: 99px; padding: 1px 5px; }
+  .note { max-width: 980px; margin: 14px auto 0; font-size: 13px; color: #8a6d3b; background: #fff6e4; border: 1px dashed #d18a1f; border-radius: 10px; padding: 8px 12px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; }
+  h1 { margin: 0; font-size: 30px; }
+  .link { font-size: 14px; font-weight: 600; color: #a3660f; text-decoration: none; }
+  .tabs { display: flex; gap: 8px; }
+  .tab { border: 1px solid #e8dfcf; background: #fff; border-radius: 99px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #6b6255; }
+  .tab.on { background: #1f1a14; color: #fff; border-color: #1f1a14; }
+  .month { margin-left: auto; font-size: 14px; color: #6b6255; align-self: center; }
+  .card { background: #fff; border: 1px solid #e8dfcf; border-radius: 18px; padding: 18px; display: flex; gap: 16px; }
+  .thumb { width: 136px; height: 76px; border-radius: 10px; flex-shrink: 0; background: linear-gradient(135deg,#2f3a2a,#7a8f5a); color: #ffe25a; font: 800 14px/1.1 Impact, sans-serif; padding: 8px; box-sizing: border-box; }
+  .when { font-weight: 700; font-size: 17px; }
+  .chip { display: inline-block; font-size: 14px; font-weight: 600; color: #1d5c86; background: #eaf3fa; border-radius: 99px; padding: 3px 10px; margin-left: 6px; }
+  .title { font-size: 18px; font-weight: 600; margin: 8px 0; }
+  .steps span { font-size: 13px; font-weight: 600; border-radius: 99px; padding: 3px 9px; margin-right: 4px; background: #f1ede5; color: #9a9184; }
+  .steps .done { background: #e6f5ea; color: #217a3c; }
+  .steps .cur { background: #1d3f8a; color: #fff; }
+  .url { display: block; margin-top: 8px; font-size: 14px; color: #1d5c86; }
+  .btns { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .b { border-radius: 12px; padding: 8px 15px; font-size: 15px; font-weight: 600; border: 2px solid #c88a2b; color: #a3660f; background: #fff; }
+  .b.main { background: #a3660f; color: #fff; border-color: #a3660f; }
+  .b.halo { background: #1f5b7a; color: #fff; border-color: #1f5b7a; }
+  .section { margin-top: 10px; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #9a9184; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="logo">SparkReels</span>
+    <a>Home</a><a>Spark Studio</a><a>My Sparks</a><a>AutoSparks</a>
+    <a class="on new">HaloSparks</a>
+    <a>Spark Tools</a><a>Spark Calendar</a><a>More ▾</a>
+  </div>
+  <div class="note">Mockup. HaloSparks shows only for accounts with a Halo site saved. The cards are the same ones you use now on AutoSparks.</div>
+
+  <main>
+    <div class="head">
+      <h1>HaloSparks</h1>
+      <a class="link">Halo settings →</a>
+    </div>
+
+    <div class="tabs">
+      <span class="tab on">To do · 2</span>
+      <span class="tab">Posted · 1</span>
+      <span class="tab">Halo leads</span>
+      <span class="month">December · 3 of 4</span>
+    </div>
+
+    <div class="card">
+      <div class="thumb">SUPPLY UP<br>RATES HIGH</div>
+      <div style="flex:1">
+        <span class="when">Wed, Dec 9, 9 AM</span><span class="chip">Halo · Market report</span>
+        <div class="title">Montgomery County, PA Market Report: November 2026 Prices, Rates and Inventory</div>
+        <div class="steps"><span class="cur">Draft</span><span>Made</span><span>Posted</span></div>
+        <span class="url">carmellathompson.com/market-report/ ↗</span>
+        <div class="btns"><span class="b main">Make video</span><span class="b">Setup</span><span class="b">Edit script</span><span class="b">Record it myself</span><span class="b">Skip</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="thumb" style="background:linear-gradient(135deg,#3b4a2b,#9fb37a)">BUYERS FINALLY<br>HAVE LEVERAGE</div>
+      <div style="flex:1">
+        <span class="when">Wed, Dec 16, 9 AM</span><span class="chip">Halo · Market report</span>
+        <div class="title">Montgomery County, PA Market Report: Prices, Inventory and Mortgage Rates in December 2026</div>
+        <div class="steps"><span class="cur">Draft</span><span>Made</span><span>Posted</span></div>
+        <span class="url">carmellathompson.com/market-report/ ↗</span>
+        <div class="btns"><span class="b main">Make video</span><span class="b">Setup</span><span class="b">Edit script</span><span class="b">Record it myself</span><span class="b">Skip</span></div>
+      </div>
+    </div>
+
+    <div class="section">Posted (on the Posted tab)</div>
+    <div class="card" style="opacity:.75">
+      <div class="thumb" style="background:linear-gradient(135deg,#1e2a1c,#56703f)">WHICH TRAIL<br>FITS YOU?</div>
+      <div style="flex:1">
+        <span class="when">Wed, Dec 2, 9 AM</span><span class="chip">Halo · Blog</span>
+        <div class="title">Blue Bell, PA Parks and Trails: Wentz Run, Armentrout Preserve and Green Ribbon Trail</div>
+        <div class="steps"><span class="done">Draft</span><span class="done">Made</span><span class="done">Posted</span></div>
+        <div class="btns"><span class="b">▷ Watch</span><span class="b halo">Put on my Halo post</span><span class="b">It's on my post</span></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

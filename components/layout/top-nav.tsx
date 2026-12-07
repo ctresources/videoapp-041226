@@ -62,7 +62,12 @@ const LOADING_NAV: NavItem[] = PAID_NAV.filter((i) => i.href === "/home" || i.hr
 
 export function navItemsFor(account: Account | null): NavItem[] {
   if (!account) return LOADING_NAV;
-  if (account.paid) return PAID_NAV;
+  // HaloSparks right after AutoSparks, for accounts with a Halo site (2026-12-07).
+  if (account.paid) {
+    return account.haloSites
+      ? PAID_NAV.flatMap((i) => (i.href === "/autosparks" ? [i, { href: "/halosparks", label: "HaloSparks", from: "lg" as const }] : [i]))
+      : PAID_NAV;
+  }
   // Canceled but paid through the period: the Affiliate page stays theirs
   // until it ends (lib/access.ts isAffiliateEligible), so its menu item does too.
   if (account.affiliateEligible) {
