@@ -407,6 +407,10 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
    * their own. A take recorded over them is saved as AI-made.
    */
   const [brollIsScenes, setBrollIsScenes] = useState(false);
+  /** The clip the open camera was built with (null: none, or it didn't load). */
+  const compositeClipRef = useRef<string | null>(null);
+  /** Whether AI scenes were really behind you when this take started. */
+  const takeHadScenesRef = useRef(false);
   const [scenesBusy, setScenesBusy] = useState(false);
   /** Open the take on the clip, full screen, with a title, before you appear. */
   const [openOnClip, setOpenOnClip] = useState(false);
@@ -862,6 +866,8 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
           });
           composite.setSmoothSkin(smoothSkinRef.current);
           compositeRef.current = composite;
+          // The clip this camera really carries; null if none or it failed to load.
+          compositeClipRef.current = !screen && composite.hasVideoBroll ? brollVideoUrl : null;
           setBrandedActive(true);
           if (composite.musicUnavailable) {
             toast("That music track wouldn't load — recording without a music bed.", { icon: "🎵" });
@@ -955,7 +961,25 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
     void openCamera().finally(() => setReshaping(false));
   }, [reshapeTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /**
+   * A clip or AI scenes chosen while the camera is already open (2026-12-06).
+   * What plays behind you is fixed when the camera opens, so Joe Masalta's
+   * scenes, finished a few seconds after he reopened it, never appeared in
+   * his take. Not recording: reopen the camera, as a shape change does.
+   * Recording: that take carries on as it is; the next one has them.
+   */
+  useEffect(() => {
+    if (!streamRef.current || screenMode) return;
+    if (compositeClipRef.current === brollVideoUrl) return;
+    if (isRecording) {
+      if (brollVideoUrl) toast("Your scenes are ready. They'll be behind you on your next take.", { duration: 7000 });
+      return;
+    }
+    setReshapeTick((n) => n + 1);
+  }, [brollVideoUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function closeCamera() {
+    compositeClipRef.current = null;
     compositeRef.current?.destroy();
     compositeRef.current = null;
     previewStreamRef.current = null;
@@ -1144,6 +1168,8 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
 
     recorder.start(200);
     recorderRef.current = recorder;
+    // Whether AI scenes are really behind you in this take, for the AI-made mark.
+    takeHadScenesRef.current = brollIsScenes && !!compositeRef.current?.hasVideoBroll;
     setIsRecording(true);
     setIsPaused(false);
     setSeconds(0);
@@ -1411,8 +1437,9 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       title,
       script: promptScript,
       videoType: videoTypeForSize(size),
-      // Only when the scenes were actually in the picture.
-      aiScenes: brollIsScenes && !!brollVideoUrl && brandedLook,
+      // Only when the scenes were actually in the picture: read from the
+      // composite when the take started, not from what was chosen since.
+      aiScenes: takeHadScenesRef.current,
       // Record My Screen is paid plans only; the save route checks (2026-10-28).
       screen: screenMode,
       // The photos attached, for Record again in My Sparks (2026-10-21).

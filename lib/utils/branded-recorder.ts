@@ -717,6 +717,8 @@ export class BrandedComposite {
 
   /** True once at least one photo survived loading and can be used as b-roll. */
   get hasBroll(): boolean { return this.photos.length > 0 || this.brollVideoEl !== null; }
+  /** Whether a clip (your own or AI scenes) loaded and will play behind you. */
+  get hasVideoBroll(): boolean { return this.brollVideoEl !== null; }
 
   /**
    * Replace the b-roll after init.
