@@ -1238,7 +1238,7 @@ function FullGuide() {
                 <strong>AI scenes</strong>: short realistic scenes made with AI,
                 one for each part of what you&apos;re about to say, in order. People appear only from
                 behind or at a distance, and it is never your town or a real property. Scenes take
-                about three minutes to make and are <strong>free on paid plans</strong>, up to 3 sets
+                about three minutes to make and are <strong>free on paid plans</strong>, up to 5 sets
                 a day. Write the script first, because the scenes are made from it. Choosing a clip or
                 scenes turns on Branded Look, which draws the background.
               </span>

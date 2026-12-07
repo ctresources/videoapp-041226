@@ -2434,7 +2434,7 @@ function CreatePageInner() {
         </div>
         <div className={behindTile(behindChoice === "scenes")}>
           <p className="text-sm font-bold text-spark-ink">✨ AI scenes</p>
-          {/* Free on paid plans, 3 a day; not on the free plan (2026-12-07). */}
+          {/* Free on paid plans, 5 a day; not on the free plan (2026-12-07). */}
           <p className="mt-0.5 text-[11.5px] text-spark-ink-muted">
             {account && !account.paid ? "Made from your script · paid plans" : "Made from your script · free"}
           </p>

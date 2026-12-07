@@ -33,7 +33,7 @@ export const maxDuration = 300;
 const SCENES = 6;
 const SECONDS_EACH = 8;
 /** Sets of AI scenes a paid account may make a day (2026-12-07). */
-const SCENES_PER_DAY = 3;
+const SCENES_PER_DAY = 5;
 
 export async function POST(req: NextRequest) {
   const started = Date.now();
