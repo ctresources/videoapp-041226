@@ -438,7 +438,7 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       try { data = raw ? JSON.parse(raw) : {}; } catch { /* a timeout does not answer in JSON */ }
       if (!res.ok || !data.url) {
         throw new Error(data.error || (res.status === 504
-          ? "That took too long, so nothing was taken from your plan. Try again."
+          ? "That took too long. Try again."
           : `Could not make the scenes (error ${res.status}).`));
       }
       const file = await fetch(data.url);

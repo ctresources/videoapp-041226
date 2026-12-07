@@ -13,8 +13,9 @@
  * generic, American, unpeopled, no lettering, never a real place or property.
  * A take recorded over them is marked AI-made when it is saved.
  *
- * Counts as one short video, taken only once the file exists. Recording
- * yourself is free; this is the one part of it that costs something to make.
+ * Free on paid plans since 2026-12-07 (the owner's call), up to
+ * SCENES_PER_DAY sets a day in the agent's own time zone; not offered on the
+ * free plan. Each set costs us about $1.20 to $1.45 to make.
  */
 import { hasAdminPerks, staffCapMessage } from "@/lib/utils/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -22,14 +23,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { cameraGateResponse } from "@/lib/utils/free-trial";
 import { makeSceneClips, planScenes, planScenesForBeats, SCENES_MIN, type SceneLook } from "@/lib/api/scene-clips";
 import { beatsFromWords } from "@/lib/utils/script-beats";
-import { ALLOWANCE_SELECT, chargeFor, chargeOneVideo, type AllowanceColumns } from "@/lib/utils/video-allowance";
 import { joinSceneClips } from "@/lib/api/scene-footage";
+import { getAccessLevel, isPaidLevel } from "@/lib/access";
+import { DEFAULT_TIME_ZONE, dayKey, isValidTimeZone, zonedToUtc } from "@/lib/utils/time-zone";
 import { NextRequest, NextResponse } from "next/server";
 
 export const maxDuration = 300;
 
 const SCENES = 6;
 const SECONDS_EACH = 8;
+/** Sets of AI scenes a paid account may make a day (2026-12-07). */
+const SCENES_PER_DAY = 3;
 
 export async function POST(req: NextRequest) {
   const started = Date.now();
@@ -51,7 +55,7 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
-    .select(`role, subscription_tier, first_video_generated_at, ${ALLOWANCE_SELECT}`)
+    .select("role, subscription_tier, time_zone")
     .eq("id", user.id)
     .single();
   const p = (profile ?? {}) as Record<string, string | null>;
@@ -59,16 +63,32 @@ export async function POST(req: NextRequest) {
   // Staff accounts have a monthly cap (2026-10-23).
   const capMsg = await staffCapMessage(admin, user.id, p.role);
   if (capMsg) return NextResponse.json({ error: capMsg, code: "staff_cap" }, { status: 402 });
-  if (!isAdmin && !chargeFor((profile ?? {}) as Partial<AllowanceColumns>, "short")) {
+  // Paid plans only (2026-12-07).
+  if (!isAdmin && !isPaidLevel(getAccessLevel(p))) {
     return NextResponse.json(
-      {
-        code: "out_of_videos",
-        kind: "short",
-        tier: p.subscription_tier ?? "free",
-        error: "Scenes to play behind you use one short video and you have none left. Your photos or a clip of your own are free.",
-      },
-      { status: 402 },
+      { code: "paid_only", error: "AI scenes are on the paid plans. See plans in Billing." },
+      { status: 403 },
     );
+  }
+  // Free, but SCENES_PER_DAY a day, counted in the agent's own day.
+  if (!isAdmin) {
+    const tz = isValidTimeZone(p.time_zone) ? p.time_zone : DEFAULT_TIME_ZONE;
+    const dayStart = zonedToUtc(dayKey(new Date(), tz), "00:00", tz);
+    const { count } = await admin
+      .from("api_usage_log")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("endpoint", "scene-footage")
+      .gte("created_at", dayStart.toISOString());
+    if ((count ?? 0) >= SCENES_PER_DAY) {
+      return NextResponse.json(
+        {
+          code: "scenes_daily_limit",
+          error: `You've made ${SCENES_PER_DAY} sets of AI scenes today. Make more tomorrow, or use your photos or your own footage.`,
+        },
+        { status: 429 },
+      );
+    }
   }
 
   try {
@@ -98,7 +118,7 @@ export async function POST(req: NextRequest) {
       .filter((c): c is NonNullable<typeof c> => !!c);
     if (made.length < SCENES_MIN) {
       return NextResponse.json(
-        { error: "Not enough scenes could be made this time, so nothing was taken from your plan. Try again in a minute." },
+        { error: "Not enough scenes could be made this time. Try again in a minute." },
         { status: 502 },
       );
     }
@@ -109,19 +129,12 @@ export async function POST(req: NextRequest) {
     if (upErr) throw new Error(`Could not save the scenes: ${upErr.message}`);
     const { data: { publicUrl } } = admin.storage.from("assets").getPublicUrl(path);
 
-    let charged: Awaited<ReturnType<typeof chargeOneVideo>> = null;
-    if (!isAdmin) {
-      charged = await chargeOneVideo(admin, user.id, "short");
-      // The free video starts the 30-day clock, whichever kind of video it was.
-      if (charged && (p.subscription_tier ?? "free") === "free" && !p.first_video_generated_at) {
-        await admin.from("profiles").update({ first_video_generated_at: new Date().toISOString() }).eq("id", user.id);
-      }
-    }
+    // Free: nothing taken from the plan. This row is what the daily limit counts.
     await admin.from("api_usage_log").insert({
       user_id: user.id,
       api_provider: "heygen",
       endpoint: "scene-footage",
-      credits_used: charged ? 1 : 0,
+      credits_used: 0,
       response_status: 200,
     });
 
@@ -129,7 +142,7 @@ export async function POST(req: NextRequest) {
       url: publicUrl,
       scenes: made.length,
       seconds: Math.round(made.reduce((sum, c) => sum + c.seconds, 0)),
-      charged: !!charged || isAdmin,
+      charged: false,
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Could not make the scenes";

@@ -61,6 +61,7 @@ import { BASE_AUDIENCES, MAX_AUDIENCE_LENGTH } from "@/lib/utils/audiences";
 import { SOURCE_CHAR_LIMIT } from "@/lib/utils/source-limit";
 import { useCustomAudiences } from "@/lib/hooks/use-custom-audiences";
 import { useAccount } from "@/lib/hooks/use-account";
+import { UPGRADE_HREF } from "@/lib/access";
 import {
   RENDERED_SCRIPT_LENGTHS,
   ceilMinutesFor,
@@ -2433,8 +2434,18 @@ function CreatePageInner() {
         </div>
         <div className={behindTile(behindChoice === "scenes")}>
           <p className="text-sm font-bold text-spark-ink">✨ AI scenes</p>
-          <p className="mt-0.5 text-[11.5px] text-spark-ink-muted">Made from your script · uses 1 short video</p>
-          {behindChoice === "scenes" && behindClip ? (
+          {/* Free on paid plans, 3 a day; not on the free plan (2026-12-07). */}
+          <p className="mt-0.5 text-[11.5px] text-spark-ink-muted">
+            {account && !account.paid ? "Made from your script · paid plans" : "Made from your script · free"}
+          </p>
+          {account && !account.paid ? (
+            <Link
+              href={UPGRADE_HREF}
+              className="mt-2 inline-block rounded-lg border border-spark-rule bg-white px-2.5 py-1 text-xs font-semibold text-spark-ink"
+            >
+              See plans
+            </Link>
+          ) : behindChoice === "scenes" && behindClip ? (
             <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-spark-rule bg-white px-2 py-1 text-xs">
               <span className="min-w-0 truncate text-spark-ink">{behindClip.name}</span>
               <button type="button" onClick={() => chooseBehindClip(null)} className="shrink-0 text-spark-ink-faint underline">Remove</button>
