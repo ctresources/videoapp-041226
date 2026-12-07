@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublishModal } from "@/components/social/PublishModal";
 import { isReviewRequest } from "@/lib/utils/review-request";
+import { sourceLinkFrom, withSourceLinkDescription } from "@/lib/utils/source-link";
 import { VideoPreviewModal } from "@/components/videos/VideoPreviewModal";
 import { TranslateModal } from "@/components/videos/TranslateModal";
 import { createClient } from "@/lib/supabase/client";
@@ -1670,11 +1671,14 @@ function VideosContent() {
         // The SEO step can time out during script generation, leaving
         // youtube_description empty — fall back to the script's own
         // description, then hook + script, so publish never starts blank.
-        const fallbackDescription =
+        // The page the script came from goes first (2026-12-07).
+        const fallbackDescription = withSourceLinkDescription(
           proj?.seo_data?.youtube_description ||
           proj?.ai_script?.description ||
           [proj?.ai_script?.hook, proj?.ai_script?.script].filter(Boolean).join("\n\n").slice(0, 4900) ||
-          "";
+          "",
+          sourceLinkFrom(proj?.ai_script),
+        );
         /**
          * A dub carries the SOURCE project, so these project-derived defaults
          * are in the wrong language for it. Passing nothing lets the modal

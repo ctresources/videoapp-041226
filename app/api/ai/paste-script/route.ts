@@ -7,6 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { learnMyVoice } from "@/lib/api/my-voice";
 import { withoutCameraNotes } from "@/lib/utils/camera-notes";
+import { resolveSourceLink } from "@/lib/api/source-link";
+import { withSourceLinkDescription } from "@/lib/utils/source-link";
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
@@ -29,6 +31,8 @@ export async function POST(req: NextRequest) {
     purpose?: string;
     /** Their own words, not a script AI wrote for them: My voice learns from it. */
     ownWords?: boolean;
+    /** The link the script came from (2026-12-07): goes at the top of the description. */
+    sourceUrl?: string;
     /**
      * Make one like this (2026-11-16): the settings read from the video the
      * agent loves, so setup opens on them. Each can still be changed there.
@@ -74,6 +78,8 @@ export async function POST(req: NextRequest) {
   }
 
   const admin = createAdminClient();
+  // Spoken as written, so the script is left alone; only the description gets the link.
+  const link = await resolveSourceLink(admin, user.id, body.sourceUrl);
 
   // Use provided hook, or fall back to first sentence of script
   const firstSentence = script.trim().split(/(?<=[.!?])\s+/)[0] ?? script.trim().slice(0, 120);
@@ -137,6 +143,7 @@ export async function POST(req: NextRequest) {
     tone: body.tone?.trim() || null,
     purpose: body.purpose?.trim() || null,
     ...likeFields,
+    ...(link && { source_url: link.url, source_own: link.own }),
   };
 
   const { data: project, error: projectError } = await admin
@@ -153,7 +160,7 @@ export async function POST(req: NextRequest) {
         meta_title: title,
         meta_description: firstSentence,
         youtube_title: title,
-        youtube_description: firstSentence,
+        youtube_description: withSourceLinkDescription(firstSentence, link),
         instagram_caption: "",
         hashtags: [],
         keywords,

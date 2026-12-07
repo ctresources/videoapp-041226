@@ -101,6 +101,19 @@ async function safeJson(res: Response): Promise<Record<string, unknown>> {
   try { return JSON.parse(text); } catch { return {}; }
 }
 
+/**
+ * A web page read in as source material (2026-12-07): its address and the text
+ * it gave. The script written from it says where the full article is and the
+ * description links it, but only while that text is still what is attached.
+ */
+type FetchedLink = { url: string; text: string };
+const sourceHead = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 200);
+function linkFor(link: FetchedLink | null, ...texts: string[]): string | undefined {
+  if (!link) return undefined;
+  const head = sourceHead(link.text);
+  return head && texts.some((t) => sourceHead(t ?? "") === head) ? link.url : undefined;
+}
+
 type Step = "input" | "uploading" | "transcribing" | "done";
 // One mode per tab. "content" used to be a fifth, a merged tab that showed a
 // chooser routing into "paste" or "listing" — those two are their own tabs
@@ -617,6 +630,9 @@ function CreatePageInner() {
   // and seeing a box rather than three buttons says what the panel is for.
   const [blogSrcMode, setBlogSrcMode] = useState<DocMode>("text");
   const [blogSrcText, setBlogSrcText] = useState("");
+  const [blogSrcLink, setBlogSrcLink] = useState<FetchedLink | null>(null);
+  const [pasteLink, setPasteLink] = useState<FetchedLink | null>(null);
+  const [cameraLink, setCameraLink] = useState<FetchedLink | null>(null);
   const [blogSrcName, setBlogSrcName] = useState("");
   const [blogSrcUrlInput, setBlogSrcUrlInput] = useState("");
   const [blogSrcUploading, setBlogSrcUploading] = useState(false);
@@ -1223,7 +1239,7 @@ function CreatePageInner() {
           // see buildCustomRequest for the rules it is handed with.
           // Their own draft is edited and expanded; someone else's piece is
           // covered and rewritten. The writer is told which it is.
-          ...(attached && { sourceText: attached, sourceIsOwn: ownWriting }),
+          ...(attached && { sourceText: attached, sourceIsOwn: ownWriting, sourceUrl: linkFor(blogSrcLink, attached) }),
           audience: spoken?.audience || locAudience || undefined,
           tone: spoken?.tone || locTone || undefined,
           ctaPreference: locCta || undefined,
@@ -1432,6 +1448,7 @@ function CreatePageInner() {
       const body = await safeJson(res);
       if (!res.ok) throw new Error((body?.error as string) || "Failed to fetch URL");
       setBlogSrcText(body.text as string);
+      setBlogSrcLink({ url: String(body.url || blogSrcUrlInput.trim()), text: String(body.text ?? "") });
       try { setBlogSrcName(new URL(body.url as string).hostname.replace("www.", "")); } catch { setBlogSrcName("Web page"); }
       setBlogSrcEmailId(null);
       toast.success(`Page read — your ${blogOnly ? "article" : "script"} will be written from it.`);
@@ -1660,6 +1677,7 @@ function CreatePageInner() {
       // Word for word (2026-11-11, the owner's ask): the article IS the script,
       // so it fills Your Script as written and is not attached as well.
       const ownWords = pasteSource === "own";
+      setPasteLink({ url: String(body.url || pastePdfUrlInput.trim()), text: String(body.text ?? "") });
       if (ownWords) {
         setPasteScript(body.text as string);
         setPastePdfUrlInput("");
@@ -1716,6 +1734,7 @@ function CreatePageInner() {
           text: source,
           length: pasteScriptLength,
           budget: pasteScriptBudget,
+          sourceUrl: linkFor(pasteLink, source),
         }),
       });
       const data = await safeJson(res);
@@ -1748,6 +1767,7 @@ function CreatePageInner() {
       const body = await safeJson(res);
       if (!res.ok) throw new Error((body?.error as string) || "Failed to fetch URL");
       setCameraPdfText(body.text as string);
+      setCameraLink({ url: String(body.url || cameraPdfUrlInput.trim()), text: String(body.text ?? "") });
       setCameraPdfUrl(body.url as string);
       try { setCameraPdfName(new URL(body.url as string).hostname.replace("www.", "")); } catch { setCameraPdfName("URL"); }
       const found = (Array.isArray(body.photoUrls) ? body.photoUrls as string[] : []);
@@ -1783,6 +1803,7 @@ function CreatePageInner() {
         // names no town cannot be given one by the CTA alone.
         body: JSON.stringify({
           pdfText: pastePdfText || undefined,
+          sourceUrl: linkFor(pasteLink, pastePdfText),
           // The optional focus line (2026-10-24); the writer reads a topic
           // given with a source as "focus the script on this".
           ...(pasteAiTopic.trim() && { topic: pasteAiTopic.trim() }),
@@ -1914,6 +1935,7 @@ function CreatePageInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           pdfText: cameraPdfText || undefined,
+          sourceUrl: linkFor(cameraLink, cameraPdfText),
           photoCount: cameraPhotos.length,
           length: cameraScriptLength,
           city: locCity.trim() || undefined,
@@ -1963,6 +1985,8 @@ function CreatePageInner() {
           length: pasteScriptLength,
           // Their own finished words (word for word): My voice learns from them.
           ownWords: pasteSource === "own",
+          // The page the script came from: linked at the top of the description.
+          sourceUrl: linkFor(pasteLink, pasteScript, pasteBlogText, pastePdfText),
           ...briefFields(),
         }),
       });
@@ -5487,6 +5511,8 @@ function CreatePageInner() {
             <CameraRecorder
               initialScreen={screenRecord}
               brief={briefFields()}
+              // Only for a script written from the attached page (2026-12-07).
+              sourceUrl={cameraSource === "uploads" && cameraGeneratedScript ? linkFor(cameraLink, cameraPdfText) : undefined}
               onPhaseChange={setCameraPhase}
               onSaved={sellerReturn ? (s) => setSellerTakeId(s.videoId) : undefined}
               city={locCity || undefined}

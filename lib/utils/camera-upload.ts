@@ -93,6 +93,8 @@ export async function uploadCameraRecording(
     audience?: string;
     tone?: string;
     purpose?: string;
+    /** The link the script was written from: top of the description (2026-12-07). */
+    sourceUrl?: string;
   } = {},
 ): Promise<{ videoId: string; title: string; projectId: string | null; alreadySaved?: boolean }> {
   const put = await putCameraTake(blob, opts.idempotencyKey);

@@ -13,6 +13,8 @@ import {
 import { PLAIN_COPY_RULES, plainCopy } from "@/lib/utils/copy-style";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { FAIR_HOUSING_GUARDRAIL } from "@/lib/utils/fair-housing";
+import { resolveSourceLink } from "@/lib/api/source-link";
+import { SOURCE_LINE_WORDS, withSourceLine } from "@/lib/utils/source-link";
 import { NextRequest, NextResponse } from "next/server";
 
 // Summarising a long blog post is one model call over a large input.
@@ -49,11 +51,13 @@ export async function POST(req: NextRequest) {
   const gate = await freeTrialGateResponse(user.id, { preVideo: "toward-video" });
   if (gate) return gate;
 
-  const body = (await req.json()) as { text?: string; length?: string; budget?: number; community?: string };
+  const body = (await req.json()) as { text?: string; length?: string; budget?: number; community?: string; sourceUrl?: string };
   const source = (body.text ?? "").trim();
   const rules = await writerRulesFor(createAdminClient(), user.id, {
     community: typeof body.community === "string" ? body.community : undefined,
   });
+  // Read from a link (2026-12-07): the script ends saying where the full article is.
+  const link = await resolveSourceLink(createAdminClient(), user.id, body.sourceUrl);
 
   if (source.length < 200) {
     return NextResponse.json(
@@ -233,7 +237,11 @@ export async function POST(req: NextRequest) {
   const spoken = titleMatch ? replied.slice(titleMatch[0].length).trim() : replied;
 
   // Nothing said twice (2026-11-18), before it is counted.
-  const script = clampScript(scriptWithoutRepeats(plainCopy(spoken)), cap);
+  // The closing line is added at render, so the link line simply ends it; room is kept for it.
+  const script = withSourceLine(
+    clampScript(scriptWithoutRepeats(plainCopy(spoken)), Math.max(50, cap - (link ? SOURCE_LINE_WORDS : 0))),
+    link,
+  );
   const words = script.split(/\s+/).length;
 
   return NextResponse.json({

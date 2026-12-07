@@ -36,6 +36,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { geminiKey } from "@/lib/api/gemini";
 import { makeTakeTips } from "@/lib/video/take-tips";
+import { resolveSourceLink } from "@/lib/api/source-link";
+import { withSourceLinkDescription } from "@/lib/utils/source-link";
 
 // 300 since take tips (2026-11-15): they run after the reply, inside this budget.
 export const maxDuration = 300;
@@ -84,6 +86,8 @@ export async function POST(req: NextRequest) {
   /** Recorded over scenes made with AI: marked for publishing, and said in the description. */
   let aiScenes = false;
   let cameraPhotos: string[] = [];
+  /** The link the script was written from (2026-12-07), as sent; checked below. */
+  let sourceUrl = "";
 
   const contentType = req.headers.get("content-type") || "";
 
@@ -105,7 +109,9 @@ export async function POST(req: NextRequest) {
       audience?: string;
       tone?: string;
       purpose?: string;
+      sourceUrl?: string;
     };
+    sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl : "";
     brief = {
       audience: body.audience?.trim().slice(0, 120) || "",
       tone: body.tone?.trim().slice(0, 40) || "",
@@ -464,6 +470,32 @@ export async function POST(req: NextRequest) {
       }
     } catch (err) {
       console.error("[save-camera-recording] brief write failed (non-fatal):", err);
+    }
+  }
+
+  // Written from a link (2026-12-07): the link at the top of the description,
+  // and kept on the script so Publish and My Sparks put it there too.
+  const link = spokenScript ? await resolveSourceLink(admin, user.id, sourceUrl) : null;
+  if (link) {
+    try {
+      const { data: row } = await admin
+        .from("projects")
+        .select("ai_script, seo_data")
+        .eq("id", resolvedProjectId)
+        .single();
+      const r = row as { ai_script: Record<string, unknown> | null; seo_data: Record<string, unknown> | null } | null;
+      const ai = r?.ai_script ?? { title, script: spokenScript, hook, cta, keywords: [] };
+      const seo = r?.seo_data ?? {};
+      const desc = typeof seo.youtube_description === "string" ? seo.youtube_description : "";
+      await admin
+        .from("projects")
+        .update({
+          ai_script: { ...ai, source_url: link.url, source_own: link.own },
+          seo_data: { ...seo, youtube_description: withSourceLinkDescription(desc, link) },
+        })
+        .eq("id", resolvedProjectId);
+    } catch (err) {
+      console.error("[save-camera-recording] link write failed (non-fatal):", err);
     }
   }
 

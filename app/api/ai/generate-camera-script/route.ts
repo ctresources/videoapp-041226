@@ -16,6 +16,8 @@ import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { writerRulesFor } from "@/lib/api/writer-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSparkreelsMode, sparkreelsFacts } from "@/lib/sparkreels-mode";
+import { resolveSourceLink } from "@/lib/api/source-link";
+import { sourceLinkLine, withSourceLine } from "@/lib/utils/source-link";
 
 const PERPLEXITY_API = "https://api.perplexity.ai";
 
@@ -27,7 +29,7 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { topic, pdfText, photoCount, length, city, state, unbranded, audience, tone, purpose, targetWords, community } = await req.json();
+  const { topic, pdfText, photoCount, length, city, state, unbranded, audience, tone, purpose, targetWords, community, sourceUrl } = await req.json();
   // Who it is for, how it sounds, what it is for: the same brief, and the same
   // guidance text, a market script is written under. Absent means as before.
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
@@ -110,6 +112,11 @@ export async function POST(req: NextRequest) {
 ${promo}` : null;
   // My voice (2026-11-18): read off the teleprompter the way they talk; since
   // 2026-12-04 also in their Video Language, for the community chosen.
+  // Written from a link (2026-12-07): say where the full article is, just
+  // before the closing line. Never on an unbranded cut (no website, no
+  // pointing anywhere) or the SparkReels promo.
+  const link = hasDocs && !isUnbranded && !promo ? await resolveSourceLink(createAdminClient(), user.id, sourceUrl) : null;
+  const linkRule = link ? `\n- Just before the closing line, say this sentence exactly: "${sourceLinkLine(link)}"` : "";
   const voiceRule = promo ? "" : await writerRulesFor(createAdminClient(), user.id, {
     community: typeof community === "string" ? community : undefined,
   });
@@ -134,7 +141,7 @@ ${photoLine}${topicLine}
 Rules:
 - Open with a strong hook sentence that grabs attention immediately${marketRule}
 - Natural spoken language, short punchy sentences
-- Draw on specific details from the source material${ctaRule}
+- Draw on specific details from the source material${ctaRule}${linkRule}
 - ${lengthRule}${depthRule}
 - Return ONLY the script text — no title, no labels, no markdown`;
   } else {
@@ -195,7 +202,8 @@ Rules:
     if (!script) throw new Error("Empty response from AI");
 
     // Nothing read twice off the teleprompter (2026-11-18).
-    return NextResponse.json({ script: scriptWithoutRepeats(script) });
+    // The link line is checked for and put in if the writer left it out.
+    return NextResponse.json({ script: withSourceLine(scriptWithoutRepeats(script), link, { beforeClosing: true }) });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to generate script";
     console.error("[generate-camera-script]", msg);

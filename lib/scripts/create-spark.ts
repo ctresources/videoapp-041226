@@ -18,6 +18,8 @@ import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { writerContextFor, writerRules, pickCommunity } from "@/lib/api/writer-rules";
 import { isSparkreelsMode, sparkreelsFacts } from "@/lib/sparkreels-mode";
 import { noteProbe } from "@/lib/security/probe";
+import { resolveSourceLink } from "@/lib/api/source-link";
+import { SOURCE_LINE_WORDS, withSourceLine, withSourceLinkDescription } from "@/lib/utils/source-link";
 import type { ServiceResult } from "@/lib/content/service-result";
 
 /**
@@ -48,6 +50,8 @@ export interface CreateSparkBody {
   sourceText?: string;
   /** True when that material is the agent's own draft rather than someone else's piece. */
   sourceIsOwn?: boolean;
+  /** The link that material was read from, when it came from one (2026-12-07). */
+  sourceUrl?: string;
   audience?: string;
   tone?: string;
   ctaPreference?: string;
@@ -81,7 +85,7 @@ export async function createSparkScript(
   } = {},
 ): Promise<ServiceResult> {
   const {
-    videoType, city, state, zip, month, year, customTopic, sourceText, sourceIsOwn,
+    videoType, city, state, zip, month, year, customTopic, sourceText, sourceIsOwn, sourceUrl,
     audience, tone, ctaPreference, purpose, videoLength, videoPlatform, shortScript,
     avatarStyle, renderMode, regenerateOnly, blogOnly, community,
   } = body;
@@ -191,7 +195,13 @@ export async function createSparkScript(
   const ctaClamped = clampScript(parsed.cta, 200);
   const ctaWordCount = ctaClamped.trim().split(/\s+/).filter(Boolean).length;
   // Nothing said twice, the hook included (2026-11-18), before it is counted.
-  const scriptClamped = clampScript(scriptWithoutRepeats(parsed.script, parsed.hook), Math.max(50, cap - ctaWordCount));
+  // Written from a link (2026-12-07): where the full article is, just before
+  // the closing line, which is added at render. Room is kept for it.
+  const link = typeof sourceText === "string" && sourceText.trim() ? await resolveSourceLink(admin, userId, sourceUrl) : null;
+  const scriptClamped = withSourceLine(
+    clampScript(scriptWithoutRepeats(parsed.script, parsed.hook), Math.max(50, cap - ctaWordCount - (link ? SOURCE_LINE_WORDS : 0))),
+    link,
+  );
 
   const aiScript = {
     title: parsed.title,
@@ -220,6 +230,7 @@ export async function createSparkScript(
     // The community this video speaks to ("" = none), read back by the blog,
     // Share Kit and redo writers.
     community: videoCommunity,
+    ...(link && { source_url: link.url, source_own: link.own }),
     video_length: videoLength === "long" ? "long" : "standard",
     video_platform: videoPlatform === "reel" ? "reel" : "youtube",
     ...(renderMode === "voice_only" || renderMode === "avatar_voice" ? { render_mode: renderMode } : {}),
@@ -268,7 +279,7 @@ export async function createSparkScript(
     blog_intro: blogAllowed ? parsed.blog_intro : "",
     sources: parsed.sources,
     youtube_title: ytMeta?.youtube_title || parsed.title,
-    youtube_description: ytMeta?.youtube_description || parsed.description || parsed.hook,
+    youtube_description: withSourceLinkDescription(ytMeta?.youtube_description || parsed.description || parsed.hook, link),
   };
 
   if (regenerateOnly) {

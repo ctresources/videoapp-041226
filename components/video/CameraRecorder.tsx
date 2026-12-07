@@ -132,12 +132,14 @@ function formatTime(s: number) {
   return `${m}:${sec}`;
 }
 
-export function CameraRecorder({ initialScreen = false, brief, city, state, initialScript, initialUnbranded = false, freestyle = false, scriptSourceAbove = false, noRewrite = false, initialShape, scriptLength, onScriptLengthChange, photos = [], behindClip = null, onBehindClipChange, scenesRequest = 0, onScenesBusy, onScriptWords, setupHidden = false, behindYou, brollOff = false, onPhaseChange, onSaved, micTools = true, qaMode = false, simple = false }: {
+export function CameraRecorder({ initialScreen = false, brief, city, state, initialScript, initialUnbranded = false, freestyle = false, scriptSourceAbove = false, noRewrite = false, initialShape, scriptLength, onScriptLengthChange, photos = [], behindClip = null, onBehindClipChange, scenesRequest = 0, onScenesBusy, onScriptWords, setupHidden = false, behindYou, brollOff = false, onPhaseChange, onSaved, micTools = true, qaMode = false, simple = false, sourceUrl }: {
   city?: string; state?: string; initialScript?: string;
   /** Start with Record your screen on: chosen under the Camera/Teleprompter card on Create. */
   initialScreen?: boolean;
   /** Audience, tone and purpose from the Create page: shapes a sparked script and is saved with the take. */
   brief?: { audience?: string; tone?: string; purpose?: string };
+  /** The link the script was written from (2026-12-07): saved for the description. */
+  sourceUrl?: string;
   /**
    * No script at all — you talk, we keep what you said.
    *
@@ -1457,6 +1459,8 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       audience: brief?.audience,
       tone: brief?.tone,
       purpose: brief?.purpose,
+      // Only with a script read off the teleprompter; freestyle reads nothing.
+      sourceUrl: promptScript.trim() ? sourceUrl : undefined,
     };
   }
 
@@ -1538,6 +1542,7 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
         audience: record.audience,
         tone: record.tone,
         purpose: record.purpose,
+        sourceUrl: record.sourceUrl,
         // Same id on every attempt, so a retry of a save that already worked
         // returns that video rather than making another one.
         idempotencyKey: record.id,

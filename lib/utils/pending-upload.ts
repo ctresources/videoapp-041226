@@ -97,6 +97,8 @@ export interface RecoveryRecord {
   audience?: string;
   tone?: string;
   purpose?: string;
+  /** The link the script was written from (2026-12-07). */
+  sourceUrl?: string;
 }
 
 /** What is stored: the blob lives beside the rest rather than inside it. */

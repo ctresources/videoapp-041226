@@ -22,6 +22,7 @@ import { chatText } from "@/lib/api/perplexity-chat";
 import { FAIR_HOUSING_SHORT } from "@/lib/utils/fair-housing";
 import { fitCaption } from "@/lib/utils/social-platforms";
 import { withoutCameraNotes } from "@/lib/utils/camera-notes";
+import { sourceLinkFrom, withSourceLinkDescription } from "@/lib/utils/source-link";
 
 export const dynamic = "force-dynamic";
 
@@ -258,7 +259,9 @@ export async function GET(req: NextRequest) {
     youtubeVideoId,
     // Camera notes never reach a post (2026-11-28), saved before the fix or not.
     title: withoutCameraNotes(vidMeta?.publish_title || seo.youtube_title || proj?.title || "") || "Untitled Video",
-    description: withoutCameraNotes(vidMeta?.publish_description || description),
+    // The page the script came from at the top (2026-12-07); a description the
+    // agent saved themselves is left as they wrote it.
+    description: withoutCameraNotes(vidMeta?.publish_description || withSourceLinkDescription(description, sourceLinkFrom(ai))),
     caption,
     tags: seo.hashtags ?? seo.keywords ?? ai.hashtags ?? ai.keywords ?? [],
     // Where this video's article lives on the agent's own site, if they have
