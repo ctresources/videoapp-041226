@@ -935,11 +935,39 @@ function FullGuide() {
                 under CRM Integration: press <strong>Add your Halo site</strong>, type the address,
                 like <em>springfieldhomes.com</em>, and press <strong>Add</strong>. You can add more than
                 one. Its drafts show up on the <strong>HaloSparks</strong> page (in the menu once a Halo site is added), under <strong>To do</strong> and <strong>Posted</strong>. No Halo website yet? The same card has{" "}
-                <strong>Get Halo</strong>, which opens Halo&apos;s sign-up ($99 a month, billed by Halo). Every morning SparkReels looks for
-                what is new on them: new blog posts and guides, and your market report and events
-                page when they change. Pages already on your site when you add it are left alone, so
-                adding a site never turns your old posts into videos.
+                <strong>Get Halo</strong>, which opens Halo&apos;s sign-up ($99 a month, billed by Halo). How SparkReels finds new articles is just below.
               </span>
+              {/* How articles are found (2026-12-07, the owner's approved wording). */}
+              <span className="block mt-3 scroll-mt-20 font-semibold text-brand-text" id="halo-articles">How SparkReels finds your articles</span>
+              <span className="block mt-1">
+                Halo doesn&apos;t send SparkReels anything. Every morning, about 6 AM Eastern, SparkReels
+                reads your site&apos;s list of pages, the same way Google does.
+              </span>
+              <ul className="list-disc pl-5 mt-1 space-y-1">
+                <li>
+                  <strong>New articles:</strong> a page that wasn&apos;t on the list last time.
+                </li>
+                <li>
+                  <strong>Market report and events:</strong> Halo rewrites these in place, so SparkReels
+                  rereads them. A new title on the market report (November becomes December) or a new
+                  &ldquo;Last updated&rdquo; date on the events page counts as new.
+                </li>
+                <li>
+                  <strong>Never used:</strong> your home page, contact page, list pages like /blog/, and
+                  pages already there when you added the site.
+                </li>
+                <li>
+                  <strong>Which first:</strong> market report, events, blog posts, guides, just sold,
+                  neighborhoods, then the rest. Newest first within each. Only the kinds ticked under{" "}
+                  <strong>Videos from</strong>, found in the last 45 days.
+                </li>
+                <li>
+                  <strong>The draft:</strong> up to 10 days before each video day, SparkReels reads the
+                  article. It writes the script in your voice and a blog version, and makes the
+                  thumbnail. The script ends &ldquo;For the full blog article, go to my website.&rdquo;
+                  and the article&apos;s link comes first in the description.
+                </li>
+              </ul>
               <span className="block mt-1.5">
                 Choose which pages to make videos from under <strong>Videos from</strong> (Blog,
                 Guides, Events, Market report and more), how many a month under{" "}
@@ -953,7 +981,7 @@ function FullGuide() {
                 <strong>Also new on your sites</strong>, and <strong>Use instead</strong> swaps one in.
               </span>
               <span className="block mt-1.5 scroll-mt-20" id="halo-drafts">
-                <SectionVideo id="halo-drafts" /> Each Halo draft shows up under <strong>From your Halo sites</strong> with its thumbnail
+                <SectionVideo id="halo-drafts" /> Each Halo draft shows up on <strong>HaloSparks → To do</strong> with its thumbnail
                 and setup at a glance, and a link to the post it came from. The script is written from
                 the post itself. The thumbnail uses the post&apos;s photo, or an AI picture of the town
                 when there isn&apos;t one, with your headshot on top. Press <strong>Setup</strong> to
