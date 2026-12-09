@@ -4,6 +4,7 @@ import { freeTrialGateResponse } from "@/lib/utils/free-trial";
 import { NextRequest, NextResponse } from "next/server";
 import { extractText, getDocumentProxy } from "unpdf";
 import { extractImageUrls } from "@/lib/utils/listing-photos";
+import { screenPagePhotos } from "@/lib/utils/photo-sort";
 
 // 60, not 30. The PDF branch fetches up to 20MB and then parses it with
 // unpdf; with the fetch alone allowed 20s, 30 left too little for the parse.
@@ -193,7 +194,15 @@ export async function POST(req: NextRequest) {
     // takes any URL (reference doc, article, listing), not just real-estate
     // listings, so there is no reliable signal to gate on. Run against the raw
     // HTML, before extractTextFromHtml strips every tag including <img>.
-    const photoUrls = extractImageUrls(html, parsedUrl.toString());
+    const found = extractImageUrls(html, parsedUrl.toString());
+    // Only pictures of places go on: other people, thumbnails, covers and
+    // logos are dropped (photo-sort.ts). If the check can't run, the pictures
+    // come back as before.
+    const screened = found.length > 0 ? await screenPagePhotos(found).catch(() => null) : null;
+    if (screened?.removed.length) {
+      console.log(`[extract-url] ${parsedUrl.hostname}: dropped ${screened.removed.length} of ${found.length} pictures (${screened.removed.map((r) => r.why).join(", ")})`);
+    }
+    const photoUrls = screened ? screened.urls : found;
 
     return NextResponse.json({ text: text.slice(0, textLimit), url: parsedUrl.toString(), photoUrls });
   } catch (err) {

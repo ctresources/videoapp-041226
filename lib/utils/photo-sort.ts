@@ -92,3 +92,61 @@ Return ONLY JSON: {"photos":[{"n":1,"label":"front","quality":4,"junk":false,"wh
     original: urls,
   };
 }
+
+/**
+ * Screens the pictures pulled off an article or other web page (2026-12-08,
+ * the owner's ask).
+ *
+ * A page about the agent carried other agents' video thumbnails and press
+ * tiles; they went into an Avatar video as b-roll, one with a stranger's face
+ * full screen. Only pictures of places, homes and scenes are kept: anything
+ * where a person is the subject, a thumbnail or graphic with words on it, a
+ * logo, badge, ad or screenshot is dropped.
+ *
+ * Unlike a listing, an article can be mostly junk, so there is no "keep all if
+ * half is junk" rule here. Pictures that couldn't be looked at are dropped too:
+ * an unseen picture is exactly the one that could be a stranger. Null when
+ * the check can't run, and the caller keeps what it had.
+ */
+export async function screenPagePhotos(urls: string[]): Promise<PhotoSort | null> {
+  if (!geminiKey() || urls.length === 0) return null;
+  const list = urls.slice(0, 20);
+  const parts = await Promise.all(list.map(smallPart));
+  const seen = list.map((u, i) => ({ u, part: parts[i] })).filter((x) => x.part);
+  if (seen.length === 0) return null;
+
+  const content: GeminiPart[] = [];
+  seen.forEach((x, k) => {
+    content.push({ text: `Picture ${k + 1}:` });
+    content.push(x.part as GeminiPart);
+  });
+  content.push({
+    text: `These pictures came from one web page. They may be shown behind a real estate agent's video, so only real photographs of places belong there.
+
+keep: true for a real photograph of a home, room, building, street, town, park, business, landscape or event, where any people are small or in the background.
+keep: false for anything else:
+- a person is the main subject (a portrait, headshot, a face filling much of the frame, a speaker on stage)
+- a video thumbnail, magazine cover, poster, flyer or graphic with large words on it
+- a logo, badge, seal, icon, press or "as seen on" tile, or an ad
+- a screenshot, chart, map or text card
+why: for keep false only, 1 to 4 words ("person", "thumbnail", "logo").
+
+Return ONLY JSON: {"pictures":[{"n":1,"keep":true,"why":""}]}`,
+  });
+
+  const out = await geminiJson<{ pictures?: { n: number; keep?: boolean; why?: string }[] }>({
+    parts: content, temperature: 0.1, timeoutMs: 25_000, label: "page-photo-screen",
+  });
+  if (!out?.pictures?.length) return null;
+  void countGemini("photo_sorts");
+
+  const byN = new Map(out.pictures.map((p) => [p.n, p]));
+  const kept: string[] = [];
+  const removed: { url: string; why: string }[] = [];
+  seen.forEach((x, k) => {
+    const p = byN.get(k + 1);
+    if (p?.keep === true) kept.push(x.u);
+    else removed.push({ url: x.u, why: (p?.why || "not a place").slice(0, 40) });
+  });
+  return { urls: kept, removed, original: urls };
+}

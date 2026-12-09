@@ -59,7 +59,7 @@ export async function checkVideo(buf: Buffer, script: string, opts: { captions: 
           text: `This is a finished real estate marketing video: an AI presenter speaking${opts.background ? ", with photos or video clips behind or around them" : ""}${opts.captions ? ", with burned-in captions" : ""}${script ? `.\nThe script it should say:\n"${script.slice(0, 3000)}"` : "."}
 
 Watch it all and list only real, clearly visible or audible problems a viewer would notice:
-- "render" problems, in the presenter video itself: the presenter's face or body freezes, glitches or warps; speech cuts off mid-word or the ending is cut; audio drops out; lips badly out of sync; black or blank frames over the presenter.
+- "render" problems, in the presenter video itself: the presenter's face or body freezes, glitches or warps; speech cuts off mid-word or the ending is cut; audio drops out; lips badly out of sync; black or blank frames over the presenter; a circle or inset that should hold the presenter but shows a photo, a still image, a different person or anything other than the presenter speaking.
 - "finishing" problems, in what was added on top: captions that don't match what is said or skip words, captions overlapping or cut off; a background clip or photo that clearly doesn't fit the words (wrong place, wrong season, a beach in a town with none); a black or frozen background stretch; music drowning out the voice.
 
 Do not list style opinions or tiny issues. If it looks fine, return no problems.
