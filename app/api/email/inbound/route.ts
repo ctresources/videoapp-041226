@@ -8,6 +8,7 @@ import {
 import { tokensFromRecipients } from "@/lib/utils/import-address";
 import { extractImageUrls } from "@/lib/utils/listing-photos";
 import { rehostImageUrls, storeDataUriImages, storeImageBuffer } from "@/lib/utils/rehost-images";
+import { screenPagePhotos } from "@/lib/utils/photo-sort";
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
@@ -168,7 +169,15 @@ async function imagesFromEmail(userId: string, email: ReceivedEmail, html: strin
     if (stored) collected.push(stored);
   }
 
-  return collected.slice(0, MAX_IMAGES);
+  // Only pictures of places, the same check a link gets (photo-sort.ts,
+  // 2026-12-08): people, thumbnails, covers and logos are dropped. If the
+  // check can't run, the pictures stay as they are.
+  const kept = collected.slice(0, MAX_IMAGES);
+  const screened = kept.length > 0 ? await screenPagePhotos(kept).catch(() => null) : null;
+  if (screened?.removed.length) {
+    console.log(`[email-inbound] dropped ${screened.removed.length} of ${kept.length} pictures (${screened.removed.map((r) => r.why).join(", ")})`);
+  }
+  return screened ? screened.urls : kept;
 }
 
 /**
