@@ -77,6 +77,8 @@ interface GeneratedVideo {
     take_tips?: TakeTips;
     /** Gemini's check of a finished video found a problem in the render itself (2026-11-15). */
     video_check?: { remake?: { at: string; what: string } | null; remake_used?: boolean; post_anyway?: boolean };
+    /** Fix this part, on a full AI Avatar video (2026-12-08). */
+    scene_fix?: { status?: string } | null;
     /** A video template (2026-11-02): its design and words, and the clean video the words go over. */
     template?: { design: string; fields: Record<string, string>; clean?: string };
   } | null;
@@ -1496,12 +1498,19 @@ function VideosContent() {
                       )}
 
                       {/* A problem in the render itself, found by the video check (2026-11-15). */}
-                      {video.metadata?.video_check?.remake && !video.metadata.video_check.remake_used && (
+                      {video.metadata?.video_check?.remake
+                        && (!video.metadata.video_check.remake_used
+                          || video.metadata.scene_fix?.status === "rendering" || video.metadata.scene_fix?.status === "storing") && (
                         <RemakeNote
                           videoId={video.id}
                           projectId={video.project_id}
                           problem={video.metadata.video_check.remake}
                           held={!video.metadata.video_check.remake_used && !video.metadata.video_check.post_anyway}
+                          provider={video.render_provider}
+                          sceneFix={video.metadata.scene_fix?.status ?? null}
+                          onFixed={(url) => setVideos((vs) => vs.map((x) => (x.id === video.id
+                            ? { ...x, ...(url && { video_url: url }), metadata: { ...(x.metadata ?? {}), video_check: undefined, scene_fix: { status: "done" } } }
+                            : x)))}
                         />
                       )}
 

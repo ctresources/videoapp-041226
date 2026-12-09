@@ -1988,7 +1988,9 @@ export async function startRender(
     await admin
       .from("generated_videos")
       // credit_cost enables an automatic refund if the render later fails
-      .update({ render_job_id: sessionId, metadata: { ...(videoRow?.metadata ?? {}), credit_cost: remakeFree || redoFree ? 0 : creditCost, credit_kind: videoKind, credit_source: remakeFree ? "remake_free" : redoFree ? REDO_CREDIT_SOURCE : (charge?.source ?? "plan") } })
+      // agent_session_id kept for scene fixes (2026-12-08): render_job_id is
+      // replaced by the finished video's id when it completes.
+      .update({ render_job_id: sessionId, metadata: { ...(videoRow?.metadata ?? {}), agent_session_id: sessionId, credit_cost: remakeFree || redoFree ? 0 : creditCost, credit_kind: videoKind, credit_source: remakeFree ? "remake_free" : redoFree ? REDO_CREDIT_SOURCE : (charge?.source ?? "plan") } })
       .eq("id", videoRow?.id);
 
     // Admins are never charged. Previously only the REFUSAL was skipped for

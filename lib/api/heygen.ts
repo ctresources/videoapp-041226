@@ -1493,6 +1493,121 @@ export async function getVideoScenes(videoId: string): Promise<VideoSceneSummary
   }
 }
 
+// ─── Scene fixes on a finished Video Agent video (2026-12-08) ────────────────
+
+/** A finished video's scenes, as the scene editor needs them. */
+export interface SceneDoc {
+  videoId: string;
+  /** 64-hex version of the whole document; sent back with every edit. */
+  editVersion: string;
+  scenes: { id: string; text: string; words: number }[];
+}
+
+/**
+ * GET /v3/videos/{video_id}/scenes, kept with the ids and edit_version a scene
+ * edit needs (getVideoScenes above is the diagnostic summary and drops them).
+ * Null on any failure, including 409 resource_not_ready.
+ */
+export async function getSceneDoc(videoId: string): Promise<SceneDoc | null> {
+  try {
+    const res = await fetch(`${HEYGEN_API}/v3/videos/${encodeURIComponent(videoId)}/scenes`, {
+      headers: { "x-api-key": getApiKey() },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) {
+      console.warn(`[heygen] getSceneDoc(${videoId}) ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
+      return null;
+    }
+    const d = (await res.json())?.data;
+    if (!d || typeof d.edit_version !== "string" || !Array.isArray(d.scenes)) return null;
+    return {
+      videoId: String(d.video_id || videoId),
+      editVersion: d.edit_version,
+      scenes: d.scenes
+        .filter((s: Record<string, unknown>) => typeof s.id === "string")
+        .map((s: Record<string, unknown>) => {
+          const text = (Array.isArray(s.script) ? s.script : [])
+            .map((p: Record<string, unknown>) => (typeof p.text === "string" ? p.text : ""))
+            .join(" ").replace(/\s+/g, " ").trim();
+          return { id: s.id as string, text, words: text ? text.split(" ").length : 0 };
+        }),
+    };
+  } catch (err) {
+    console.warn(`[heygen] getSceneDoc(${videoId}) failed:`, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+export interface SceneEdit {
+  scene_id: string;
+  /** A plain-language change for that scene. */
+  text: string;
+  scene_snapshot_video_id: string;
+  edit_version: string;
+}
+
+/**
+ * Redo only the named scenes of a Video Agent video
+ * (POST /v3/video-agents/{session_id} with edit_plan). The rest keep their
+ * script and visuals. Returns the new draft's video id; poll it with
+ * getVideoV3Status. Throws with HeyGen's status and message on refusal.
+ */
+export async function editAgentScenes(sessionId: string, edits: SceneEdit[], idempotencyKey?: string): Promise<string> {
+  const res = await fetch(`${HEYGEN_API}/v3/video-agents/${encodeURIComponent(sessionId)}`, {
+    method: "POST",
+    headers: {
+      "x-api-key": getApiKey(),
+      "Content-Type": "application/json",
+      ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
+    },
+    body: JSON.stringify({ edit_plan: edits }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const raw = await res.text();
+  console.log(`[heygen] scene edit ${sessionId} (${res.status}): ${raw.slice(0, 300)}`);
+  if (!res.ok) throw new Error(`HeyGen scene edit failed (${res.status}): ${raw.slice(0, 300)}`);
+  const draft = JSON.parse(raw)?.data?.video_id;
+  if (!draft) throw new Error(`HeyGen scene edit returned no draft video: ${raw.slice(0, 200)}`);
+  return String(draft);
+}
+
+/**
+ * The Video Agent session that made a video.
+ *
+ * Saved on the row as agent_session_id since 2026-12-08; for older videos the
+ * row only has the finished video id (render_job_id is overwritten on
+ * completion). Sessions are listed newest first without their videos, so this
+ * checks the ones started within 20 minutes of the row and asks each for its
+ * videos. Null when none matches.
+ */
+export async function findAgentSessionForVideo(videoId: string, rowCreatedAt: Date): Promise<string | null> {
+  const headers = { "x-api-key": getApiKey() };
+  const target = rowCreatedAt.getTime() / 1000;
+  let token: string | null = null;
+  try {
+    for (let page = 0; page < 5; page++) {
+      const url = `${HEYGEN_API}/v3/video-agents?limit=100${token ? `&token=${encodeURIComponent(token)}` : ""}`;
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) return null;
+      const json = await res.json() as { data?: { session_id?: string; created_at?: number }[]; has_more?: boolean; next_token?: string | null };
+      const items = Array.isArray(json.data) ? json.data : [];
+      const near = items.filter((s) => s.session_id && typeof s.created_at === "number" && Math.abs(s.created_at - target) < 20 * 60);
+      for (const s of near) {
+        const v = await fetch(`${HEYGEN_API}/v3/video-agents/${encodeURIComponent(s.session_id!)}/videos`, { headers, signal: AbortSignal.timeout(20_000) })
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null) as { data?: { id?: string }[] } | null;
+        if (v?.data?.some((x) => x.id === videoId)) return s.session_id!;
+      }
+      // Newest first: once this page reaches sessions older than the row, stop.
+      const oldest = items.reduce((m, s) => Math.min(m, typeof s.created_at === "number" ? s.created_at : m), Infinity);
+      if (!json.has_more || !json.next_token || oldest < target - 20 * 60) return null;
+      token = json.next_token;
+    }
+  } catch (err) {
+    console.warn(`[heygen] findAgentSessionForVideo(${videoId}) failed:`, err instanceof Error ? err.message : err);
+  }
+  return null;
+}
+
 /**
  * Poll the Video Agent session status.
  * Returns status and video_id once the agent has finished compositing.
