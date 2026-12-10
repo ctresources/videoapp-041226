@@ -1,5 +1,6 @@
 import { chatJson } from "@/lib/api/perplexity-chat";
 import { openaiChatJson } from "@/lib/api/openai-chat";
+import { sceneContext } from "@/lib/video/scene-context";
 
 /**
  * Scenes for a reel that has no photos: the pictures are made from the script.
@@ -76,7 +77,8 @@ function apiKey(): string {
  * placeFor, SHOTS and LIGHTS.
  */
 const LOOK = [
-  "Fine film grain, true-to-life colour, no teal-orange grade, no glamour lighting, real textures and materials.",
+  // "Well exposed" since 2026-12-10: sets came back dark and murky, all alike.
+  "True-to-life colour, well exposed and clear, never murky or underexposed, no teal-orange grade, no glamour lighting, real textures and materials.",
   "One clear subject, simple uncluttered frame, natural physical motion only.",
   "No people at all: no faces, no hands, no figures, no silhouettes, no reflections of people.",
   "No logos, brand names, printed words, numbers, signs, house numbers, licence plates or badges anywhere in frame.",
@@ -137,7 +139,30 @@ const HOUSES = [
  */
 const SHOWS_A_HOUSE = /\b(houses?|street|neighbou?rhood|driveway|porch|yard|lawn|curb|kerb|roof|gutters?|garage|exterior|facade|cul-de-sac|sidewalk|pavement)\b/i;
 
+/**
+ * A house the planner already described in the town's own style (2026-12-10):
+ * "a fieldstone colonial", "a stucco ranch". Then the fixed list above stays
+ * out of it, which is what made every agent's houses the same eight.
+ */
+const HOUSE_STYLED = /\b(colonial|ranch|cape cod|craftsman|bungalow|victorian|farmhouse|tudor|split-level|townhomes?|townhouses?|rowhomes?|row houses?|twin homes?|stucco|stone|fieldstone|brick|siding|adobe|mediterranean|contemporary|cottage|bi-level|brownstone|shingle-style|saltbox|foursquare)\b/i;
+
+/**
+ * One look for the whole video, different from one video to the next
+ * (2026-12-10): every set had the same dark, grainy film look.
+ */
+const STYLES = [
+  "Overall look: bright and airy, clean whites, soft natural light.",
+  "Overall look: warm and inviting, honey-toned light, rich natural colour.",
+  "Overall look: crisp, clean daylight with clear blue skies and true greens.",
+  "Overall look: vivid and colourful, saturated but natural, high clarity.",
+  "Overall look: soft and fresh, gentle pastel morning tones.",
+  "Overall look: polished and cinematic, gentle contrast, still bright and clear.",
+];
+
 function placeFor(description: string, houseNumber: number): string {
+  if (SHOWS_A_HOUSE.test(description) && HOUSE_STYLED.test(description)) {
+    return "This is in the United States. Any house is an American home exactly as described, with its own driveway.";
+  }
   return SHOWS_A_HOUSE.test(description)
     ? `This is in the United States. Any house is an American single-family home: ${HOUSES[houseNumber % HOUSES.length]}, with a pitched shingle roof and a driveway.`
     // Nothing about houses, or one turns up through the window.
@@ -151,7 +176,7 @@ function placeFor(description: string, houseNumber: number): string {
  */
 const TAG = /^\s*\[\s*([a-z]+)\s*\/\s*([a-z]+)\s*\]\s*/i;
 
-interface Shoot { description: string; shot: Shot; light: Light; place: string }
+interface Shoot { description: string; shot: Shot; light: Light; place: string; style: string }
 
 /**
  * Settles how each scene is shot: the planner's choice where it made one, the
@@ -162,6 +187,7 @@ function shootingPlan(scenes: string[]): Shoot[] {
   // A different first house each video (2026-12-04): it always started at the
   // white colonial, so every video's first house shot was the same house.
   let houses = Math.floor(Math.random() * HOUSES.length);
+  const style = STYLES[Math.floor(Math.random() * STYLES.length)];
   scenes.forEach((raw, i) => {
     const m = raw.match(TAG);
     const description = m ? raw.slice(m[0].length) : raw;
@@ -174,8 +200,8 @@ function shootingPlan(scenes: string[]): Shoot[] {
     }
     const light: Light = lit && lit in LIGHTS ? lit : LIGHTS_IN_TURN[i % LIGHTS_IN_TURN.length];
     const place = placeFor(description, houses);
-    if (SHOWS_A_HOUSE.test(description)) houses++;
-    out.push({ description, shot, light, place });
+    if (SHOWS_A_HOUSE.test(description) && !HOUSE_STYLED.test(description)) houses++;
+    out.push({ description, shot, light, place, style });
   });
   return out;
 }
@@ -183,7 +209,7 @@ function shootingPlan(scenes: string[]): Shoot[] {
 /** The whole prompt for one clip. */
 function promptFor(s: Shoot, look: SceneLook): string {
   const limits = look === "behind-speaker" ? LOOK_BEHIND_SPEAKER : look === "distant-people" ? LOOK_DISTANT_PEOPLE : LOOK;
-  return `${s.description} ${s.place} Shot on an ARRI Alexa Mini LF, ${SHOTS[s.shot]} ${LIGHTS[s.light]} ${limits}`;
+  return `${s.description} ${s.place} Shot on an ARRI Alexa Mini LF, ${SHOTS[s.shot]} ${LIGHTS[s.light]} ${s.style} ${limits}`;
 }
 
 /**
@@ -283,12 +309,20 @@ Hard limits, every scene:
  */
 export async function planScenesForBeats(
   beats: string[],
-  /** Scenes from the agent's recent videos, not to be shown again (lib/video/recent-broll.ts). */
-  opts: { avoid?: string[] } = {},
+  opts: {
+    /** Scenes from the agent's recent videos, not to be shown again (lib/video/recent-broll.ts). */
+    avoid?: string[];
+    /**
+     * Whose video (2026-12-10): adds their home town and what other agents'
+     * recent videos showed (lib/video/scene-context.ts).
+     */
+    userId?: string;
+  } = {},
 ): Promise<string[]> {
   const n = beats.length;
   if (n === 0) return [];
-  const system = `You choose the pictures for a short video made by a real-estate professional, who narrates it. Their narration is below, cut into ${n} numbered parts. While each part is spoken, one short clip plays. For each part, describe what that clip shows.
+  const ctx = opts.userId ? await sceneContext(opts.userId).catch(() => null) : null;
+  const systemHead = `You choose the pictures for a short video made by a real-estate professional, who narrates it. Their narration is below, cut into ${n} numbered parts. While each part is spoken, one short clip plays. For each part, describe what that clip shows.
 
 Return ONLY a JSON object: {"scenes": ["...", "..."]} with exactly ${n} strings, one per numbered part, in order.
 
@@ -310,12 +344,23 @@ The second rule: THE PICTURES MUST KEEP CHANGING. A viewer shown the same kind o
 - If the narration is about a season or a kind of weather, name it in the words of every description where the outdoors can be seen at all, through a window included ("on a winter day", "bare trees outside"). Do not mix snow with green summer lawns.
 - When the narration speaks to a community or culture (its food, celebrations, music, customs, family back home), show it through things and occasions: dishes on a table, a festive meal, decorations, fabric patterns, music playing, a family gathering seen from behind. Never through people's skin, faces, features or dress as a way of saying who they are, and never as a neighbourhood full of one kind of people.
 - A hallway, entryway or front door seen from indoors has its door closed.
-- Do not say what colour a house is or what it is built of; that is chosen for you.
+- When a part shows a house, describe it the way homes really look in that town: its usual style and material (a fieldstone colonial in Pennsylvania, a stucco ranch in Arizona, a brick rowhome in Philadelphia). No two houses alike.
+- Mostly daylight: dusk in at most one part in four, unless the narration is about evening, nights out or holiday lights.`;
+
+/**
+ * Who the video is for (2026-12-10, the owner: sets looked "the same for every
+ * user"). Added to the narration only when the agent's town is known.
+ */
+const townBlock = (town: string) => `
+
+THE AGENT'S TOWN: ${town}. When the narration names no town, this is the town. Any part about the area, the community, things to do, schools, shopping, or living there shows a real public place in or near ${town} (its main street, a park, a landmark, a market, a trail), named in the description like "Main Street in ${town}". Prefer these real places over generic scenes whenever a part allows it.`;
+
+const PLAN_RULES_END = `
 
 What may appear:
 - The tools and places of the work: a phone on a tripod, a ring light, a microphone, a laptop, a notebook, a calendar, a desk, a front door with a lockbox, house keys, a doormat, moving boxes, a car in a driveway.
 - People, but only from behind or at a distance: someone at a desk seen over their shoulder, hands holding a phone, a figure walking up a path. Never a face towards the camera.
-- Homes, rooms and streets, when the part is about them: a generic American home or neighbourhood.
+- Homes, rooms and streets, when the part is about them: homes and streets as they really look in that town, never a specific private home.
 
 Hard limits, every scene:
 - Never describe who a person is: no age, race, ethnicity, gender, family, religion or disability. Say "a person" or "someone" and nothing more about them.
@@ -323,15 +368,18 @@ Hard limits, every scene:
 - No brands, logos or app interfaces. Do not show or name the product being talked about.
 - A real public place the part names may be shown (the owner's call, 2026-10-24): a park, shopping center, train station, main street or landmark in that town. Write its name and town, like "Reiff Park in Harleysville, Pennsylvania", and describe it as such a place generally looks there. Never a specific private home or property.
 - No two scenes alike.`;
+  const system = systemHead + PLAN_RULES_END;
 
   // What the agent's last videos already showed (2026-12-04): the planner
   // never knew, and ten videos about websites came out as ten sets of the
-  // same laptops and desks.
-  const avoid = (opts.avoid ?? []).map((s) => s.replace(TAG, "").trim()).filter(Boolean).slice(0, 60);
+  // same laptops and desks. Since 2026-12-10, other agents' recent scenes too.
+  const avoid = Array.from(new Set([...(opts.avoid ?? []), ...(ctx?.avoid ?? [])]))
+    .map((s) => s.replace(TAG, "").trim()).filter(Boolean).slice(0, 80);
   const avoidBlock = avoid.length
-    ? `\n\nALREADY SHOWN in this agent's recent videos. Their viewers have seen these; do not show any of them again or anything close to them (same object, same setting, same kind of shot). Pick different pictures:\n${avoid.map((s) => `- ${s.slice(0, 160)}`).join("\n")}`
+    ? `\n\nALREADY SHOWN in this agent's or other agents' recent videos. Viewers have seen these; do not show any of them again or anything close to them (same object, same setting, same kind of shot). Pick different pictures:\n${avoid.map((s) => `- ${s.slice(0, 160)}`).join("\n")}`
     : "";
-  const turns = [{ role: "user" as const, content: `NARRATION:\n${beats.map((b, i) => `${i + 1}. ${b.slice(0, 400)}`).join("\n")}${avoidBlock}` }];
+  const town = ctx?.town ? townBlock(ctx.town) : "";
+  const turns = [{ role: "user" as const, content: `NARRATION:\n${beats.map((b, i) => `${i + 1}. ${b.slice(0, 400)}`).join("\n")}${town}${avoidBlock}` }];
   const read = (out: Record<string, unknown> | null): string[] => {
     const raw = Array.isArray(out?.scenes) ? (out!.scenes as unknown[]) : [];
     const scenes = raw

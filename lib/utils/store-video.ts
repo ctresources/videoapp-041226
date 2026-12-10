@@ -348,7 +348,7 @@ export async function storeVideoDetailed(
       // scene be cut to it. With none, the scenes are still made, untimed.
       // What this agent's last videos showed, so the scenes don't repeat it.
       const recent = await recentBroll(userId, videoId);
-      const made = await sceneBackground(videoId, opts.sceneScript, opts.dimension, srt ?? opts.cachedSrt ?? null, photos, opts.clipUrls ?? [], recent.scenes);
+      const made = await sceneBackground(videoId, opts.sceneScript, opts.dimension, srt ?? opts.cachedSrt ?? null, photos, opts.clipUrls ?? [], recent.scenes, userId);
       const scenes = made.items.filter((it) => it.kind === "clip");
       if (scenes.length > 0) {
         if (made.photosPlaced) cutToWords = made.items;
@@ -691,6 +691,8 @@ async function sceneBackground(
   stock: string[] = [],
   /** Scenes from the agent's recent videos, not to repeat (2026-12-04). */
   avoid: string[] = [],
+  /** Whose video: their town and other agents' recent scenes (2026-12-10). */
+  userId?: string,
 ): Promise<{ items: BackgroundItem[]; photosPlaced: boolean; plan: string[] }> {
   const started = Date.now();
   const aspect = dimension.height > dimension.width ? "9:16" as const : "16:9" as const;
@@ -708,7 +710,7 @@ async function sceneBackground(
       console.log(`[store-video] ${videoId}: ${photos.length} photo(s) for ${beats.length} sentence(s) — the photos are the background, no scenes made`);
       return none;
     }
-    const plan = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { avoid }) : [];
+    const plan = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { avoid, userId }) : [];
 
     if (plan.length === beats.length && plan.length >= SCENES_MIN) {
       // Which sentence each photo is shown over: spread evenly, the first on

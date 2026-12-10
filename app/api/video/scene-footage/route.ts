@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
      */
     const spoken = script.slice(0, 6000).split(/\s+/).filter(Boolean);
     const beats = beatsFromWords(spoken.map((word, i) => ({ word, start: i / 2.4, end: (i + 1) / 2.4 })), 4, 12, 10);
-    const matched = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text)) : [];
+    const matched = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { userId: user.id }) : [];
     const follows = matched.length === beats.length && matched.length >= SCENES_MIN;
     // Ninety-six seconds of scene at most, shared out; it loops under a longer take.
     const share = Math.max(5, Math.floor(96 / Math.max(1, beats.length)));

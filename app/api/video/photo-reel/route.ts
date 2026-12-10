@@ -410,7 +410,7 @@ export async function POST(req: NextRequest) {
        * sentence starts. People may appear, from behind or at a distance.
        */
       const beats = timingWords.length > 0 ? beatsFromWords(timingWords, 4, SCENES_MAX, 10) : [];
-      const matched = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text)) : [];
+      const matched = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { userId: user.id }) : [];
       if (matched.length === beats.length && matched.length >= SCENES_MIN) {
         scenesAsked = beats.length;
         const lengths = beats.map((b, i) => (i === beats.length - 1 ? seconds : beats[i + 1].start) - b.start);
