@@ -31,7 +31,9 @@ function seasonOf(month: number, state?: string): string {
   if (month === 12 || month <= 2) {
     return mild
       ? "Winter, but mild here: green and sunny, no snow."
-      : "Winter: bare trees, crisp cold light, frost or a light dusting of snow where natural; no green summer lawns or full summer leaves.";
+      // Less snow (2026-12-10, the owner: "tone down the snow"): a full set
+      // came back snow-covered.
+      : "Winter: bare trees, crisp cold light, dormant tan or pale green lawns, clear dry paths and driveways. Mostly no snow: at most a little frost or a thin trace of snow in shaded corners. No snow-covered roofs, lawns or streets. No green summer lawns or full summer leaves.";
   }
   if (month <= 5) return "Spring: fresh green, blossoms and new leaves.";
   if (month <= 8) return "Summer: lush green trees and lawns, warm sun.";
@@ -54,5 +56,5 @@ export function pictureSeason(state?: string, now = new Date()): string {
       break;
     }
   }
-  return `TIME OF YEAR (unless the subject names another season or holiday): ${season}${decor ? ` Where homes or streets are seen, ${decor}. Never overdone.` : ""}`;
+  return `TIME OF YEAR (unless the subject names another season or holiday): ${season}${decor ? ` HOLIDAY: where a home, door, window or street is seen, it clearly shows ${decor}; easy to notice, tasteful, not overdone.` : ""}`;
 }
