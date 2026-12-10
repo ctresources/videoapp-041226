@@ -177,9 +177,17 @@ function placeFor(description: string, houseNumber: number): string {
  * description, as "[close/dusk] A hand turns...", so that a plan is still a
  * list of strings to everything that passes one along.
  */
-const TAG = /^\s*\[\s*([a-z]+)\s*\/\s*([a-z]+)\s*\]\s*/i;
+const TAG = /^\s*\[\s*([a-z]+)\s*\/\s*([a-z]+)\s*(?:\/\s*([a-z]+)\s*)?\]\s*/i;
 
-interface Shoot { description: string; shot: Shot; light: Light; place: string; style: string }
+/**
+ * Scenes where people's faces may be seen (2026-12-10, the owner: "show
+ * people from all different backgrounds once in a while instead of their
+ * backs all the time"). The planner marks them "[medium/golden/faces]"; about
+ * one in four, at least one in a video of four or more.
+ */
+const facesAllowed = (n: number) => (n >= 4 ? Math.max(1, Math.round(n / 4)) : n >= 2 ? 1 : 0);
+
+interface Shoot { description: string; shot: Shot; light: Light; place: string; style: string; faces: boolean }
 
 /**
  * Settles how each scene is shot: the planner's choice where it made one, the
@@ -191,6 +199,7 @@ function shootingPlan(scenes: string[]): Shoot[] {
   // white colonial, so every video's first house shot was the same house.
   let houses = Math.floor(Math.random() * HOUSES.length);
   const style = STYLES[Math.floor(Math.random() * STYLES.length)];
+  let facesLeft = facesAllowed(scenes.length);
   scenes.forEach((raw, i) => {
     const m = raw.match(TAG);
     const description = m ? raw.slice(m[0].length) : raw;
@@ -204,14 +213,19 @@ function shootingPlan(scenes: string[]): Shoot[] {
     const light: Light = lit && lit in LIGHTS ? lit : LIGHTS_IN_TURN[i % LIGHTS_IN_TURN.length];
     const place = placeFor(description, houses);
     if (SHOWS_A_HOUSE.test(description) && !HOUSE_STYLED.test(description)) houses++;
-    out.push({ description, shot, light, place, style });
+    // More than its share marked: the rest keep people at a distance.
+    const faces = m?.[3]?.toLowerCase() === "faces" && facesLeft > 0;
+    if (faces) facesLeft--;
+    out.push({ description, shot, light, place, style, faces });
   });
   return out;
 }
 
 /** The whole prompt for one clip. */
 function promptFor(s: Shoot, look: SceneLook): string {
-  const limits = look === "behind-speaker" ? LOOK_BEHIND_SPEAKER : look === "distant-people" ? LOOK_DISTANT_PEOPLE : LOOK;
+  const limits = look === "no-people" ? LOOK
+    : s.faces ? (look === "behind-speaker" ? LOOK_FACES + SPEAKER_CORNER : LOOK_FACES)
+    : look === "behind-speaker" ? LOOK_BEHIND_SPEAKER : LOOK_DISTANT_PEOPLE;
   return `${s.description} ${s.place} Shot on an ARRI Alexa Mini LF, ${SHOTS[s.shot]} ${LIGHTS[s.light]} ${s.style} ${limits}`;
 }
 
@@ -239,8 +253,22 @@ const LOOK_DISTANT_PEOPLE = LOOK
  * And for a picture with the speaker over it: behind an avatar video they sit
  * in a circle in the bottom right corner. A Scenes reel has nobody there.
  */
-const LOOK_BEHIND_SPEAKER = LOOK_DISTANT_PEOPLE
-  + " Compose with the subject in the left two thirds of the frame; the bottom right corner will be covered, so nothing important is there.";
+const SPEAKER_CORNER =
+  " Compose with the subject in the left two thirds of the frame; the bottom right corner will be covered, so nothing important is there.";
+const LOOK_BEHIND_SPEAKER = LOOK_DISTANT_PEOPLE + SPEAKER_CORNER;
+
+/**
+ * A scene the planner marked for faces (2026-12-10, the owner). Candid, never
+ * posed. Who the people are is left to this line, the same for every scene,
+ * so the planner never picks one kind of person (fair housing); a mix across
+ * the video is what HUD's advertising guidance asks for.
+ */
+const LOOK_FACES = LOOK_DISTANT_PEOPLE.replace(
+  /Any person is seen only from behind[^.]*\./,
+  "People appear naturally and candidly, busy with what they are doing; their faces may be seen, but they never pose, never look into the camera, and there is no close-up portrait. " +
+  // "A natural mix" alone came back as everyone alike (live test, 2026-12-10).
+  "The people are clearly a mix, as in any American town: different racial and ethnic backgrounds and different ages together in the same scene, never everyone alike. Shown warmly and with dignity.",
+);
 
 /** Which of these a clip is shot in. */
 export type SceneLook = "no-people" | "distant-people" | "behind-speaker";
@@ -333,7 +361,8 @@ Every string begins with a tag in square brackets naming the shot and the light,
 "[close/morning] A hand turns a brass key in a front door lock."
 - shot is one of: wide (the whole room or place), medium (one thing in its setting), close (one object filling the frame, background soft), detail (a very close view of one small thing), overhead (straight down onto a table, desk or counter), low (from near the ground or the surface).
 - light is one of: morning, midday, overcast, golden, dusk.
-
+${facesAllowed(n) ? `- PEOPLE'S FACES in ${facesAllowed(n) === 1 ? "exactly one part" : `about ${facesAllowed(n)} parts, never two running`}: add /faces to the tag, as "[medium/golden/faces] Neighbours chat over coffee at a farmers market stall." Pick parts where people are the point: neighbours at a market or a park, a couple carrying moving boxes up a front path, a family around a kitchen table, buyers walking through an open house, someone handing over house keys. They are candid and busy with something, never posing or looking into the camera. Every other part keeps people from behind or at a distance.
+` : ""}
 The rule that matters most: each clip shows THE THING THAT PART IS ABOUT. Read the part, decide what a viewer should be looking at while hearing it, and describe that. If the part is about recording a video, show a phone on a tripod. If it is about not having time, show a full desk and a clock. If it is about a house, a kitchen or a street, show that. Do not default to rooms and houses: show a home only when the part is about homes or places.
 
 After the tag, one or two plain sentences, at most 40 words, describing ONE simple scene a camera could be pointed at.
@@ -362,7 +391,7 @@ const PLAN_RULES_END = `
 
 What may appear:
 - The tools and places of the work: a phone on a tripod, a ring light, a microphone, a laptop, a notebook, a calendar, a desk, a front door with a lockbox, house keys, a doormat, moving boxes, a car in a driveway.
-- People, but only from behind or at a distance: someone at a desk seen over their shoulder, hands holding a phone, a figure walking up a path. Never a face towards the camera.
+- People: in the parts tagged /faces, people doing something together, faces seen naturally; everywhere else only from behind or at a distance (someone at a desk seen over their shoulder, hands holding a phone, a figure walking up a path). Never a face looking into the camera.
 - Homes, rooms and streets, when the part is about them: homes and streets as they really look in that town, never a specific private home.
 
 Hard limits, every scene:
