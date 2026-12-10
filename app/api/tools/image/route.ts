@@ -1,4 +1,5 @@
 import { hasAdminPerks } from "@/lib/utils/roles";
+import { hasPerk } from "@/lib/utils/plan-features";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FREE_IMAGES_BEFORE_VIDEO, freeTrialGateResponse } from "@/lib/utils/free-trial";
@@ -138,15 +139,16 @@ export async function POST(req: NextRequest) {
 
   const { data: profileRow } = await admin
     .from("profiles")
-    .select("role, subscription_tier, first_video_generated_at")
+    .select("role, subscription_tier, first_video_generated_at, plan_perks")
     .eq("id", user.id)
     .single();
-  const profile = profileRow as { role?: string; subscription_tier?: string | null; first_video_generated_at?: string | null } | null;
+  const profile = profileRow as { role?: string; subscription_tier?: string | null; first_video_generated_at?: string | null; plan_perks?: string[] | null } | null;
   // A paid plan has the monthly hundred whatever the free-video mark says
   // (2026-11-06): the mark is only set on free accounts, so Daniel Okiro,
   // paid with three videos, was held to the two before a free video.
   const paid = !!profile?.subscription_tier && profile.subscription_tier !== "free";
-  const unlimited = hasAdminPerks(profile?.role);
+  // Admins, and the 'images_unlimited' perk (2026-12-10), have no monthly cap.
+  const unlimited = hasAdminPerks(profile?.role) || hasPerk(profile?.plan_perks, "images_unlimited");
   /**
    * Two before the free video, a hundred after it.
    *

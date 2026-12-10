@@ -43,7 +43,9 @@ export const DIGITAL_TWIN_TIERS: readonly string[] = ["agent", "pro", "agency"];
 
 /** Extras one account has on top of its plan (profiles.plan_perks, migration 128). */
 export type PlanPerks = readonly string[] | null | undefined;
-export const hasPerk = (perks: PlanPerks, perk: "twin" | "circle_unlimited"): boolean =>
+// 'scenes_unlimited' and 'images_unlimited' (2026-12-10, the owner's call for
+// Abby): no daily cap on AI scenes behind the camera, no monthly cap on AI images.
+export const hasPerk = (perks: PlanPerks, perk: "twin" | "circle_unlimited" | "scenes_unlimited" | "images_unlimited"): boolean =>
   Array.isArray(perks) && perks.includes(perk);
 
 /** Every paying plan: Creator, Producer, Influencer (and the old agency tier). */

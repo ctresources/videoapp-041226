@@ -25,6 +25,7 @@ import { makeSceneClips, planScenes, planScenesForBeats, SCENES_MIN, type SceneL
 import { beatsFromWords } from "@/lib/utils/script-beats";
 import { joinSceneClips } from "@/lib/api/scene-footage";
 import { getAccessLevel, isPaidLevel } from "@/lib/access";
+import { hasPerk } from "@/lib/utils/plan-features";
 import { DEFAULT_TIME_ZONE, dayKey, isValidTimeZone, zonedToUtc } from "@/lib/utils/time-zone";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -55,11 +56,13 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("profiles")
-    .select("role, subscription_tier, time_zone")
+    .select("role, subscription_tier, time_zone, plan_perks")
     .eq("id", user.id)
     .single();
-  const p = (profile ?? {}) as Record<string, string | null>;
+  const p = (profile ?? {}) as { role?: string | null; subscription_tier?: string | null; time_zone?: string | null; plan_perks?: string[] | null };
   const isAdmin = hasAdminPerks(p.role);
+  // The 'scenes_unlimited' perk (2026-12-10): no daily cap.
+  const noDailyCap = isAdmin || hasPerk(p.plan_perks, "scenes_unlimited");
   // Staff accounts have a monthly cap (2026-10-23).
   const capMsg = await staffCapMessage(admin, user.id, p.role);
   if (capMsg) return NextResponse.json({ error: capMsg, code: "staff_cap" }, { status: 402 });
@@ -71,7 +74,7 @@ export async function POST(req: NextRequest) {
     );
   }
   // Free, but SCENES_PER_DAY a day, counted in the agent's own day.
-  if (!isAdmin) {
+  if (!noDailyCap) {
     const tz = isValidTimeZone(p.time_zone) ? p.time_zone : DEFAULT_TIME_ZONE;
     const dayStart = zonedToUtc(dayKey(new Date(), tz), "00:00", tz);
     const { count } = await admin
