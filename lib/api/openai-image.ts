@@ -164,7 +164,7 @@ async function nanoBananaBackground(
     opts.moodPrompt
       ? opts.typed
         ? `Light and colour: ${opts.moodPrompt} The subject above comes first.`
-        : `LOOK (follow this over any light or angle in the subject): ${opts.moodPrompt}`
+        : `LOOK (follow this over any light, angle or setting in the subject; keep what the subject is about): ${opts.moodPrompt}`
       : "Crisp bright daylight, punchy natural colour.",
     paletteLine(opts.brandColors),
     CLEAR_SIDE[opts.clearSide ?? "right"] ?? "",

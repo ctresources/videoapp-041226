@@ -96,6 +96,37 @@ export function ThumbnailEditor(props: {
   /** null = keep the layout the thumbnail has (2026-12-10). */
   const [layout, setLayout] = useState<ThumbLayout | "auto" | null>(null);
   const [mood, setMood] = useState<ThumbMood | "auto">("auto");
+  /**
+   * This video's picture in each mood (2026-12-10, the owner: the Mood tiles
+   * should be "from what the user's video script or description" is). Made
+   * when AI picture is chosen; picking one makes it the background.
+   */
+  const [moodPics, setMoodPics] = useState<{ basis: string; scene: string; suggested: ThumbMood | null; pictures: Partial<Record<ThumbMood, string>> } | null>(null);
+  const [moodBusy, setMoodBusy] = useState(false);
+  async function loadMoodPictures(fresh = false) {
+    if (moodBusy) return;
+    setMoodBusy(true);
+    const basis = scene.trim();
+    try {
+      const res = await fetch("/api/tools/thumbnail/moods", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: props.projectId,
+          scene: basis || undefined,
+          topic: props.projectId ? undefined : words.trim() || undefined,
+          layout: layout && layout !== "auto" ? layout : undefined,
+          fresh,
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(d?.error || "Couldn't make the pictures."); return; }
+      setMoodPics({ basis, scene: d.scene ?? "", suggested: d.suggested ?? null, pictures: d.pictures ?? {} });
+      setMood(d.suggested && d.pictures?.[d.suggested] ? d.suggested : "auto");
+    } finally {
+      setMoodBusy(false);
+    }
+  }
   const [city, setCity] = useState(props.badgeCity ?? "");
   const [usState, setUsState] = useState(props.badgeState ?? "");
   const [noBadge, setNoBadge] = useState(false);
@@ -236,8 +267,17 @@ export function ThumbnailEditor(props: {
   const stills = (frames ?? []).map((f) => f.url);
   const options = bgKind === "still" ? stills : bgKind === "listing" ? props.photos : bgKind === "mine" ? myPhotos : [];
   const ai = bgKind === "ai";
+  /** The mood picture picked, which is then the background. */
+  const moodPicked = ai && mood !== "auto" ? moodPics?.pictures[mood] ?? null : null;
   // The picture in the preview: the one picked if it is in this kind, else its first.
-  const shown = ai ? null : (bg && options.includes(bg) ? bg : options[0] ?? (bgKind === "still" ? null : bg));
+  const shown = ai ? moodPicked : (bg && options.includes(bg) ? bg : options[0] ?? (bgKind === "still" ? null : bg));
+  // The mood pictures are made the first time AI picture is chosen.
+  useEffect(() => {
+    if (ai && !moodPics && !moodBusy) void loadMoodPictures();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ai]);
+  /** The description was changed since the pictures were made. */
+  const moodStale = !!moodPics && scene.trim() !== moodPics.basis;
   const colour = style.color ?? "#ffffff";
   const kinds: { id: BgKind; label: string; show: boolean }[] = [
     { id: "still", label: "Still from video", show: !!props.projectId },
@@ -267,7 +307,7 @@ export function ThumbnailEditor(props: {
       }
     }
     props.onApply({
-      backgroundUrl: ai ? "" : shown ?? "",
+      backgroundUrl: ai ? moodPicked ?? "" : shown ?? "",
       headline: words.trim(),
       style,
       ...(person ? { photoUrl: person } : {}),
@@ -275,7 +315,8 @@ export function ThumbnailEditor(props: {
       city: noBadge ? "" : city.trim(),
       state: noBadge ? "" : usState.trim().toUpperCase().slice(0, 2),
       noMarket: noBadge,
-      ...(ai && scene.trim() ? { scene: scene.trim() } : {}),
+      // With a mood picture picked, what it shows, so the box reopens on it.
+      ...(ai && (scene.trim() || (moodPicked && moodPics?.scene)) ? { scene: scene.trim() || moodPics!.scene } : {}),
       ...(changedHeadline ? { articleHeadline: changedHeadline } : {}),
       ...(layout ? { layout } : {}),
       ...(ai ? { mood } : {}),
@@ -332,9 +373,9 @@ export function ThumbnailEditor(props: {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={shown} alt="" className="absolute inset-0 h-full w-full object-cover" />
               )}
-              {ai && (
+              {ai && !moodPicked && (
                 <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#36506e] to-[#1b2b3f] text-sm font-semibold text-white/80">
-                  A new AI picture is made when you press Apply
+                  {moodBusy ? "Making your pictures…" : "Pick a mood below"}
                 </div>
               )}
               {personShown && (
@@ -505,28 +546,47 @@ export function ThumbnailEditor(props: {
               Classic stands the person on the right, Mirror on the left. */}
           <div>
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Layout</p>
-            <div className="flex flex-wrap gap-2">
-              <Chip on={layout === "auto"} onClick={() => chooseLayout("auto")}>Auto</Chip>
+            {/* Picture tiles (2026-12-10, the owner's mockup docs/mockups/thumbnail-tiles-mockup.html). */}
+            <div className="grid grid-cols-4 gap-2">
+              <Tile on={layout === "auto"} onClick={() => chooseLayout("auto")} label="Auto"><AutoArt /></Tile>
               {THUMB_LAYOUTS.map((l) => (
-                <Chip key={l.id} on={layout === l.id} onClick={() => chooseLayout(l.id)}>{l.label}</Chip>
+                <Tile key={l.id} on={layout === l.id} onClick={() => chooseLayout(l.id)} label={l.label}><LayoutArt id={l.id} /></Tile>
               ))}
             </div>
-            <p className="mt-1.5 text-[11px] text-slate-400">
-              {layout === "auto" ? "Never the same as your last 2." : layout === null ? "Pick one, or keep the layout it has." : ""}
-            </p>
           </div>
 
-          {/* Mood: only for a new AI picture. */}
+          {/* Mood: this video's own picture in each mood. Picking one makes it the background. */}
           {ai && (
             <div>
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Mood</p>
-              <div className="flex flex-wrap gap-2">
-                <Chip on={mood === "auto"} onClick={() => setMood("auto")}>Auto</Chip>
-                {THUMB_MOODS.map((m) => (
-                  <Chip key={m.id} on={mood === m.id} onClick={() => setMood(m.id)}>{m.label}</Chip>
-                ))}
+              <div className="grid grid-cols-4 gap-2">
+                {THUMB_MOODS.map((m) => {
+                  const url = moodPics?.pictures[m.id];
+                  return (
+                    <Tile
+                      key={m.id}
+                      on={mood === m.id}
+                      onClick={() => url && setMood(m.id)}
+                      label={moodPics?.suggested === m.id ? `✨ ${m.label}` : m.label}
+                    >
+                      {url
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img src={url} alt="" className="h-full w-full object-cover" />
+                        : <span className={`flex h-full w-full items-center justify-center bg-slate-100 ${moodBusy ? "animate-pulse" : ""}`}>
+                            {moodBusy && <Loader2 size={14} className="animate-spin text-slate-400" />}
+                          </span>}
+                    </Tile>
+                  );
+                })}
               </div>
-              {mood === "auto" && <p className="mt-1.5 text-[11px] text-slate-400">Picked from your script.</p>}
+              <button
+                type="button"
+                onClick={() => void loadMoodPictures(!moodStale)}
+                disabled={moodBusy}
+                className="mt-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {moodBusy ? "Making pictures…" : moodStale ? "Use my description" : "New pictures"}
+              </button>
             </div>
           )}
 
@@ -652,6 +712,47 @@ export function ThumbnailEditor(props: {
         </div>
       </div>
     </div>
+  );
+}
+
+/** A picture choice with its name under it (2026-12-10). */
+function Tile({ on, onClick, label, children }: { on: boolean; onClick: () => void; label: string; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`rounded-lg border-2 p-0.5 text-center ${on ? "border-amber-500 bg-amber-50" : "border-transparent hover:border-slate-200"}`}
+    >
+      <span className="relative block aspect-video overflow-hidden rounded-md">{children}</span>
+      <span className="mt-1 block text-[11px] font-semibold leading-tight text-slate-700">{label}</span>
+    </button>
+  );
+}
+
+function AutoArt() {
+  return <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-200 to-amber-500 text-lg">✨</span>;
+}
+
+/** A small drawing of where the words, photo and badge go. */
+function LayoutArt({ id }: { id: ThumbLayout }) {
+  const box = (s: CSSProperties) => <span style={{ position: "absolute", borderRadius: 2, height: "10%", ...s }} />;
+  const person = (s: CSSProperties) => (
+    <span style={{ position: "absolute", bottom: 0, width: "24%", height: "68%", ...s }}>
+      <span style={{ position: "absolute", left: "28%", top: 0, width: "44%", aspectRatio: "1", borderRadius: "50%", background: "#7c8aa0" }} />
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: "34%", borderRadius: "40% 40% 0 0", background: "#7c8aa0" }} />
+    </span>
+  );
+  const white = "#ffffff", yellow = "#ffe600";
+  return (
+    <span className="absolute inset-0" style={{ background: "linear-gradient(#7dd3fc, #bae6fd 60%, #86efac 60%)" }}>
+      {id === "classic" && <>{box({ left: "8%", top: "28%", width: "40%", background: white })}{box({ left: "8%", top: "42%", width: "32%", background: yellow })}{box({ left: "8%", bottom: "8%", width: "28%", background: yellow })}{person({ right: "8%" })}</>}
+      {id === "mirror" && <>{box({ right: "8%", top: "28%", width: "40%", background: white })}{box({ right: "8%", top: "42%", width: "32%", background: yellow })}{box({ right: "8%", bottom: "8%", width: "28%", background: white })}{person({ left: "8%" })}</>}
+      {id === "panel" && <><span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "50%", background: "#0f3d4c" }} />{box({ left: "7%", top: "24%", width: "28%", background: white })}{box({ left: "7%", top: "38%", width: "22%", background: yellow })}{box({ left: "7%", top: "52%", width: "28%", background: white })}{person({ left: "40%" })}</>}
+      {id === "bar" && <><span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "32%", background: "rgba(0,0,0,.55)" }} />{box({ left: "6%", bottom: "9%", width: "48%", height: "12%", background: yellow })}{box({ left: "6%", top: "8%", width: "24%", background: yellow })}{person({ right: "6%" })}</>}
+      {id === "number" && <><span style={{ position: "absolute", left: "8%", top: "8%", font: "900 15px/1 Impact, sans-serif", color: yellow, WebkitTextStroke: "1px #10132b" }}>6%</span>{box({ left: "8%", top: "62%", width: "34%", background: white })}{person({ right: "8%" })}</>}
+      {id === "nophoto" && <>{box({ left: "8%", top: "24%", width: "70%", height: "12%", background: white })}{box({ left: "8%", top: "42%", width: "56%", height: "12%", background: yellow })}{box({ left: "8%", bottom: "8%", width: "28%", background: white })}</>}
+    </span>
   );
 }
 

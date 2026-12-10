@@ -471,49 +471,10 @@ export async function renderAndSaveThumbnail(
   } | null;
 
   // Project context — title for the "no repeated words" rule, market for the scene
-  let projectTitle = "";
-  let projectSeoData: Record<string, unknown> | null = null;
-  let projCity: string | null = null;
-  let projState: string | null = null;
-  let scriptText = "";
+  const { projectTitle, projectSeoData, projCity, projState, scriptText } = await loadThumbProject(admin, opts.userId, opts.projectId);
   /** What the background was asked to show — reported back so the box that
    *  edits it can open on the truth. Empty when a photo was used instead. */
   let sceneUsed = "";
-  if (opts.projectId) {
-    const { data: proj } = await admin
-      .from("projects")
-      .select("title, seo_data, ai_script, location_city, location_state, user_id")
-      .eq("id", opts.projectId)
-      .single();
-    const pr = proj as { title: string; seo_data: Record<string, unknown> | null; ai_script: Record<string, unknown> | null; location_city: string | null; location_state: string | null; user_id: string } | null;
-    if (!pr || pr.user_id !== opts.userId) {
-      throw new Error("Project not found");
-    }
-    projectTitle = pr.title || "";
-    projectSeoData = pr.seo_data;
-    // The words of the video, for the photo brief below. The hook first: it is
-    // the sentence the video opens on and the one the thumbnail sits beside.
-    scriptText = [pr.ai_script?.hook, pr.ai_script?.script]
-      .filter((v): v is string => typeof v === "string" && !!v.trim())
-      .join(" ");
-    // A pasted script's project has no title of its own, only a placeholder,
-    // and a placeholder says nothing about the video. Its real name is the
-    // title it will be published under, or the line it opens on.
-    if (NO_TITLE.test(projectTitle.trim())) {
-      const named = [pr.seo_data?.youtube_title, pr.ai_script?.title, pr.ai_script?.hook]
-        .find((v): v is string => typeof v === "string" && !!v.trim() && !NO_TITLE.test(v.trim()));
-      projectTitle = named?.trim() || scriptText.split(/(?<=[.?!])\s/)[0]?.slice(0, 140) || projectTitle;
-    }
-    // Older projects stored the typed market only inside ai_script.location —
-    // use it before falling back to the profile's home market.
-    //
-    // Parsed rather than split on the first comma: a listing's location is its
-    // full street address, so part [0] is the street and part [1] is the city.
-    // A thumbnail for a Harleysville listing was captioned "24 Shagbark Ct E".
-    const scriptLoc = parseScriptLocation(pr.ai_script?.location as string | undefined);
-    projCity = pr.location_city || scriptLoc.city || null;
-    projState = pr.location_state || scriptLoc.state || null;
-  }
 
   const sourceTitle = (opts.topic || projectTitle || "").trim();
   let headlineText = opts.headline?.trim() || "";
@@ -592,6 +553,10 @@ export async function renderAndSaveThumbnail(
           .png()
           .toBuffer();
         backgroundUrl = opts.backgroundUrl;
+        // A mood picture picked in the editor (2026-12-10): it was made for
+        // this scene in this mood, so both are kept as if made here.
+        if (isThumbMood(opts.mood)) generatedMood = opts.mood;
+        if (opts.scene?.trim()) sceneUsed = opts.scene.trim();
       }
     } catch { /* fall through to a fresh background */ }
   }
@@ -608,33 +573,11 @@ export async function renderAndSaveThumbnail(
      * Skipped when a scene cannot be written: the prompt still falls back to
      * the title, which is at least this video rather than any video.
      */
-    // A scene the agent typed is used exactly as written. Otherwise the brief
-    // sees this agent's last few scenes so the next one differs (2026-11-15).
     const typed = (opts.scene || "").trim();
-    let recentScenes: string[] = [];
-    if (!typed) {
-      let q = admin
-        .from("projects")
-        .select("id, scene:seo_data->>thumbnail_scene")
-        .eq("user_id", opts.userId)
-        .not("seo_data->>thumbnail_scene", "is", null)
-        .order("updated_at", { ascending: false })
-        .limit(9);
-      if (opts.projectId) q = q.neq("id", opts.projectId);
-      const { data: recent } = await q;
-      recentScenes = ((recent ?? []) as { scene: string | null }[])
-        .map((r) => r.scene ?? "")
-        .filter(Boolean)
-        .slice(0, 8);
-    }
-    sceneUsed = typed || (await photoBriefFor({
-      headline: sourceTitle || headlineText,
-      body: scriptText,
-      city,
-      state,
-      kind: "thumbnail",
-      recentScenes,
-    })) || "";
+    sceneUsed = await briefScene(admin, {
+      userId: opts.userId, projectId: opts.projectId, typed,
+      headline: sourceTitle || headlineText, scriptText, city, state,
+    });
 
     const aiBg = await generateThumbnailBackground({
       topic: sourceTitle || headlineText,
@@ -778,6 +721,178 @@ export async function renderAndSaveThumbnail(
 
   // The market that was printed, so the boxes that edit it can show it.
   return { url: publicUrl, headline: headlineText, backgroundUrl, scene: sceneUsed, city: city ?? "", state: state ?? "", layout };
+}
+
+/** The project's words, title and market, for the headline and the picture. */
+async function loadThumbProject(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+  projectId?: string,
+): Promise<{ projectTitle: string; projectSeoData: Record<string, unknown> | null; projCity: string | null; projState: string | null; scriptText: string }> {
+  const out = { projectTitle: "", projectSeoData: null as Record<string, unknown> | null, projCity: null as string | null, projState: null as string | null, scriptText: "" };
+  if (!projectId) return out;
+  const { data: proj } = await admin
+    .from("projects")
+    .select("title, seo_data, ai_script, location_city, location_state, user_id")
+    .eq("id", projectId)
+    .single();
+  const pr = proj as { title: string; seo_data: Record<string, unknown> | null; ai_script: Record<string, unknown> | null; location_city: string | null; location_state: string | null; user_id: string } | null;
+  if (!pr || pr.user_id !== userId) {
+    throw new Error("Project not found");
+  }
+  out.projectTitle = pr.title || "";
+  out.projectSeoData = pr.seo_data;
+  // The words of the video, for the photo brief. The hook first: it is
+  // the sentence the video opens on and the one the thumbnail sits beside.
+  out.scriptText = [pr.ai_script?.hook, pr.ai_script?.script]
+    .filter((v): v is string => typeof v === "string" && !!v.trim())
+    .join(" ");
+  // A pasted script's project has no title of its own, only a placeholder,
+  // and a placeholder says nothing about the video. Its real name is the
+  // title it will be published under, or the line it opens on.
+  if (NO_TITLE.test(out.projectTitle.trim())) {
+    const named = [pr.seo_data?.youtube_title, pr.ai_script?.title, pr.ai_script?.hook]
+      .find((v): v is string => typeof v === "string" && !!v.trim() && !NO_TITLE.test(v.trim()));
+    out.projectTitle = named?.trim() || out.scriptText.split(/(?<=[.?!])\s/)[0]?.slice(0, 140) || out.projectTitle;
+  }
+  // Older projects stored the typed market only inside ai_script.location —
+  // use it before falling back to the profile's home market.
+  //
+  // Parsed rather than split on the first comma: a listing's location is its
+  // full street address, so part [0] is the street and part [1] is the city.
+  // A thumbnail for a Harleysville listing was captioned "24 Shagbark Ct E".
+  const scriptLoc = parseScriptLocation(pr.ai_script?.location as string | undefined);
+  out.projCity = pr.location_city || scriptLoc.city || null;
+  out.projState = pr.location_state || scriptLoc.state || null;
+  return out;
+}
+
+/**
+ * What this video's picture shows, read from the video.
+ *
+ * The title alone was all the prompt ever had, and it was handed over as
+ * "visual mood" rather than as a subject — so a thumbnail for a probate
+ * explainer and one for a listing tour were the same house. The script is
+ * the part that knows; the brief turns it into a scene.
+ *
+ * A scene the agent typed is used exactly as written. Otherwise the brief
+ * sees this agent's last few scenes so the next one differs (2026-11-15).
+ * Empty when a scene cannot be written: the prompt then falls back to the title.
+ */
+async function briefScene(
+  admin: ReturnType<typeof createAdminClient>,
+  a: { userId: string; projectId?: string; typed: string; headline: string; scriptText: string; city?: string; state?: string },
+): Promise<string> {
+  if (a.typed) return a.typed;
+  let q = admin
+    .from("projects")
+    .select("id, scene:seo_data->>thumbnail_scene")
+    .eq("user_id", a.userId)
+    .not("seo_data->>thumbnail_scene", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(9);
+  if (a.projectId) q = q.neq("id", a.projectId);
+  const { data: recent } = await q;
+  const recentScenes = ((recent ?? []) as { scene: string | null }[])
+    .map((r) => r.scene ?? "")
+    .filter(Boolean)
+    .slice(0, 8);
+  return (await photoBriefFor({
+    headline: a.headline,
+    body: a.scriptText,
+    city: a.city,
+    state: a.state,
+    kind: "thumbnail",
+    recentScenes,
+  })) || "";
+}
+
+/**
+ * This video's picture in each of the six moods (2026-12-10, the owner: the
+ * Mood choices should show pictures "from what the user's video script or
+ * description" is, not samples). One scene, written once from the script or
+ * typed by the agent, drawn six ways. Picking one in the editor uses that
+ * very picture as the background, so nothing is made twice.
+ *
+ * Kept on the project per description and layout side: reopening the editor
+ * shows the same six without paying again.
+ */
+export async function thumbnailMoodPictures(opts: {
+  userId: string;
+  projectId?: string;
+  /** Typed by the agent; empty = written from the script. */
+  scene?: string;
+  topic?: string;
+  layout?: ThumbLayout;
+  /** Make new ones even if this description has some already. */
+  fresh?: boolean;
+}): Promise<{ scene: string; suggested: ThumbMood | null; pictures: Partial<Record<ThumbMood, string>> }> {
+  const admin = createAdminClient();
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("location_city, location_state, brand_colors")
+    .eq("id", opts.userId)
+    .single();
+  const p = profile as { location_city: string | null; location_state: string | null; brand_colors: string[] | null } | null;
+  const ctx = await loadThumbProject(admin, opts.userId, opts.projectId);
+  const typed = (opts.scene || "").trim();
+  const clearSide = CLEAR_SIDE[opts.layout ?? "classic"];
+  const key = createHash("sha1").update(`${typed}|${clearSide}`).digest("hex");
+
+  type Saved = { key: string; scene: string; suggested: ThumbMood | null; pictures: Partial<Record<ThumbMood, string>> };
+  const saved = ctx.projectSeoData?.thumbnail_mood_pictures as Saved | undefined;
+  if (!opts.fresh && saved?.key === key && saved.pictures && Object.keys(saved.pictures).length) {
+    return { scene: saved.scene, suggested: saved.suggested, pictures: saved.pictures };
+  }
+
+  const noMarket = ctx.projectSeoData?.thumbnail_no_market === true;
+  const city = noMarket ? undefined : ctx.projCity || p?.location_city || undefined;
+  const state = noMarket ? undefined : ctx.projState || p?.location_state || undefined;
+  const headline = (opts.topic || ctx.projectTitle || "").trim();
+  if (!headline && !typed && !ctx.scriptText) throw new Error("Select a project or describe the picture first");
+
+  const scene = await briefScene(admin, {
+    userId: opts.userId, projectId: opts.projectId, typed, headline, scriptText: ctx.scriptText, city, state,
+  });
+  const recent = await recentLooks(admin, opts.userId, opts.projectId);
+  const suggested = typed ? null : pickMood([headline, ctx.scriptText].join(" "), recent.moods);
+
+  // @ts-ignore -- types unresolvable in some tsconfig setups, runtime import is fine
+  const sharp = (await import("sharp")).default;
+  const stamp = Date.now();
+  const made = await Promise.all(THUMB_MOODS.map(async (m) => {
+    const ask = () => generateThumbnailBackground({
+      topic: headline || typed,
+      scene: scene || undefined,
+      city,
+      state,
+      brandColors: p?.brand_colors ?? [],
+      moodPrompt: m.prompt,
+      typed: !!typed,
+      clearSide,
+    }).catch(() => null);
+    // A second try: in testing one in twelve came back empty.
+    const img = (await ask()) ?? (await ask());
+    if (!img) return null;
+    const png = await sharp(img).resize(W, H, { fit: "cover" }).png().toBuffer();
+    const path = `thumbnails/${opts.userId}/mood_${m.id}_${stamp}.png`;
+    const { error } = await admin.storage.from("assets").upload(path, png, { contentType: "image/png", upsert: false });
+    return error ? null : ([m.id, admin.storage.from("assets").getPublicUrl(path).data.publicUrl] as const);
+  }));
+  const pictures: Partial<Record<ThumbMood, string>> = Object.fromEntries(made.filter((x): x is readonly [ThumbMood, string] => !!x));
+  if (!Object.keys(pictures).length) throw new Error("Couldn't make the pictures this time. Try again in a minute.");
+
+  if (opts.projectId) {
+    // Read again: the pictures took a while, and the project may have moved on.
+    const { data: now } = await admin.from("projects").select("seo_data").eq("id", opts.projectId).single();
+    const seo = ((now as { seo_data: Record<string, unknown> | null } | null)?.seo_data) ?? {};
+    await admin.from("projects")
+      .update({ seo_data: { ...seo, thumbnail_mood_pictures: { key, scene, suggested, pictures } satisfies Saved } })
+      .eq("id", opts.projectId)
+      .eq("user_id", opts.userId);
+  }
+  console.log(`[thumbnail] mood pictures: ${Object.keys(pictures).length}/6${typed ? " (typed scene)" : ""}`);
+  return { scene, suggested, pictures };
 }
 
 // ─────────────────────────── Layouts (2026-12-10) ───────────────────────────

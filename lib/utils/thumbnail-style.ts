@@ -53,10 +53,10 @@ export type ThumbMood = "daylight" | "dusk" | "cozy" | "closeup" | "aerial" | "d
 export const THUMB_MOODS: { id: ThumbMood; label: string; prompt: string }[] = [
   { id: "daylight", label: "Daylight", prompt: "crisp bright daylight, a deep blue sky if outdoors, punchy natural colour." },
   { id: "dusk", label: "Dusk", prompt: "blue hour at dusk, windows and lamps glowing warm amber, moody and cinematic but clearly lit." },
-  { id: "cozy", label: "Cozy indoor", prompt: "a warm, cozy interior, soft window light, shallow depth of field, inviting." },
+  { id: "cozy", label: "Cozy indoor", prompt: "shot INDOORS in a warm, cozy home interior (a kitchen, living room or entry) with the subject brought inside as objects on a table or counter, soft window light, shallow depth of field, inviting." },
   { id: "closeup", label: "Close-up", prompt: "an extreme close-up of one small object that stands for the subject, shallow depth of field, rich colour, dramatic side light." },
   { id: "aerial", label: "Aerial", prompt: "a high drone view over the town or neighbourhood, warm golden light, rich colour." },
-  { id: "desk", label: "Desk", prompt: "a clean modern desk or office scene, cool blue and white tones, any screens or papers completely out of focus." },
+  { id: "desk", label: "Desk", prompt: "shot INDOORS on a clean modern desk in an office, the subject shown as things on the desk (a small house model, keys, a coffee cup, papers), cool blue and white tones, any screens or papers completely out of focus." },
 ];
 
 export const isThumbLayout = (v: unknown): v is ThumbLayout => THUMB_LAYOUTS.some((l) => l.id === v);
