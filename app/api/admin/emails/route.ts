@@ -57,23 +57,25 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get("contacts") === "outlook") {
     const { data } = await admin
       .from("profiles")
-      .select("full_name, email, phone, company_name, subscription_tier, created_at")
+      .select("full_name, email, phone, mobile_phone, company_name, subscription_tier, created_at")
       .not("email", "is", null)
       .order("created_at");
     const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const rows = ((data ?? []) as { full_name: string | null; email: string; phone: string | null; company_name: string | null; subscription_tier: string | null; created_at: string }[])
+    const rows = ((data ?? []) as { full_name: string | null; email: string; phone: string | null; mobile_phone: string | null; company_name: string | null; subscription_tier: string | null; created_at: string }[])
       .map((u) => {
         const parts = (u.full_name ?? "").trim().split(/\s+/).filter(Boolean);
         const first = parts[0] ?? "";
         const last = parts.slice(1).join(" ");
         const joined = new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-        // Plan and Joined as their own columns too (2026-12-09) so Excel can
-        // sort and filter them; Notes stays for the Outlook import.
-        return [first, last, u.email, u.phone ?? "", u.company_name ?? "", "SparkReels User",
+        // Plan, Joined, Phone and Mobile as their own columns too (2026-12-09)
+        // so Excel can sort and filter them; Notes stays for the Outlook
+        // import. Phone is the profile's business number, Mobile the one
+        // given at sign-up; Outlook's Mobile Phone takes the mobile first.
+        return [first, last, u.email, u.mobile_phone || u.phone || "", u.company_name ?? "", "SparkReels User",
           `SparkReels ${planName(u.subscription_tier)} plan. Joined ${joined}.`,
-          planName(u.subscription_tier), u.created_at.slice(0, 10)].map(cell).join(",");
+          planName(u.subscription_tier), u.created_at.slice(0, 10), u.phone ?? "", u.mobile_phone ?? ""].map(cell).join(",");
       });
-    const csv = ["First Name,Last Name,E-mail Address,Mobile Phone,Company,Categories,Notes,Plan,Joined", ...rows].join("\r\n");
+    const csv = ["First Name,Last Name,E-mail Address,Mobile Phone,Company,Categories,Notes,Plan,Joined,Phone,Mobile", ...rows].join("\r\n");
     const stamp = new Date().toISOString().slice(0, 10);
     return new NextResponse(`﻿${csv}`, {
       headers: {
