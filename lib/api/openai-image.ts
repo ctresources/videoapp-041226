@@ -85,6 +85,8 @@ export async function generateThumbnailBackground(opts: {
   moodPrompt?: string;
   /** Which side the layout puts the words and person on, kept simple. */
   clearSide?: "left" | "right" | "bottom" | "none";
+  /** The agent typed the scene: show it literally, and it outranks the mood. */
+  typed?: boolean;
 }): Promise<Buffer | null> {
   // No invented fallback. This used to default to "an aspirational American
   // neighborhood", which is a house with extra steps and was in every prompt
@@ -148,19 +150,26 @@ const CLEAR_SIDE: Record<string, string> = {
 
 /** The thumbnail picture from Nano Banana 3, or null so the caller can try OpenAI. */
 async function nanoBananaBackground(
-  opts: { topic: string; moodPrompt?: string; clearSide?: string; brandColors?: string[] },
+  opts: { topic: string; moodPrompt?: string; clearSide?: string; brandColors?: string[]; typed?: boolean },
   location: string,
   scene: string,
 ): Promise<Buffer | null> {
   const subject = scene || `the subject of this video — "${(opts.topic || "").trim().slice(0, 140)}" — shown literally, not a generic property shot`;
   const prompt = [
     `A scroll-stopping YouTube thumbnail background: a real photograph, like a still frame from a video${location ? `, in ${location}` : ""}.`,
-    `SUBJECT: ${subject}`,
-    opts.moodPrompt ? `LOOK (follow this over any light or angle in the subject): ${opts.moodPrompt}` : "Crisp bright daylight, punchy natural colour.",
+    opts.typed
+      ? `SHOW EXACTLY THIS, large, clear and in focus as the hero of the frame, interpreted literally: ${subject}\n` +
+        "Symbols it names, like a % sign or an arrow, may appear big as real objects or bold graphic shapes. Still no words, numbers or brand names."
+      : `SUBJECT: ${subject}`,
+    opts.moodPrompt
+      ? opts.typed
+        ? `Light and colour: ${opts.moodPrompt} The subject above comes first.`
+        : `LOOK (follow this over any light or angle in the subject): ${opts.moodPrompt}`
+      : "Crisp bright daylight, punchy natural colour.",
     paletteLine(opts.brandColors),
     CLEAR_SIDE[opts.clearSide ?? "right"] ?? "",
     "One clear subject, seen small on a phone. HD, sharp, well exposed.",
-    "NO people, faces or hands. NO readable text, signs, logos or watermarks. One cohesive scene edge to edge, no collage, panels or borders.",
+    `NO people, faces or hands. NO readable words, signs, logos or watermarks${opts.typed ? " (named symbols allowed, as above)" : ""}. One cohesive scene edge to edge, no collage, panels or borders.`,
   ].filter(Boolean).join("\n");
   const out = await geminiImage({ prompt, aspectRatio: "16:9", model: NANO_BANANA_3, label: "thumb-bg" });
   return out?.buf ?? null;

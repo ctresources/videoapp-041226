@@ -642,10 +642,15 @@ export async function renderAndSaveThumbnail(
       city,
       state,
       brandColors: p?.brand_colors ?? [],
-      moodPrompt: THUMB_MOODS.find((m) => m.id === mood)?.prompt,
+      // A typed description is the picture (2026-12-10, the owner: "interest
+      // rates % up" came back as a blurry phone on a desk, because Auto picked
+      // Desk from the script and the mood outranked her words). Auto adds no
+      // mood to it; a mood she picks still sets the light.
+      moodPrompt: typed && !isThumbMood(opts.mood) ? undefined : THUMB_MOODS.find((m) => m.id === mood)?.prompt,
+      typed: !!typed,
       clearSide: CLEAR_SIDE[layout],
     });
-    generatedMood = mood;
+    if (!typed || isThumbMood(opts.mood)) generatedMood = mood;
 
     if (aiBg) {
       baseBuffer = await sharp(aiBg).resize(W, H, { fit: "cover" }).png().toBuffer();
