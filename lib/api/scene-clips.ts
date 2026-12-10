@@ -2,6 +2,7 @@ import { chatJson } from "@/lib/api/perplexity-chat";
 import { openaiChatJson } from "@/lib/api/openai-chat";
 import { sceneContext } from "@/lib/video/scene-context";
 import { geminiImage, NANO_BANANA_3 } from "@/lib/api/gemini";
+import { pictureSeason } from "@/lib/utils/picture-season";
 import sharp from "sharp";
 
 /**
@@ -281,7 +282,7 @@ Hard limits, every scene:
 - No two scenes alike, and no two next to each other in the same kind of place. At most one in three is the outside of a house; the rest are rooms, and details and objects seen close.
 - Do not say what colour a house is or what it is built of.`;
 
-  const out = await chatJson(system, [{ role: "user", content: `NARRATION:\n${script.slice(0, 2000)}` }], {
+  const out = await chatJson(system, [{ role: "user", content: `NARRATION:\n${script.slice(0, 2000)}\n\n${pictureSeason()}` }], {
     maxTokens: 900,
     temperature: 0.4,
     label: "scene-plan",
@@ -381,7 +382,11 @@ Hard limits, every scene:
     ? `\n\nALREADY SHOWN in this agent's or other agents' recent videos. Viewers have seen these; do not show any of them again or anything close to them (same object, same setting, same kind of shot). Pick different pictures:\n${avoid.map((s) => `- ${s.slice(0, 160)}`).join("\n")}`
     : "";
   const town = ctx?.town ? townBlock(ctx.town) : "";
-  const turns = [{ role: "user" as const, content: `NARRATION:\n${beats.map((b, i) => `${i + 1}. ${b.slice(0, 400)}`).join("\n")}${town}${avoidBlock}` }];
+  // The time of year where the agent is, and a holiday's touches when one is
+  // near (2026-12-10, the owner: the same as the thumbnails). The narration's
+  // own season still wins.
+  const timeOfYear = `\n\n${pictureSeason(ctx?.state)}\nName this season in the words of every description where the outdoors can be seen, through a window included, and show the holiday touches on homes, doors and streets where they appear.`;
+  const turns = [{ role: "user" as const, content: `NARRATION:\n${beats.map((b, i) => `${i + 1}. ${b.slice(0, 400)}`).join("\n")}${town}${timeOfYear}${avoidBlock}` }];
   const read = (out: Record<string, unknown> | null): string[] => {
     const raw = Array.isArray(out?.scenes) ? (out!.scenes as unknown[]) : [];
     const scenes = raw

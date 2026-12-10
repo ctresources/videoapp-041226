@@ -14,6 +14,8 @@ import { recentBroll } from "@/lib/video/recent-broll";
  */
 export interface SceneContext {
   town: string;
+  /** The agent's state, for the season (mild winters in the south). */
+  state?: string;
   avoid: string[];
 }
 
@@ -44,6 +46,7 @@ export async function sceneContext(userId: string, excludeVideoId?: string): Pro
   const town = [prof?.location_city, prof?.location_state].filter(Boolean).join(", ");
   return {
     town,
+    state: prof?.location_state ?? undefined,
     avoid: Array.from(new Set([...own.scenes, ...fromOthers.slice(0, OTHERS_SCENES)])),
   };
 }

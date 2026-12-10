@@ -24,6 +24,8 @@ describe("planScenesForBeats with a user", () => {
     expect(user).toContain("THE AGENT'S TOWN: Harleysville, PA");
     expect(user).toContain("other agents' recent videos");
     expect(user).toContain("A phone on a tripod beside a ring light.");
+    // The time of year (2026-12-10).
+    expect(user).toContain("TIME OF YEAR");
     expect(system).toContain("What may appear:");
     expect(system).toContain("No two scenes alike.");
     expect(system).not.toContain("that is chosen for you");
