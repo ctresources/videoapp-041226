@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { geminiImage, NANO_BANANA_3 } from "@/lib/api/gemini";
+import { pictureSeason } from "@/lib/utils/picture-season";
 
 let _openai: OpenAI | null = null;
 
@@ -118,7 +119,8 @@ SUBJECT: ${scene || `the subject of this video — "${(opts.topic || "").trim().
 
 Style: bright, vibrant, high-energy. Punchy color grading built around TWO dominant colors with one warm accent. Use the light and camera angle the subject describes (crisp daylight if it names none), high contrast, HD photographic quality. If the subject is outdoors, a deep saturated sky belongs in the upper frame (rich blue by day, deep blue at dusk); if it is indoors or a close subject, light it bright and clean instead.
 ${paletteLine(opts.brandColors)}
-${opts.moodPrompt ? `Look: ${opts.moodPrompt}\n` : ""}Composition: ${CLEAR_SIDE[opts.clearSide ?? "right"] || "fill the frame with the subject."} One clear subject — this is seen small, on a phone, while scrolling.
+${opts.moodPrompt ? `Look: ${opts.moodPrompt}\n` : ""}${pictureSeason(opts.state)}
+Composition: ${CLEAR_SIDE[opts.clearSide ?? "right"] || "fill the frame with the subject."} One clear subject — this is seen small, on a phone, while scrolling.
 
 STRICT RULES:
 - NO people, NO faces, NO hands. A cutout of the presenter is composited into this frame afterwards.
@@ -150,7 +152,7 @@ const CLEAR_SIDE: Record<string, string> = {
 
 /** The thumbnail picture from Nano Banana 3, or null so the caller can try OpenAI. */
 async function nanoBananaBackground(
-  opts: { topic: string; moodPrompt?: string; clearSide?: string; brandColors?: string[]; typed?: boolean },
+  opts: { topic: string; state?: string; moodPrompt?: string; clearSide?: string; brandColors?: string[]; typed?: boolean },
   location: string,
   scene: string,
 ): Promise<Buffer | null> {
@@ -167,6 +169,7 @@ async function nanoBananaBackground(
         : `LOOK (follow this over any light, angle or setting in the subject; keep what the subject is about): ${opts.moodPrompt}`
       : "Crisp bright daylight, punchy natural colour.",
     paletteLine(opts.brandColors),
+    pictureSeason(opts.state),
     CLEAR_SIDE[opts.clearSide ?? "right"] ?? "",
     "One clear subject, seen small on a phone. HD, sharp, well exposed.",
     `NO people, faces or hands. NO readable words, signs, logos or watermarks${opts.typed ? " (named symbols allowed, as above)" : ""}. One cohesive scene edge to edge, no collage, panels or borders.`,

@@ -4,6 +4,7 @@ import { generateThumbnailBackground } from "@/lib/api/openai-image";
 import { photoBriefFor } from "@/lib/api/photo-brief";
 import { removeImageBackground } from "@/lib/utils/remove-background";
 import { parseScriptLocation } from "@/lib/utils/parse-address";
+import { pictureSeason } from "@/lib/utils/picture-season";
 import { readFileSync } from "fs";
 import { createHash } from "crypto";
 import path from "path";
@@ -837,7 +838,9 @@ export async function thumbnailMoodPictures(opts: {
   const ctx = await loadThumbProject(admin, opts.userId, opts.projectId);
   const typed = (opts.scene || "").trim();
   const clearSide = CLEAR_SIDE[opts.layout ?? "classic"];
-  const key = createHash("sha1").update(`${typed}|${clearSide}`).digest("hex");
+  // The time of year is in the key, so December's pictures are not kept into spring.
+  const seasonKey = pictureSeason(ctx.projState || p?.location_state || undefined);
+  const key = createHash("sha1").update(`${typed}|${clearSide}|${seasonKey}`).digest("hex");
 
   type Saved = { key: string; scene: string; suggested: ThumbMood | null; pictures: Partial<Record<ThumbMood, string>> };
   const saved = ctx.projectSeoData?.thumbnail_mood_pictures as Saved | undefined;
