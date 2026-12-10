@@ -132,7 +132,7 @@ function formatTime(s: number) {
   return `${m}:${sec}`;
 }
 
-export function CameraRecorder({ initialScreen = false, brief, city, state, initialScript, initialUnbranded = false, freestyle = false, scriptSourceAbove = false, noRewrite = false, initialShape, scriptLength, onScriptLengthChange, photos = [], behindClip = null, onBehindClipChange, scenesRequest = 0, onScenesBusy, onScriptWords, setupHidden = false, behindYou, brollOff = false, onPhaseChange, onSaved, micTools = true, qaMode = false, simple = false, sourceUrl }: {
+export function CameraRecorder({ initialScreen = false, brief, city, state, initialScript, initialUnbranded = false, freestyle = false, scriptSourceAbove = false, noRewrite = false, initialShape, scriptLength, onScriptLengthChange, photos = [], behindClip = null, onBehindClipChange, scenesRequest = 0, scenesPhotoUrls = [], onScenesBusy, onScriptWords, setupHidden = false, behindYou, brollOff = false, onPhaseChange, onSaved, micTools = true, qaMode = false, simple = false, sourceUrl }: {
   city?: string; state?: string; initialScript?: string;
   /** Start with Record your screen on: chosen under the Camera/Teleprompter card on Create. */
   initialScreen?: boolean;
@@ -206,6 +206,8 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
   onBehindClipChange?: (clip: { url: string; name: string; isScenes: boolean } | null) => void;
   /** Bumped by the page's "Make scenes": this component has the script and shape. */
   scenesRequest?: number;
+  /** Photos to bring to life among the AI scenes; empty when "Bring my photos to life" is off (2026-12-10). */
+  scenesPhotoUrls?: string[];
   onScenesBusy?: (busy: boolean) => void;
   /** The script's word count, so the page knows when scenes can be made. */
   onScriptWords?: (words: number) => void;
@@ -433,10 +435,10 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       const res = await fetch("/api/video/scene-footage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ script, shape }),
+        body: JSON.stringify({ script, shape, photoUrls: scenesPhotoUrls }),
       });
       const raw = await res.text();
-      let data: { url?: string; scenes?: number; error?: string } = {};
+      let data: { url?: string; scenes?: number; fromPhotos?: number; error?: string } = {};
       try { data = raw ? JSON.parse(raw) : {}; } catch { /* a timeout does not answer in JSON */ }
       if (!res.ok || !data.url) {
         throw new Error(data.error || (res.status === 504
@@ -448,7 +450,7 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       const blob = await file.blob();
       const made = {
         url: URL.createObjectURL(blob),
-        name: `${data.scenes ?? ""} scenes made for this script`.trim(),
+        name: `${data.scenes ?? ""} scenes made for this script${data.fromPhotos ? ` (${data.fromPhotos} from your photos)` : ""}`.trim(),
         isScenes: true,
       };
       setBrollVideoUrl(made.url);

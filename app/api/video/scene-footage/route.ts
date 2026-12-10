@@ -24,6 +24,7 @@ import { cameraGateResponse } from "@/lib/utils/free-trial";
 import { makeSceneClips, planScenes, planScenesForBeats, SCENES_MIN, type SceneLook } from "@/lib/api/scene-clips";
 import { beatsFromWords } from "@/lib/utils/script-beats";
 import { joinSceneClips } from "@/lib/api/scene-footage";
+import { makeCinematicClips } from "@/lib/api/cinematic-clips";
 import { getAccessLevel, isPaidLevel } from "@/lib/access";
 import { hasPerk } from "@/lib/utils/plan-features";
 import { DEFAULT_TIME_ZONE, dayKey, isValidTimeZone, zonedToUtc } from "@/lib/utils/time-zone";
@@ -35,6 +36,8 @@ const SCENES = 6;
 const SECONDS_EACH = 8;
 /** Sets of AI scenes a paid account may make a day (2026-12-07). */
 const SCENES_PER_DAY = 5;
+/** Photos brought to life in one set (2026-12-10). */
+const PHOTOS_MAX = 6;
 
 export async function POST(req: NextRequest) {
   const started = Date.now();
@@ -42,8 +45,17 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = (await req.json().catch(() => ({}))) as { script?: string; shape?: string };
+  const body = (await req.json().catch(() => ({}))) as { script?: string; shape?: string; photoUrls?: unknown };
   const script = (body.script ?? "").trim();
+  /**
+   * The agent's own photos, optional (2026-12-10, the owner's mockup
+   * docs/mockups/ai-scenes-photos-mockup.html): each is brought to life and
+   * shown on a sentence of its own; AI makes the rest. Only this account's
+   * uploads, and at most PHOTOS_MAX, to stay inside the clip budget.
+   */
+  const photoUrls = (Array.isArray(body.photoUrls) ? body.photoUrls : [])
+    .filter((u): u is string => typeof u === "string" && u.startsWith("https://") && u.includes(`/${user.id}/`))
+    .slice(0, PHOTOS_MAX);
   if (script.split(/\s+/).filter(Boolean).length < 20) {
     return NextResponse.json({ error: "Write or spark your script first. The scenes are made from it." }, { status: 400 });
   }
@@ -117,8 +129,31 @@ export async function POST(req: NextRequest) {
     const plan = follows ? matched : await planScenes(script.slice(0, 2000), SCENES);
     const lengths: number | number[] = follows ? beats.map((b) => Math.min(share, Math.ceil(b.end - b.start))) : SECONDS_EACH;
     const look: SceneLook = follows ? "distant-people" : "no-people";
-    const made = (await makeSceneClips(plan, lengths, vertical ? "9:16" : "16:9", started + 170_000, look))
+
+    /**
+     * Which places in the order are the agent's photos (2026-12-10): spread
+     * evenly, the first on the opening line, as store-video places photos
+     * among an avatar video's scenes. AI makes only the places left over.
+     */
+    const lengthAt = (i: number) => (Array.isArray(lengths) ? lengths[i] : lengths);
+    const photoAt = new Map<number, number>();
+    photoUrls.forEach((_, j) => photoAt.set(Math.floor((j * plan.length) / photoUrls.length), j));
+    const aiAt = plan.map((_, i) => i).filter((i) => !photoAt.has(i));
+    const photoSeconds = photoUrls.length
+      ? Math.round(Array.from(photoAt.keys()).reduce((sum, i) => sum + lengthAt(i), 0) / photoAt.size)
+      : 0;
+    const [aiMade, photoMade] = await Promise.all([
+      aiAt.length
+        ? makeSceneClips(aiAt.map((i) => plan[i]), aiAt.map(lengthAt), vertical ? "9:16" : "16:9", started + 170_000, look)
+        : Promise.resolve([]),
+      photoUrls.length ? makeCinematicClips(photoUrls, photoSeconds).catch(() => []) : Promise.resolve([]),
+    ]);
+    const aiFor = new Map(aiAt.map((i, k) => [i, aiMade[k]] as const));
+    // In script order; a place whose clip could not be made is left out.
+    const made = plan
+      .map((_, i) => (photoAt.has(i) ? photoMade[photoAt.get(i)!] : aiFor.get(i)) ?? null)
       .filter((c): c is NonNullable<typeof c> => !!c);
+    const fromPhotos = photoMade.filter(Boolean).length;
     if (made.length < SCENES_MIN) {
       return NextResponse.json(
         { error: "Not enough scenes could be made this time. Try again in a minute." },
@@ -144,6 +179,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       url: publicUrl,
       scenes: made.length,
+      fromPhotos,
       seconds: Math.round(made.reduce((sum, c) => sum + c.seconds, 0)),
       charged: false,
     });

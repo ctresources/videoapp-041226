@@ -680,6 +680,9 @@ function CreatePageInner() {
   const [behindClip, setBehindClip] = useState<{ url: string; name: string; isScenes: boolean } | null>(null);
   const [scenesRequest, setScenesRequest] = useState(0);
   const [scenesBusy, setScenesBusy] = useState(false);
+  /** "Bring my photos to life" in the AI scenes tile: optional, off until ticked (2026-12-10). */
+  const [scenesUsePhotos, setScenesUsePhotos] = useState(false);
+  const scenesPhotoRef = useRef<HTMLInputElement>(null);
   const [cameraScriptWords, setCameraScriptWords] = useState(0);
   const behindPhotoRef = useRef<HTMLInputElement>(null);
   // "Just me": nothing behind you, even with photos attached (2026-10-21).
@@ -2375,7 +2378,7 @@ function CreatePageInner() {
     <div className="rounded-2xl border border-spark-rule bg-white p-3.5">
       <p className="text-[14px] font-bold text-spark-ink">Behind you</p>
       <p className="mb-2.5 text-xs text-spark-ink-muted">What fills the screen while you talk in a circle.</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_1.5fr]">
         <button
           type="button"
           onClick={() => { chooseBehindClip(null); setBehindJustMe(true); }}
@@ -2475,14 +2478,58 @@ function CreatePageInner() {
               <button type="button" onClick={() => chooseBehindClip(null)} className="shrink-0 text-spark-ink-faint underline">Remove</button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setScenesRequest((n) => n + 1)}
-              disabled={scenesBusy || cameraScriptWords < 20}
-              className="mt-2 rounded-lg border border-spark-rule bg-white px-2.5 py-1 text-xs font-semibold text-spark-ink disabled:opacity-60"
-            >
-              {scenesBusy ? "Making scenes, about 3 min…" : "Make scenes"}
-            </button>
+            <>
+              {/* Optional (2026-12-10, the owner's mockup): their photos brought
+                  to life among the AI scenes. Off until ticked. */}
+              <label className="mt-2 flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-spark-ink select-none">
+                <input
+                  type="checkbox"
+                  checked={scenesUsePhotos}
+                  onChange={(e) => setScenesUsePhotos(e.target.checked)}
+                  disabled={scenesBusy}
+                  className="h-4 w-4 accent-[#C07A1E]"
+                />
+                Bring my photos to life
+              </label>
+              {scenesUsePhotos && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {cameraPhotos.slice(0, 6).map((ph) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={ph.url} src={ph.preview} alt="" className="h-9 w-12 rounded object-cover ring-2 ring-spark-amber" />
+                  ))}
+                  {cameraPhotos.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={() => scenesPhotoRef.current?.click()}
+                      disabled={cameraPhotoUploading || scenesBusy}
+                      aria-label="Add photos"
+                      className="flex h-9 w-12 items-center justify-center rounded border border-dashed border-spark-rule text-base text-spark-ink-muted disabled:opacity-50"
+                    >
+                      {cameraPhotoUploading ? "…" : "+"}
+                    </button>
+                  )}
+                  <input
+                    ref={scenesPhotoRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files?.length) void handleCameraPhotosUpload(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setScenesRequest((n) => n + 1)}
+                disabled={scenesBusy || cameraScriptWords < 20 || cameraPhotoUploading}
+                className="mt-2 rounded-lg border border-spark-rule bg-white px-2.5 py-1 text-xs font-semibold text-spark-ink disabled:opacity-60"
+              >
+                {scenesBusy ? "Making scenes, about 3 min…" : "Make scenes"}
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -5545,6 +5592,7 @@ function CreatePageInner() {
               brollOff={behindJustMe}
               behindYou={behindYouBox}
               scenesRequest={scenesRequest}
+              scenesPhotoUrls={scenesUsePhotos ? cameraPhotos.map((p) => p.url) : []}
               onScenesBusy={setScenesBusy}
               onScriptWords={setCameraScriptWords}
             />
