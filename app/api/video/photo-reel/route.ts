@@ -465,7 +465,8 @@ export async function POST(req: NextRequest) {
 
     // With no narration the bed is the whole soundtrack, so it comes up to
     // where a bed under a voice would be drowned out.
-    const musicVolume = spokenScript || body.voiceoverPath ? 0.15 : 0.55;
+    // Lowered 2026-12-10 (was 0.15 / 0.55): the owner found the music too loud.
+    const musicVolume = spokenScript || body.voiceoverPath ? 0.1 : 0.45;
 
     /**
      * Post copy — the title, description and hashtags Publish needs.

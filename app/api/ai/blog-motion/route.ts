@@ -199,7 +199,7 @@ export async function POST(req: NextRequest) {
           avatarUrl: p.avatar_url ?? undefined,
           agentName: p.full_name ?? undefined,
           musicUrl,
-          musicVolume: 0.55,
+          musicVolume: 0.45, // was 0.55; lowered 2026-12-10
           endCard: {
             headline: "Read the full article",
             // Where to read it, when there is somewhere to send them.

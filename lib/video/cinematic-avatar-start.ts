@@ -235,7 +235,7 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
         compact: total > 70,
         logoUrl: (p.logo_url as string | null) ?? undefined,
         musicUrl: body.musicUrl?.startsWith("https://") ? body.musicUrl : null,
-        musicVolume: 0.12,
+        musicVolume: 0.08, // was 0.12; lowered 2026-12-10
         endCard: null,
       },
       videoType,

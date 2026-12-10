@@ -35,8 +35,13 @@ ffmpeg.setFfmpegPath(ffmpegPath.path);
  *
  * 0.25 since 2026-12-04: the owner found 0.45 too loud and asked for it a
  * couple of tenths lower (about -5 dB, still above the 0.16 that read as none).
+ *
+ * 0.2 since 2026-12-10, and no longer env-overridable: production had
+ * MUSIC_LEVEL=0.35 set, so the Dec 4 lowering never reached a real video, and
+ * the owner still heard it too loud. The ducked chain was also failing on
+ * every render (see duckedFilter), leaving a flat bed on top of the voice.
  */
-const MUSIC_LEVEL = Number(process.env.MUSIC_LEVEL || "") || 0.25;
+const MUSIC_LEVEL = 0.2;
 
 /**
  * How hard the voiceover pushes the music down while it is speaking.
@@ -100,10 +105,18 @@ const MIX_BOOST = "volume=2.0,alimiter=limit=0.95[a]";
  * Both inputs are forced to one sample rate and layout first —
  * sidechaincompress requires them to match, and a HeyGen render's 44.1kHz
  * stereo against an arbitrary uploaded track is not a safe assumption.
+ *
+ * The sample format too (2026-12-10): without it the bundled 2018 ffmpeg
+ * could not pick one for sidechaincompress once acompressor sat in the music
+ * chain ("could not choose their formats"), so every render fell back to the
+ * flat bed with no ducking. Both sidechain inputs are pinned to the same
+ * dbl/stereo/44.1k, checked against the bundled binary.
  */
+const SIDECHAIN_FMT = "aformat=sample_fmts=dbl:channel_layouts=stereo:sample_rates=44100";
 const duckedFilter = (level: number) => [
-  "[0:a]aformat=channel_layouts=stereo:sample_rates=44100,asplit=2[voice][key]",
-  `[1:a]aformat=channel_layouts=stereo:sample_rates=44100,${MUSIC_EVEN},volume=${level}[music]`,
+  "[0:a]aformat=channel_layouts=stereo:sample_rates=44100,asplit=2[voice][k0]",
+  `[k0]${SIDECHAIN_FMT}[key]`,
+  `[1:a]aformat=channel_layouts=stereo:sample_rates=44100,${MUSIC_EVEN},volume=${level},${SIDECHAIN_FMT}[music]`,
   `[music][key]sidechaincompress=threshold=0.04:ratio=${DUCK_RATIO}:attack=12:release=350[duck]`,
   `[voice][duck]${MIX_TAIL}`,
   `[mix]${MIX_BOOST}`,

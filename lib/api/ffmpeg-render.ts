@@ -1566,7 +1566,8 @@ async function buildSlideshowAndRun(
   }
 
   // ── Background music mix ─────────────────────────────────────────────────
-  const musicVol = (params.musicVolume ?? 0.15).toFixed(2);
+  // Default 0.10 since 2026-12-10 (was 0.15; the owner found music too loud).
+  const musicVol = (params.musicVolume ?? 0.1).toFixed(2);
   let audioMapFlag = `${audioInputIdx}:a`;
   if (musicPath && musicInputIdx >= 0) {
     filterParts.push(

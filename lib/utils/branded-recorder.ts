@@ -43,10 +43,11 @@ export interface BrandInfo {
  * bed is carrying the video rather than sitting under it.
  */
 export type MusicLevel = "quiet" | "medium" | "loud";
+// Lowered 2026-12-10 (the owner: "the music is still too loud"), about -4 dB each.
 const MUSIC_GAIN: Record<MusicLevel, number> = {
-  quiet: 0.1,
-  medium: 0.25,
-  loud: 0.45,
+  quiet: 0.06,
+  medium: 0.15,
+  loud: 0.3,
 };
 
 function loadImage(url: string, timeoutMs = 3000): Promise<HTMLImageElement | null> {
