@@ -1,6 +1,8 @@
 import { chatJson } from "@/lib/api/perplexity-chat";
 import { openaiChatJson } from "@/lib/api/openai-chat";
 import { sceneContext } from "@/lib/video/scene-context";
+import { geminiImage, NANO_BANANA_3 } from "@/lib/api/gemini";
+import sharp from "sharp";
 
 /**
  * Scenes for a reel that has no photos: the pictures are made from the script.
@@ -429,18 +431,53 @@ More rules:
 /** Marks a refusal because HeyGen is running its ten jobs, with the wait it asked for. */
 const AT_CAPACITY = "AT_CAPACITY:";
 
-async function generateOnce(prompt: string, seconds: number, aspect: SceneAspect, giveUpAt: number): Promise<SceneClip> {
+/**
+ * Scenes from a still (2026-12-10, the owner's yes): Nano Banana 3 makes the
+ * picture for each scene, and the same video model brings it to life. The
+ * picture is sharper, brighter and closer to the description than the video
+ * model draws on its own. The old way, text straight to video, is the backup
+ * for any scene whose picture or clip fails, and for every scene when
+ * SCENES_FROM_STILLS=off.
+ */
+const stillsOn = () => process.env.SCENES_FROM_STILLS !== "off";
+const STILL_CONCURRENCY = 6;
+const STILL_EDGE = 1536;
+
+async function sceneStill(prompt: string, aspect: SceneAspect): Promise<Buffer | null> {
+  const out = await geminiImage({
+    prompt: `A single photograph: one real still frame from this video shot. Sharp, well exposed, photographic, no text anywhere.\n\n${prompt}`,
+    aspectRatio: aspect,
+    model: NANO_BANANA_3,
+    label: "scene-still",
+  });
+  if (!out) return null;
+  return sharp(out.buf)
+    .resize({ width: STILL_EDGE, height: STILL_EDGE, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 90 })
+    .toBuffer();
+}
+
+/** What the video model is told when it starts from a still. */
+const fromStill = (prompt: string) =>
+  `Start exactly on this first frame and keep its look, colours and everything in it. ${prompt} ` +
+  "Move gently as the shot describes. Nothing that would not be in this place appears; no text, logos or new faces. Quiet, no speech, no music.";
+
+async function generateOnce(prompt: string, seconds: number, aspect: SceneAspect, giveUpAt: number, still?: Buffer): Promise<SceneClip> {
   const headers = { "x-api-key": apiKey(), "Content-Type": "application/json" };
   const create = await fetch(`${API}/v3/models/videos`, {
     method: "POST",
     headers,
     body: JSON.stringify({
       model: MODEL,
-      mode: "text_to_video",
-      prompt,
+      ...(still
+        ? {
+            mode: "image_to_video",
+            prompt: fromStill(prompt),
+            image: { type: "base64", media_type: "image/jpeg", data: still.toString("base64") },
+          }
+        : { mode: "text_to_video", prompt, aspect_ratio: aspect }),
       duration: seconds,
       resolution: "768p",
-      aspect_ratio: aspect,
       // Written out in full above, and meant to be followed as written.
       prompt_enhancement: "disabled",
     }),
@@ -506,16 +543,40 @@ export async function makeSceneClips(
   // which framing a scene gets does not depend on the order they come back.
   const shoots = shootingPlan(scenes);
   console.log(`[scenes] shots: ${shoots.map((x) => `${x.shot}/${x.light}`).join(", ")}`);
+  const prompts = shoots.map((s) => promptFor(s, look));
+
+  // Every scene's picture started at once (a few at a time), so the pictures
+  // are being made while the first clips are.
+  const stills: (Promise<Buffer | null> | undefined)[] = new Array(scenes.length);
+  if (stillsOn()) {
+    let nextStill = 0;
+    const gates: (() => void)[] = [];
+    let running = 0;
+    const take = () => new Promise<void>((r) => { if (running < STILL_CONCURRENCY) { running++; r(); } else gates.push(() => { running++; r(); }); });
+    const give = () => { running--; gates.shift()?.(); };
+    for (; nextStill < scenes.length; nextStill++) {
+      const i = nextStill;
+      stills[i] = take()
+        .then(() => sceneStill(prompts[i], aspect))
+        .catch((e) => { console.warn(`[scenes] still ${i + 1}: ${e instanceof Error ? e.message : e}`); return null; })
+        .finally(give);
+    }
+  }
+  let fromStills = 0;
   let next = 0;
 
   async function worker() {
     while (next < scenes.length) {
       const i = next++;
-      for (let attempt = 1; attempt <= 2 && !out[i]; attempt++) {
+      // The picture first; with none, straight to the backup.
+      const still = stills[i] ? await stills[i] : null;
+      for (let attempt = still ? 1 : 2; attempt <= 3 && !out[i]; attempt++) {
         // Not worth starting a clip there is no time to wait for.
         if (giveUpAt - Date.now() < 20_000) break;
         try {
-          out[i] = await generateOnce(promptFor(shoots[i], look), lengths[i], aspect, giveUpAt);
+          // Try 1: from the picture. Tries 2 and 3: the backup, text to video.
+          out[i] = await generateOnce(prompts[i], lengths[i], aspect, giveUpAt, attempt === 1 ? still ?? undefined : undefined);
+          if (attempt === 1) fromStills++;
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           if (msg.startsWith(AT_CAPACITY)) {
@@ -537,7 +598,7 @@ export async function makeSceneClips(
   const started = Date.now();
   await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, scenes.length)) }, worker));
   console.log(
-    `[scenes] ${out.filter(Boolean).length}/${scenes.length} clips at ${Array.isArray(secondsEach) ? "about " : ""}${seconds}s each in ${Math.round((Date.now() - started) / 1000)}s`,
+    `[scenes] ${out.filter(Boolean).length}/${scenes.length} clips (${fromStills} from pictures) at ${Array.isArray(secondsEach) ? "about " : ""}${seconds}s each in ${Math.round((Date.now() - started) / 1000)}s`,
   );
   return out;
 }
