@@ -67,10 +67,13 @@ export async function GET(req: NextRequest) {
         const first = parts[0] ?? "";
         const last = parts.slice(1).join(" ");
         const joined = new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        // Plan and Joined as their own columns too (2026-12-09) so Excel can
+        // sort and filter them; Notes stays for the Outlook import.
         return [first, last, u.email, u.phone ?? "", u.company_name ?? "", "SparkReels User",
-          `SparkReels ${planName(u.subscription_tier)} plan. Joined ${joined}.`].map(cell).join(",");
+          `SparkReels ${planName(u.subscription_tier)} plan. Joined ${joined}.`,
+          planName(u.subscription_tier), u.created_at.slice(0, 10)].map(cell).join(",");
       });
-    const csv = ["First Name,Last Name,E-mail Address,Mobile Phone,Company,Categories,Notes", ...rows].join("\r\n");
+    const csv = ["First Name,Last Name,E-mail Address,Mobile Phone,Company,Categories,Notes,Plan,Joined", ...rows].join("\r\n");
     const stamp = new Date().toISOString().slice(0, 10);
     return new NextResponse(`﻿${csv}`, {
       headers: {
