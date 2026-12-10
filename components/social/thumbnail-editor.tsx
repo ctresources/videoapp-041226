@@ -9,8 +9,12 @@ import { articleHeadline as articleHeadlineOf } from "@/lib/utils/article-headli
 import {
   THUMB_COLOURS,
   THUMB_FONTS,
+  THUMB_LAYOUTS,
+  THUMB_MOODS,
   THUMB_TEXT_STYLES,
   type ThumbFont,
+  type ThumbLayout,
+  type ThumbMood,
   type ThumbStyle,
   type ThumbTextStyle,
 } from "@/lib/utils/thumbnail-style";
@@ -41,6 +45,10 @@ export interface ThumbApply {
   scene?: string;
   /** Set only when the article headline was changed here (2026-10-29). */
   articleHeadline?: string;
+  /** Set only when a layout chip was picked (2026-12-10); left out keeps the project's. */
+  layout?: ThumbLayout | "auto";
+  /** The light and angle of a new AI picture; only with an AI background. */
+  mood?: ThumbMood | "auto";
 }
 
 const PREVIEW_FONT: Record<ThumbFont, string> = {
@@ -85,6 +93,9 @@ export function ThumbnailEditor(props: {
   const bgFileRef = useRef<HTMLInputElement>(null);
   const [scene, setScene] = useState(props.scene ?? "");
   const [side, setSide] = useState<"left" | "right">(props.photoSide ?? "right");
+  /** null = keep the layout the thumbnail has (2026-12-10). */
+  const [layout, setLayout] = useState<ThumbLayout | "auto" | null>(null);
+  const [mood, setMood] = useState<ThumbMood | "auto">("auto");
   const [city, setCity] = useState(props.badgeCity ?? "");
   const [usState, setUsState] = useState(props.badgeState ?? "");
   const [noBadge, setNoBadge] = useState(false);
@@ -266,8 +277,18 @@ export function ThumbnailEditor(props: {
       noMarket: noBadge,
       ...(ai && scene.trim() ? { scene: scene.trim() } : {}),
       ...(changedHeadline ? { articleHeadline: changedHeadline } : {}),
+      ...(layout ? { layout } : {}),
+      ...(ai ? { mood } : {}),
     });
   }
+
+  /** The layout chips also say which side the person stands on. */
+  function chooseLayout(l: ThumbLayout | "auto") {
+    setLayout(l);
+    if (l === "mirror") setSide("left");
+    else if (l !== "auto") setSide("right");
+  }
+  const personShown = person && person !== "none" && layout !== "nophoto";
 
   function set<K extends keyof ThumbStyle>(key: K, value: ThumbStyle[K]) {
     setStyle((s) => ({ ...s, [key]: value }));
@@ -316,13 +337,13 @@ export function ThumbnailEditor(props: {
                   A new AI picture is made when you press Apply
                 </div>
               )}
-              {person && person !== "none" && (
+              {personShown && (
                 // The cut-out the thumbnail uses (2026-10-27): the person without
                 // their photo's background, as the finished thumbnail draws them.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={cutouts[person] || person} alt="" className={`absolute bottom-0 ${side === "left" ? "left-[4%]" : "right-[4%]"} h-[88%] w-auto ${cutouts[person] ? "object-contain" : "rounded-t-xl object-cover opacity-60"}`} />
               )}
-              {person && person !== "none" && !cutouts[person] && cutting && (
+              {personShown && !cutouts[person] && cutting && (
                 <span className={`absolute bottom-3 ${side === "left" ? "left-3" : "right-3"} rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white`}>Removing the background…</span>
               )}
               <div className={`absolute bottom-[12%] ${side === "left" ? "left-[38%] right-[6%] text-right" : "left-[6%] right-[38%] text-left"}`}>
@@ -477,11 +498,35 @@ export function ThumbnailEditor(props: {
               <p className="mt-1.5 text-[11px] text-slate-400">
                 {person === "none" ? "No photo on the thumbnail: just the background and your words." : person ? "This photo goes on the thumbnail when you press Apply." : "Leave it and the thumbnail keeps the photo it has."}
               </p>
-              <div className="mt-2 flex items-center gap-2">
-                <span className="text-xs text-slate-500">Stands on the</span>
-                <Chip on={side === "left"} onClick={() => setSide("left")}>Left</Chip>
-                <Chip on={side === "right"} onClick={() => setSide("right")}>Right</Chip>
+            </div>
+          )}
+
+          {/* Layout (2026-12-10, the owner's mockup). Replaces Left/Right:
+              Classic stands the person on the right, Mirror on the left. */}
+          <div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Layout</p>
+            <div className="flex flex-wrap gap-2">
+              <Chip on={layout === "auto"} onClick={() => chooseLayout("auto")}>Auto</Chip>
+              {THUMB_LAYOUTS.map((l) => (
+                <Chip key={l.id} on={layout === l.id} onClick={() => chooseLayout(l.id)}>{l.label}</Chip>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              {layout === "auto" ? "Never the same as your last 2." : layout === null ? "Pick one, or keep the layout it has." : ""}
+            </p>
+          </div>
+
+          {/* Mood: only for a new AI picture. */}
+          {ai && (
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Mood</p>
+              <div className="flex flex-wrap gap-2">
+                <Chip on={mood === "auto"} onClick={() => setMood("auto")}>Auto</Chip>
+                {THUMB_MOODS.map((m) => (
+                  <Chip key={m.id} on={mood === m.id} onClick={() => setMood(m.id)}>{m.label}</Chip>
+                ))}
               </div>
+              {mood === "auto" && <p className="mt-1.5 text-[11px] text-slate-400">Picked from your script.</p>}
             </div>
           )}
 

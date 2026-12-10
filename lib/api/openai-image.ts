@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { geminiImage, NANO_BANANA_3 } from "@/lib/api/gemini";
 
 let _openai: OpenAI | null = null;
 
@@ -80,18 +81,28 @@ export async function generateThumbnailBackground(opts: {
   scene?: string;
   /** The agent's brand colours, used as the palette. */
   brandColors?: string[];
+  /** The light and angle (2026-12-10, lib/utils/thumbnail-style.ts THUMB_MOODS). */
+  moodPrompt?: string;
+  /** Which side the layout puts the words and person on, kept simple. */
+  clearSide?: "left" | "right" | "bottom" | "none";
 }): Promise<Buffer | null> {
-  const openai = getOpenAI();
-  if (!openai) {
-    console.log("[openai-image] OPENAI_API_KEY not set — using gradient thumbnail background");
-    return null;
-  }
-
   // No invented fallback. This used to default to "an aspirational American
   // neighborhood", which is a house with extra steps and was in every prompt
   // that had no market set.
   const location = [opts.city, opts.state].filter(Boolean).join(", ");
   const scene = (opts.scene || "").trim().slice(0, 300);
+
+  // Nano Banana 3 first (2026-12-10, the owner: thumbnails "always seem to look
+  // the same"). Its pictures read as real photos and follow the mood; OpenAI
+  // below stays as the backup.
+  const banana = await nanoBananaBackground(opts, location, scene);
+  if (banana) return banana;
+
+  const openai = getOpenAI();
+  if (!openai) {
+    console.log("[openai-image] OPENAI_API_KEY not set — using gradient thumbnail background");
+    return null;
+  }
 
   /**
    * A thumbnail makes no claim either, so the same relaxation applies here as
@@ -105,7 +116,7 @@ SUBJECT: ${scene || `the subject of this video — "${(opts.topic || "").trim().
 
 Style: bright, vibrant, high-energy. Punchy color grading built around TWO dominant colors with one warm accent. Use the light and camera angle the subject describes (crisp daylight if it names none), high contrast, HD photographic quality. If the subject is outdoors, a deep saturated sky belongs in the upper frame (rich blue by day, deep blue at dusk); if it is indoors or a close subject, light it bright and clean instead.
 ${paletteLine(opts.brandColors)}
-Composition: leave the right ~40% of the frame relatively clean and uncluttered (a presenter photo will be placed there); concentrate the hero imagery in the left ~60%. One clear subject — this is seen small, on a phone, while scrolling.
+${opts.moodPrompt ? `Look: ${opts.moodPrompt}\n` : ""}Composition: ${CLEAR_SIDE[opts.clearSide ?? "right"] || "fill the frame with the subject."} One clear subject — this is seen small, on a phone, while scrolling.
 
 STRICT RULES:
 - NO people, NO faces, NO hands. A cutout of the presenter is composited into this frame afterwards.
@@ -126,6 +137,33 @@ STRICT RULES:
     console.error("[openai-image] thumbnail background failed:", err instanceof Error ? err.message : err);
     return null;
   }
+}
+
+const CLEAR_SIDE: Record<string, string> = {
+  left: "Keep the left 40% of the frame simple and uncluttered; words and a person are placed there.",
+  right: "Keep the right 40% of the frame simple and uncluttered; a person is placed there.",
+  bottom: "Keep the bottom third of the frame simple; a bar of words sits there.",
+  none: "",
+};
+
+/** The thumbnail picture from Nano Banana 3, or null so the caller can try OpenAI. */
+async function nanoBananaBackground(
+  opts: { topic: string; moodPrompt?: string; clearSide?: string; brandColors?: string[] },
+  location: string,
+  scene: string,
+): Promise<Buffer | null> {
+  const subject = scene || `the subject of this video — "${(opts.topic || "").trim().slice(0, 140)}" — shown literally, not a generic property shot`;
+  const prompt = [
+    `A scroll-stopping YouTube thumbnail background: a real photograph, like a still frame from a video${location ? `, in ${location}` : ""}.`,
+    `SUBJECT: ${subject}`,
+    opts.moodPrompt ? `LOOK (follow this over any light or angle in the subject): ${opts.moodPrompt}` : "Crisp bright daylight, punchy natural colour.",
+    paletteLine(opts.brandColors),
+    CLEAR_SIDE[opts.clearSide ?? "right"] ?? "",
+    "One clear subject, seen small on a phone. HD, sharp, well exposed.",
+    "NO people, faces or hands. NO readable text, signs, logos or watermarks. One cohesive scene edge to edge, no collage, panels or borders.",
+  ].filter(Boolean).join("\n");
+  const out = await geminiImage({ prompt, aspectRatio: "16:9", model: NANO_BANANA_3, label: "thumb-bg" });
+  return out?.buf ?? null;
 }
 
 /**

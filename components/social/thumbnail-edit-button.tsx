@@ -43,6 +43,8 @@ export function ThumbnailEditButton(props: {
           ...(next.photoUrl ? { photoUrl: next.photoUrl } : {}),
           ...(next.noMarket ? { noMarket: true } : { city: next.city || undefined, state: next.state || undefined }),
           ...(next.scene ? { scene: next.scene } : {}),
+          ...(next.layout ? { layout: next.layout } : {}),
+          ...(next.mood ? { mood: next.mood } : {}),
         }),
       });
       const out = await res.json().catch(() => ({}));

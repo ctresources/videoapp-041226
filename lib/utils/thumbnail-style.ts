@@ -33,6 +33,41 @@ export const THUMB_TEXT_STYLES: { id: ThumbTextStyle; label: string }[] = [
 /** Quick picks. The colour input beside them takes any colour. */
 export const THUMB_COLOURS = ["#ffffff", "#ffe600", "#10132b", "#ef4444", "#22c55e", "#3b82f6"];
 
+/**
+ * Where things sit on the thumbnail (2026-12-10, the owner's mockup
+ * docs/mockups/thumbnail-layouts-mockup.html). "auto" = never the same as the
+ * agent's last 2.
+ */
+export type ThumbLayout = "classic" | "mirror" | "panel" | "bar" | "number" | "nophoto";
+export const THUMB_LAYOUTS: { id: ThumbLayout; label: string }[] = [
+  { id: "classic", label: "Classic" },
+  { id: "mirror", label: "Mirror" },
+  { id: "panel", label: "Brand panel" },
+  { id: "bar", label: "Bottom bar" },
+  { id: "number", label: "Big number" },
+  { id: "nophoto", label: "No photo" },
+];
+
+/** The light and angle of the picture. "auto" = picked from the script. */
+export type ThumbMood = "daylight" | "dusk" | "cozy" | "closeup" | "aerial" | "desk";
+export const THUMB_MOODS: { id: ThumbMood; label: string; prompt: string }[] = [
+  { id: "daylight", label: "Daylight", prompt: "crisp bright daylight, a deep blue sky if outdoors, punchy natural colour." },
+  { id: "dusk", label: "Dusk", prompt: "blue hour at dusk, windows and lamps glowing warm amber, moody and cinematic but clearly lit." },
+  { id: "cozy", label: "Cozy indoor", prompt: "a warm, cozy interior, soft window light, shallow depth of field, inviting." },
+  { id: "closeup", label: "Close-up", prompt: "an extreme close-up of one small object that stands for the subject, shallow depth of field, rich colour, dramatic side light." },
+  { id: "aerial", label: "Aerial", prompt: "a high drone view over the town or neighbourhood, warm golden light, rich colour." },
+  { id: "desk", label: "Desk", prompt: "a clean modern desk or office scene, cool blue and white tones, any screens or papers completely out of focus." },
+];
+
+export const isThumbLayout = (v: unknown): v is ThumbLayout => THUMB_LAYOUTS.some((l) => l.id === v);
+export const isThumbMood = (v: unknown): v is ThumbMood => THUMB_MOODS.some((m) => m.id === v);
+
+/** The first number in the words, like "6.2%" or "$450K", for the Big number layout. */
+export function headlineNumber(text: string): string | null {
+  const m = text.match(/\$?\d[\d,.]*\s?(%|K|M|k|m)?/);
+  return m ? m[0].replace(/\s/g, "").toUpperCase() : null;
+}
+
 /** The look every thumbnail had before this existed. */
 export const DEFAULT_THUMB_STYLE: ThumbStyle = { font: "anton", size: 1, color: null, textStyle: "outline" };
 

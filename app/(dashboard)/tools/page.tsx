@@ -1525,6 +1525,8 @@ function ThumbnailGenerator({ projects }: { projects: Project[] }) {
   const [looks, setLooks] = useState<{ id: string; name: string; preview_image_url: string }[]>([]);
   const [photoUrl, setPhotoUrl] = useState(""); // "" = profile headshot
   const [photoSide, setPhotoSide] = useState<"left" | "right">("right");
+  /** The layout the last thumbnail was drawn in (2026-12-10). */
+  const [thumbLayout, setThumbLayout] = useState<string>("");
 
   useEffect(() => {
     fetch("/api/avatar/looks")
@@ -1676,6 +1678,10 @@ function ThumbnailGenerator({ projects }: { projects: Project[] }) {
             : customBg || (reuseBackground && bgUrl ? bgUrl : undefined),
           style: over?.style ?? thumbStyle,
           ...(over?.scene ? { scene: over.scene } : {}),
+          // Layout and mood chips (2026-12-10); an edit of the words alone
+          // keeps the layout it was drawn in.
+          ...(over?.layout ? { layout: over.layout } : reuseBackground && thumbLayout ? { layout: thumbLayout } : {}),
+          ...(over?.mood ? { mood: over.mood } : {}),
           // The badge: the editor's, else the boxes as before. Changed and
           // emptied is "no badge"; untouched keeps the market it had.
           ...(over
@@ -1699,6 +1705,7 @@ function ThumbnailGenerator({ projects }: { projects: Project[] }) {
       if (over) setCustomBg(over.backgroundUrl ?? "");
       if (data.headline) setHeadline(data.headline);
       if (data.backgroundUrl) setBgUrl(data.backgroundUrl);
+      if (typeof data.layout === "string") setThumbLayout(data.layout);
       // What was printed, into the boxes that edit it. They used to sit empty
       // under a thumbnail that named a town.
       setBadgeCity(typeof data.city === "string" ? data.city : "");

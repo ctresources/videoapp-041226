@@ -9,7 +9,10 @@ import { createHash } from "crypto";
 import path from "path";
 import * as opentypeNs from "opentype.js";
 import { glyphPathData } from "@/lib/utils/glyph-path-data";
-import { cleanThumbStyle, DEFAULT_THUMB_STYLE, type ThumbFont, type ThumbStyle } from "@/lib/utils/thumbnail-style";
+import {
+  cleanThumbStyle, DEFAULT_THUMB_STYLE, headlineNumber, isThumbLayout, isThumbMood, THUMB_MOODS,
+  type ThumbFont, type ThumbLayout, type ThumbMood, type ThumbStyle,
+} from "@/lib/utils/thumbnail-style";
 
 // opentype.js is an old UMD package — depending on how the server bundle
 // resolves it, its functions land on the namespace itself or on .default.
@@ -430,6 +433,13 @@ export interface RenderThumbnailOptions {
    * house look. Remembered on the project.
    */
   style?: Partial<ThumbStyle>;
+  /**
+   * Where things go (2026-12-10). Left out: the one the project was last built
+   * with, else Auto. "auto": a new pick, never the same as the agent's last 2.
+   */
+  layout?: ThumbLayout | "auto";
+  /** The light and angle of a new AI picture. Left out or "auto": picked from the script. */
+  mood?: ThumbMood | "auto";
 }
 
 /**
@@ -445,7 +455,7 @@ export interface RenderThumbnailOptions {
  */
 export async function renderAndSaveThumbnail(
   opts: RenderThumbnailOptions,
-): Promise<{ url: string; headline: string; backgroundUrl: string; scene: string; city: string; state: string }> {
+): Promise<{ url: string; headline: string; backgroundUrl: string; scene: string; city: string; state: string; layout: ThumbLayout }> {
   const admin = createAdminClient();
 
   const { data: profile } = await admin
@@ -536,12 +546,39 @@ export async function renderAndSaveThumbnail(
     console.log(`[thumbnail] Market corrected on project ${opts.projectId}: ${typedCity || "—"}, ${typedState || "—"}`);
   }
 
+  // The person: the caller's pick, else the one this project was last built
+  // with, else the profile headshot. The middle step is what keeps a chosen
+  // look across a rebuild that says nothing about the person.
+  const rememberedPhoto = typeof (projectSeoData as { thumbnail_photo_url?: unknown } | null)?.thumbnail_photo_url === "string"
+    ? ((projectSeoData as { thumbnail_photo_url: string }).thumbnail_photo_url)
+    : null;
+  // "none" (2026-10-27, the owner): no person on the thumbnail, kept across rebuilds.
+  const chosenPhoto = opts.photoUrl || rememberedPhoto;
+  let photoSrc = chosenPhoto === "none" ? null : (chosenPhoto || p?.avatar_url);
+
+  // ── Layout and mood (2026-12-10, the owner's mockup) ──
+  const seo = (projectSeoData ?? {}) as { thumbnail_layout?: unknown; thumbnail_mood?: unknown };
+  const recent = await recentLooks(admin, opts.userId, opts.projectId);
+  let layout: ThumbLayout;
+  if (isThumbLayout(opts.layout)) layout = opts.layout;
+  else if (opts.layout !== "auto" && isThumbLayout(seo.thumbnail_layout)) layout = seo.thumbnail_layout;
+  else if (opts.layout !== "auto" && opts.photoSide === "left") layout = "mirror";
+  else layout = pickLayout(headlineText, recent.layouts);
+  if (layout === "number" && !headlineNumber(headlineText)) layout = "classic";
+  if (!photoSrc) layout = "nophoto";
+  if (layout === "nophoto") photoSrc = null;
+  const mood: ThumbMood = isThumbMood(opts.mood)
+    ? opts.mood
+    : pickMood([sourceTitle, headlineText, scriptText].join(" "), recent.moods);
+
   // @ts-ignore -- types unresolvable in some tsconfig setups, runtime import is fine
   const sharp = (await import("sharp")).default;
 
   // ── Background: reuse the caller's, else AI scene, else bright gradient ──
   let baseBuffer: Buffer | null = null;
   let backgroundUrl = "";
+  /** Set when a new AI picture was made in this mood; otherwise the saved one stands. */
+  let generatedMood: ThumbMood | null = null;
 
   if (opts.backgroundUrl) {
     try {
@@ -605,7 +642,10 @@ export async function renderAndSaveThumbnail(
       city,
       state,
       brandColors: p?.brand_colors ?? [],
+      moodPrompt: THUMB_MOODS.find((m) => m.id === mood)?.prompt,
+      clearSide: CLEAR_SIDE[layout],
     });
+    generatedMood = mood;
 
     if (aiBg) {
       baseBuffer = await sharp(aiBg).resize(W, H, { fit: "cover" }).png().toBuffer();
@@ -647,102 +687,21 @@ export async function renderAndSaveThumbnail(
     }
   }
 
-  // ── Headline: vector outlines, ALL CAPS, set in the chosen font and style ──
-  // 2x type: up to 3 stacked lines, sized as large as the space allows while
-  // leaving room for the market badge at the bottom. Text always takes the
-  // side opposite the photo.
-  const photoSide = opts.photoSide === "left" ? "left" : "right";
+  // ── The words, badge and person, placed by the layout (2026-12-10) ──
   const savedStyle = (projectSeoData as { thumbnail_style?: unknown } | null)?.thumbnail_style;
   const style: ThumbStyle = cleanThumbStyle({ ...(savedStyle as object | undefined), ...opts.style });
-  const { lines, fontSize } = bestHeadlineLayout(headlineText, 700, 460, style.font, Math.round(300 * style.size));
-
-  const lineHeight = Math.round(fontSize * 1.05);
-  const textBlockH = lines.length * lineHeight;
-  const textStartY = Math.round(H / 2 - textBlockH / 2 + fontSize * 0.8);
-
-  const headlinePaths = headlineSvg(
-    lines,
-    fontSize,
-    lineHeight,
-    (upper, i) => ({
-      x: photoSide === "left" ? W - 60 - textWidth(upper, fontSize, style.font) : 60,
-      y: textStartY + i * lineHeight,
-    }),
-    style,
-  );
-
-  // ── Market badge — bottom-left corner (no logo on thumbnails) ──
   const market = [city, state].filter(Boolean).join(", ").toUpperCase();
-  let badgeSvg = "";
-  const bottomMargin = 34;
-  if (market) {
-    // 2x badge: shrink only if an unusually long market name would collide
-    // with the photo. Sits under the headline, opposite the photo.
-    let badgeFontSize = 52;
-    while (badgeFontSize > 26 && textWidth(market, badgeFontSize, style.font) > 620) badgeFontSize -= 4;
-    const badgeTextW = textWidth(market, badgeFontSize, style.font);
-    const badgeH = Math.round(badgeFontSize * 1.7);
-    const badgeY = H - badgeH - bottomMargin;
-    const badgeX = photoSide === "left" ? W - 60 - (badgeTextW + 58) : 60;
-    const badgeTextD = textPathData(market, badgeX + 28, badgeY + Math.round(badgeH * 0.72), badgeFontSize, style.font);
-    badgeSvg = `
-  <rect x="${badgeX}" y="${badgeY}" rx="14" width="${badgeTextW + 58}" height="${badgeH}" fill="#ffe600"/>
-  <path d="${badgeTextD}" fill="#10132b"/>`;
-  }
-
-  const overlaySvg = `
-<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="scrim" x1="${photoSide === "left" ? "100%" : "0%"}" y1="0%" x2="${photoSide === "left" ? "0%" : "100%"}" y2="0%">
-      <stop offset="0%" stop-color="#000000" stop-opacity="0.45"/>
-      <stop offset="55%" stop-color="#000000" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="${W}" height="${H}" fill="url(#scrim)"/>
-  ${headlinePaths}
-  ${badgeSvg}
-</svg>`;
-
-  const composites: { input: Buffer; left: number; top: number }[] = [
-    { input: Buffer.from(overlaySvg), left: 0, top: 0 },
-  ];
-
-  // Photo — the chosen look or the profile headshot, anchored bottom-right so
-  // the person stands on the edge. Background auto-removed when a
-  // REMOVEBG_API_KEY is configured; otherwise the photo is used as-is.
-  // The caller's pick, else the one this project was last built with, else the
-  // profile headshot. The middle step is what keeps a chosen look across a
-  // rebuild that says nothing about the person.
-  const rememberedPhoto = typeof (projectSeoData as { thumbnail_photo_url?: unknown } | null)?.thumbnail_photo_url === "string"
-    ? ((projectSeoData as { thumbnail_photo_url: string }).thumbnail_photo_url)
-    : null;
-  // "none" (2026-10-27, the owner): no person on the thumbnail, kept across rebuilds.
-  const chosenPhoto = opts.photoUrl || rememberedPhoto;
-  const photoSrc = chosenPhoto === "none" ? null : (chosenPhoto || p?.avatar_url);
   /** The person, before sizing, kept so the tall version can place them too. */
   let cutoutForTall: Buffer | null = null;
   if (photoSrc) {
-    try {
-      // Cutout cache: each unique photo is background-removed once, ever —
-      // repeat renders reuse the stored cutout, so the remove.bg free tier
-      // (50 images/month) is effectively unlimited.
-      const photoInput = (await personCutout(admin, photoSrc))?.buffer ?? null;
-
-      if (photoInput) {
-        cutoutForTall = photoInput;
-        const photo = await sharp(photoInput)
-          .rotate()
-          .resize({ width: 480, height: 640, fit: "inside" })
-          .png()
-          .toBuffer();
-        const meta = await sharp(photo).metadata();
-        const pw = meta.width || 480;
-        const ph = meta.height || 640;
-        composites.push({ input: photo, left: photoSide === "left" ? 40 : W - pw - 40, top: H - ph });
-      }
-    } catch { /* thumbnail still renders without the photo */ }
+    // Each unique photo is cut out once, ever, and the cut-out kept.
+    try { cutoutForTall = (await personCutout(admin, photoSrc))?.buffer ?? null; } catch { /* renders without the photo */ }
   }
+  const drawn = await drawLayout({ layout, headline: headlineText, market, style, brandColors: p?.brand_colors ?? [], person: cutoutForTall });
+  const composites: { input: Buffer; left: number; top: number }[] = [
+    { input: Buffer.from(drawn.svg), left: 0, top: 0 },
+    ...(drawn.person ? [drawn.person] : []),
+  ];
 
   // HD export: full-quality PNG at 1280×720
   const png = await sharp(baseBuffer).composite(composites).png({ compressionLevel: 6 }).toBuffer();
@@ -792,6 +751,10 @@ export async function renderAndSaveThumbnail(
           // The font, size, colour and style the words were set in, so a
           // rebuild over a new backdrop keeps them (2026-10-25).
           thumbnail_style: style,
+          // The layout, kept across rebuilds, and the mood of the AI picture
+          // when one was made; both feed Auto's "not the last 2" (2026-12-10).
+          thumbnail_layout: layout,
+          ...(generatedMood ? { thumbnail_mood: generatedMood } : {}),
           // And what the picture shows. Only written when one was generated —
           // a rebuild over a chosen photo has no scene and must not erase the
           // last one, which is still what the box should offer.
@@ -809,7 +772,224 @@ export async function renderAndSaveThumbnail(
   }
 
   // The market that was printed, so the boxes that edit it can show it.
-  return { url: publicUrl, headline: headlineText, backgroundUrl, scene: sceneUsed, city: city ?? "", state: state ?? "" };
+  return { url: publicUrl, headline: headlineText, backgroundUrl, scene: sceneUsed, city: city ?? "", state: state ?? "", layout };
+}
+
+// ─────────────────────────── Layouts (2026-12-10) ───────────────────────────
+// The owner: thumbnails "always seem to look the same". Six layouts from her
+// mockup (docs/mockups/thumbnail-layouts-mockup.html), six moods for the picture.
+
+/** Which part of the picture the layout covers, so the AI keeps it simple. */
+const CLEAR_SIDE: Record<ThumbLayout, "left" | "right" | "bottom" | "none"> = {
+  classic: "right",
+  mirror: "left",
+  panel: "left",
+  bar: "bottom",
+  number: "right",
+  nophoto: "left",
+};
+
+/** The layouts and moods of this agent's last few thumbnails, newest first. */
+async function recentLooks(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+  projectId?: string,
+): Promise<{ layouts: ThumbLayout[]; moods: ThumbMood[] }> {
+  try {
+    let q = admin
+      .from("projects")
+      .select("id, layout:seo_data->>thumbnail_layout, mood:seo_data->>thumbnail_mood")
+      .eq("user_id", userId)
+      .not("seo_data->>thumbnail_layout", "is", null)
+      .order("updated_at", { ascending: false })
+      .limit(3);
+    if (projectId) q = q.neq("id", projectId);
+    const { data } = await q;
+    const rows = (data ?? []) as { layout: string | null; mood: string | null }[];
+    return {
+      layouts: rows.map((r) => r.layout).filter(isThumbLayout),
+      moods: rows.map((r) => r.mood).filter(isThumbMood),
+    };
+  } catch {
+    return { layouts: [], moods: [] };
+  }
+}
+
+const pickOne = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
+
+/**
+ * Auto: never the same as the last 2. Big number when the words have a number
+ * and it was not just used. No photo is never picked for them: it is a choice.
+ */
+function pickLayout(headline: string, recent: ThumbLayout[]): ThumbLayout {
+  const last2 = recent.slice(0, 2);
+  if (headlineNumber(headline) && !last2.includes("number")) return "number";
+  const pool = (["classic", "mirror", "panel", "bar"] as ThumbLayout[]).filter((l) => !last2.includes(l));
+  return pickOne(pool.length ? pool : ["classic", "mirror", "panel", "bar"]);
+}
+
+const MOOD_WORDS: Record<ThumbMood, RegExp> = {
+  desk: /\b(rates?|mortgage|interest|inventory|prices?|tax(es)?|loan|credit|data|report|budget|afford\w*|market update|numbers?)\b/gi,
+  aerial: /\b(town|neighbou?rhoods?|community|area|county|downtown|suburbs?|moving to|living in|best places|main street)\b/gi,
+  dusk: /\b(holidays?|christmas|evening|night|lights|halloween|new year|dusk|sunset)\b/gi,
+  cozy: /\b(kitchen|cozy|winter|staging|decor|living room|family|home tour|inside|fireplace)\b/gi,
+  closeup: /\b(keys?|closing|offers?|inspection|contract|appraisal|lockbox|deal|negotiat\w*|paperwork)\b/gi,
+  daylight: /\b(listing|curb appeal|spring|summer|open house|just listed|sold|yard|exterior|backyard|pool)\b/gi,
+};
+
+/** Auto mood: the one the script talks about most; with nothing to go on, one not used lately. */
+function pickMood(text: string, recent: ThumbMood[]): ThumbMood {
+  let best: ThumbMood[] = [];
+  let top = 0;
+  for (const [mood, re] of Object.entries(MOOD_WORDS) as [ThumbMood, RegExp][]) {
+    const n = (text.match(re) ?? []).length;
+    if (n > top) { top = n; best = [mood]; } else if (n === top && n > 0) best.push(mood);
+  }
+  if (best.length) return pickOne(best);
+  const pool = THUMB_MOODS.map((m) => m.id).filter((m) => !recent.slice(0, 2).includes(m));
+  return pickOne(pool.length ? pool : THUMB_MOODS.map((m) => m.id));
+}
+
+function badgeAt(text: string, x: number, y: number, size: number, font: ThumbFont, fill: string, maxW: number, fromRight = false): string {
+  if (!text) return "";
+  let s = size;
+  while (s > 24 && textWidth(text, s, font) + 58 > maxW) s -= 4;
+  const w = textWidth(text, s, font) + 58;
+  const h = Math.round(s * 1.7);
+  const left = fromRight ? x - w : x;
+  const d = textPathData(text, left + 28, y + Math.round(h * 0.72), s, font);
+  return `<rect x="${left}" y="${y}" rx="14" width="${w}" height="${h}" fill="${fill}"/><path d="${d}" fill="${readableOn(fill)}"/>`;
+}
+
+const sideScrim = (photoLeft: boolean, strength = 0.45) => `
+  <defs>
+    <linearGradient id="scrim" x1="${photoLeft ? "100%" : "0%"}" y1="0%" x2="${photoLeft ? "0%" : "100%"}" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="${strength}"/>
+      <stop offset="55%" stop-color="#000000" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="${W}" height="${H}" fill="url(#scrim)"/>`;
+
+/**
+ * Everything drawn over the picture for one layout: an SVG the size of the
+ * thumbnail, and the person sized and placed. Exported for the sample check.
+ */
+export async function drawLayout(a: {
+  layout: ThumbLayout;
+  headline: string;
+  market: string;
+  style: ThumbStyle;
+  brandColors: string[];
+  person: Buffer | null;
+}): Promise<{ svg: string; person: { input: Buffer; left: number; top: number } | null }> {
+  // @ts-ignore -- types unresolvable in some tsconfig setups, runtime import is fine
+  const sharp = (await import("sharp")).default;
+  const { style, market } = a;
+  const start = Math.round(300 * style.size);
+  const sized = async (maxW: number, maxH: number) => {
+    if (!a.person) return null;
+    const input = await sharp(a.person).rotate().resize({ width: maxW, height: maxH, fit: "inside" }).png().toBuffer();
+    const m = await sharp(input).metadata();
+    return { input, w: m.width || maxW, h: m.height || maxH };
+  };
+  const wrap = (body: string) => `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  const layout = a.layout === "number" && !headlineNumber(a.headline) ? "classic" : a.layout;
+
+  if (layout === "panel") {
+    // A block of the agent's brand colour down the left half, the words on it,
+    // the person standing on its edge.
+    const panel = a.brandColors.find((c) => /^#[0-9a-fA-F]{6}$/.test(c)) ?? "#0f3d4c";
+    const onPanel = readableOn(panel);
+    const panelStyle: ThumbStyle = {
+      ...style,
+      textStyle: style.textStyle === "outline" ? "plain" : style.textStyle,
+      color: style.color ?? (onPanel === "#ffffff" ? null : "#10132b"),
+    };
+    const { lines, fontSize } = bestHeadlineLayout(a.headline, 440, 430, style.font, start);
+    const lh = Math.round(fontSize * 1.05);
+    const top = Math.round((H - 120 - lines.length * lh) / 2 + fontSize * 0.8);
+    const words = headlineSvg(lines, fontSize, lh, (_u, i) => ({ x: 56, y: top + i * lh }), panelStyle);
+    const ph = await sized(460, 660);
+    return {
+      svg: wrap(`<rect x="0" y="0" width="${W / 2}" height="${H}" fill="${panel}"/>${words}${badgeAt(market, 56, H - 112, 44, style.font, "#ffe600", 440)}`),
+      person: ph ? { input: ph.input, left: 512, top: H - ph.h } : null,
+    };
+  }
+
+  if (layout === "bar") {
+    // A dark band along the bottom with the words on blocks; the market at top left.
+    const barStyle: ThumbStyle = { ...style, textStyle: "box" };
+    const { lines, fontSize } = bestHeadlineLayout(a.headline, 680, 200, style.font, Math.min(start, 150));
+    const lh = Math.round(fontSize * 1.12);
+    const words = headlineSvg(lines, fontSize, lh, (_u, i) => ({ x: 64, y: H - 52 - (lines.length - 1 - i) * lh }), barStyle);
+    const bandTop = Math.round(H - lines.length * lh - 100);
+    const ph = await sized(460, 634);
+    return {
+      svg: wrap(`
+  <defs><linearGradient id="band" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#000000" stop-opacity="0"/><stop offset="35%" stop-color="#000000" stop-opacity="0.45"/><stop offset="100%" stop-color="#000000" stop-opacity="0.8"/>
+  </linearGradient></defs>
+  <rect x="0" y="${bandTop}" width="${W}" height="${H - bandTop}" fill="url(#band)"/>
+  ${words}${badgeAt(market, 50, 44, 40, style.font, "#ffe600", 600)}`),
+      person: ph ? { input: ph.input, left: W - ph.w - 30, top: H - ph.h } : null,
+    };
+  }
+
+  if (layout === "number") {
+    // The figure huge, the rest of the words small under it.
+    const num = headlineNumber(a.headline)!;
+    const rest = a.headline.replace(num, " ").replace(/\s+/g, " ").trim();
+    let numSize = Math.round(330 * style.size);
+    while (numSize > 120 && textWidth(num, numSize, style.font) > 700) numSize -= 10;
+    const numTop = 70 + Math.round(numSize * 0.8);
+    const numSvg = headlineSvg([num], numSize, numSize, () => ({ x: 60, y: numTop }), { ...style, color: style.color ?? "#ffe600" });
+    let restSvg = "";
+    if (rest) {
+      const r = bestHeadlineLayout(rest, 680, 200, style.font, 130);
+      const rlh = Math.round(r.fontSize * 1.05);
+      const rTop = numTop + 40 + Math.round(r.fontSize * 0.8);
+      restSvg = headlineSvg(r.lines, r.fontSize, rlh, (_u, i) => ({ x: 64, y: rTop + i * rlh }), { ...style, color: "#ffffff" });
+    }
+    const ph = await sized(480, 640);
+    return {
+      svg: wrap(`${sideScrim(false, 0.5)}${numSvg}${restSvg}`),
+      person: ph ? { input: ph.input, left: W - ph.w - 40, top: H - ph.h } : null,
+    };
+  }
+
+  if (layout === "nophoto") {
+    // No person: the words get the room, the market under them.
+    const { lines, fontSize } = bestHeadlineLayout(a.headline, 1000, 440, style.font, start);
+    const lh = Math.round(fontSize * 1.08);
+    const top = Math.round((H - 130 - lines.length * lh) / 2 + fontSize * 0.8);
+    const words = headlineSvg(lines, fontSize, lh, (_u, i) => ({ x: 60, y: top + i * lh }), style);
+    return {
+      svg: wrap(`${sideScrim(false, 0.55)}${words}${badgeAt(market, 60, H - 120, 48, style.font, "#ffffff", 900)}`),
+      person: null,
+    };
+  }
+
+  // Classic (words left, person right) and Mirror (the other way round).
+  const photoLeft = layout === "mirror";
+  const { lines, fontSize } = bestHeadlineLayout(a.headline, 700, 460, style.font, start);
+  const lh = Math.round(fontSize * 1.05);
+  const textStartY = Math.round(H / 2 - (lines.length * lh) / 2 + fontSize * 0.8);
+  const words = headlineSvg(
+    lines,
+    fontSize,
+    lh,
+    (upper, i) => ({ x: photoLeft ? W - 60 - textWidth(upper, fontSize, style.font) : 60, y: textStartY + i * lh }),
+    style,
+  );
+  const badge = photoLeft
+    ? badgeAt(market, W - 60, H - 122, 52, style.font, "#ffffff", 620, true)
+    : badgeAt(market, 60, H - 122, 52, style.font, "#ffe600", 620);
+  const ph = await sized(480, 640);
+  return {
+    svg: wrap(`${sideScrim(photoLeft)}${words}${badge}`),
+    person: ph ? { input: ph.input, left: photoLeft ? 40 : W - ph.w - 40, top: H - ph.h } : null,
+  };
 }
 
 
@@ -826,10 +1006,9 @@ export async function personCutout(
 ): Promise<{ buffer: Buffer; url: string | null; cut: boolean } | null> {
   const cutoutKey = `thumbnails/cutouts/${createHash("sha1").update(photoSrc).digest("hex")}.png`;
   const publicUrl = () => admin.storage.from("assets").getPublicUrl(cutoutKey).data.publicUrl;
-  if (process.env.REMOVEBG_API_KEY) {
-    const { data: cached } = await admin.storage.from("assets").download(cutoutKey);
-    if (cached) return { buffer: Buffer.from(await cached.arrayBuffer()), url: publicUrl(), cut: true };
-  }
+  // Always looked up now (2026-12-10): the cut-out is Nano Banana 3's, no key needed.
+  const { data: cached } = await admin.storage.from("assets").download(cutoutKey);
+  if (cached) return { buffer: Buffer.from(await cached.arrayBuffer()), url: publicUrl(), cut: true };
   const res = await fetch(photoSrc);
   if (!res.ok) return null;
   const original = Buffer.from(await res.arrayBuffer());

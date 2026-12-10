@@ -26,6 +26,11 @@ export function geminiKey(): string | null {
 export const geminiModel = () => process.env.GEMINI_MODEL || "gemini-3.8-flash";
 /** Photo editing. GEMINI_IMAGE_MODEL overrides. */
 export const geminiImageModel = () => process.env.GEMINI_IMAGE_MODEL || "gemini-nano-banana-2.1";
+/**
+ * Nano Banana 3 (2026-12-10): thumbnail backgrounds and person cut-outs. It
+ * returns a real transparent PNG when asked; remove.bg's API was retired.
+ */
+export const NANO_BANANA_3 = "gemini-nano-banana-3";
 
 export type GeminiPart =
   | { text: string }
@@ -268,19 +273,33 @@ export async function geminiDeleteFile(name: string): Promise<void> {
  * Edits or makes a photo. Returns the image bytes, or null. Counted as
  * "images" (about 5 cents each at 2K).
  */
-export async function geminiImage(opts: { prompt: string; images?: GeminiPart[]; aspectRatio?: string; label?: string }):
+export async function geminiImage(opts: {
+  prompt: string;
+  images?: GeminiPart[];
+  aspectRatio?: string;
+  label?: string;
+  /** A different image model for this call, e.g. NANO_BANANA_3. */
+  model?: string;
+  /** Ask for a see-through background (an RGBA PNG). Nano Banana 3 only. */
+  transparent?: boolean;
+}):
   Promise<{ buf: Buffer; mimeType: string } | null> {
   const key = geminiKey();
   if (!key) return null;
   const label = opts.label ?? "gemini-image";
-  const send = (withSize: boolean) => fetch(`${BASE}/v1beta/models/${encodeURIComponent(geminiImageModel())}:generateContent`, {
+  const model = opts.model || geminiImageModel();
+  const send = (withSize: boolean) => fetch(`${BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [...(opts.images ?? []), { text: opts.prompt }] }],
       generationConfig: {
         responseModalities: ["IMAGE"],
-        imageConfig: { ...(opts.aspectRatio && { aspectRatio: opts.aspectRatio }), ...(withSize && { imageSize: "2K" }) },
+        imageConfig: {
+          ...(opts.aspectRatio && { aspectRatio: opts.aspectRatio }),
+          ...(withSize && { imageSize: "2K" }),
+          ...(opts.transparent && { background: "transparent" }),
+        },
       },
     }),
     signal: AbortSignal.timeout(90_000),

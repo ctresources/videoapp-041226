@@ -492,6 +492,8 @@ ${hashes.join(" ")}` : hashes.join(" ");
           ...((next.photoUrl ?? cutout) ? { photoUrl: next.photoUrl ?? cutout } : {}),
           ...(next.noMarket ? { noMarket: true } : { city: next.city || undefined, state: next.state || undefined }),
           ...(next.scene ? { scene: next.scene } : {}),
+          ...(next.layout ? { layout: next.layout } : {}),
+          ...(next.mood ? { mood: next.mood } : {}),
         }),
       });
       const data = await res.json();
