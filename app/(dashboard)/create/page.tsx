@@ -55,7 +55,7 @@ import { SPARKREELS_CHIPS, SPARKREELS_TRY } from "@/lib/sparkreels-chips";
 import { SparkreelsIdeas } from "@/components/create/sparkreels-ideas";
 import { StepFooter } from "@/components/create/step-footer";
 import { LikeVideoPanel } from "@/components/create/like-video-panel";
-import { uploadVideoPhoto } from "@/lib/utils/upload-photo";
+import { photoBatchMessage, uploadVideoPhotos } from "@/lib/utils/upload-photo";
 import { toStateAbbr } from "@/lib/utils/us-states";
 import { BASE_AUDIENCES, MAX_AUDIENCE_LENGTH } from "@/lib/utils/audiences";
 import { SOURCE_CHAR_LIMIT } from "@/lib/utils/source-limit";
@@ -1061,14 +1061,12 @@ function CreatePageInner() {
     const toUpload = Array.from(files).slice(0, remaining);
     setCameraPhotoUploading(true);
     try {
-      const results = await Promise.all(
-        toUpload.map(async (file) => {
-          const { url, name } = await uploadVideoPhoto(file);
-          return { url, name, preview: url };
-        })
-      );
+      const { uploaded, failed } = await uploadVideoPhotos(toUpload);
+      const results = uploaded.map(({ url, name }) => ({ url, name, preview: url }));
       setCameraPhotos((prev) => [...prev, ...results].slice(0, DIRECT_PHOTO_LIMIT));
-      toast.success(`${results.length} photo${results.length > 1 ? "s" : ""} uploaded!`);
+      const msg = photoBatchMessage(uploaded.length, failed);
+      if (msg.ok) toast.success(msg.ok);
+      if (msg.error) toast.error(msg.error, { duration: 7000 });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Photo upload failed");
     } finally {
@@ -1302,14 +1300,12 @@ function CreatePageInner() {
     const toUpload = Array.from(files).slice(0, remaining);
     setPastePhotoUploading(true);
     try {
-      const results = await Promise.all(
-        toUpload.map(async (file) => {
-          const { url, name } = await uploadVideoPhoto(file);
-          return { url, name, preview: url };
-        })
-      );
+      const { uploaded, failed } = await uploadVideoPhotos(toUpload);
+      const results = uploaded.map(({ url, name }) => ({ url, name, preview: url }));
       setPastePhotos((prev) => [...prev, ...results].slice(0, DIRECT_PHOTO_LIMIT));
-      toast.success(`${results.length} photo${results.length > 1 ? "s" : ""} uploaded!`);
+      const msg = photoBatchMessage(uploaded.length, failed);
+      if (msg.ok) toast.success(msg.ok);
+      if (msg.error) toast.error(msg.error, { duration: 7000 });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Photo upload failed");
     } finally {

@@ -18,17 +18,44 @@ const MAX_DIM = 1600; // longest edge after downscale — plenty for b-roll
  * decode the source (e.g. HEIC in Chrome), we throw a clear, specific error
  * instead of silently uploading an unusable file.
  */
-async function toDownscaledJpeg(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const im = new Image();
-      im.onload = () => resolve(im);
-      im.onerror = () =>
-        reject(new Error(`Couldn't read "${file.name}". If it's a HEIC/HEIF photo, switch it to JPEG or PNG and try again.`));
-      im.src = url;
-    });
+function loadBlobImage(blob: Blob): Promise<{ img: HTMLImageElement; done: () => void }> {
+  const url = URL.createObjectURL(blob);
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve({ img: im, done: () => URL.revokeObjectURL(url) });
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unreadable")); };
+    im.src = url;
+  });
+}
 
+/**
+ * An iPhone photo (HEIC) turned into a JPEG, in any browser (2026-12-10).
+ *
+ * Safari reads HEIC itself, and its file picker usually hands over a JPEG
+ * anyway. Chrome does neither: Abby's photos uploaded from Safari on her Mac
+ * and not one did from Chrome. The converter is a large file, so it is only
+ * fetched when a photo the browser could not read needs it.
+ */
+async function heicToJpeg(file: File): Promise<Blob> {
+  const { heicTo } = await import("heic-to/next");
+  return heicTo({ blob: file, type: "image/jpeg", quality: 0.92 });
+}
+
+async function toDownscaledJpeg(file: File): Promise<Blob> {
+  const unreadable = new Error(`Couldn't read "${file.name}". Try a JPEG or PNG copy of it.`);
+  let loaded: { img: HTMLImageElement; done: () => void };
+  try {
+    loaded = await loadBlobImage(file);
+  } catch {
+    // Not readable here: most often an iPhone photo in a browser other than Safari.
+    try {
+      loaded = await loadBlobImage(await heicToJpeg(file));
+    } catch {
+      throw unreadable;
+    }
+  }
+  const { img, done } = loaded;
+  try {
     let { width, height } = img;
     if (Math.max(width, height) > MAX_DIM) {
       const scale = MAX_DIM / Math.max(width, height);
@@ -47,8 +74,38 @@ async function toDownscaledJpeg(file: File): Promise<Blob> {
     if (!blob) throw new Error("Image conversion failed — please try a different photo.");
     return blob;
   } finally {
-    URL.revokeObjectURL(url);
+    done();
   }
+}
+
+/**
+ * A batch of photos, keeping every one that worked (2026-12-10).
+ *
+ * The pages used Promise.all, so one photo that would not upload threw away
+ * the whole batch, the good ones included. The sign-in check and the trial
+ * gate run once for the batch, not once per photo.
+ */
+export async function uploadVideoPhotos(files: File[]): Promise<{ uploaded: UploadedPhoto[]; failed: { name: string; reason: string }[] }> {
+  const uid = await currentUserId();
+  await assertPhotoUploadAllowed();
+  const settled = await Promise.allSettled(files.map((f) => uploadVideoPhoto(f, uid)));
+  const uploaded: UploadedPhoto[] = [];
+  const failed: { name: string; reason: string }[] = [];
+  settled.forEach((r, i) => {
+    if (r.status === "fulfilled") uploaded.push(r.value);
+    else failed.push({ name: files[i].name, reason: r.reason instanceof Error ? r.reason.message : "Upload failed" });
+  });
+  return { uploaded, failed };
+}
+
+/** What to tell someone after a batch: how many worked, and which did not. */
+export function photoBatchMessage(uploaded: number, failed: { name: string; reason: string }[]): { ok?: string; error?: string } {
+  const ok = uploaded ? `${uploaded} photo${uploaded > 1 ? "s" : ""} uploaded!` : undefined;
+  if (!failed.length) return { ok };
+  const error = failed.length === 1
+    ? failed[0].reason
+    : `${failed.length} photos didn't upload: ${failed.slice(0, 3).map((f) => f.name).join(", ")}${failed.length > 3 ? "…" : ""}. Try JPEG or PNG copies.`;
+  return { ok, error };
 }
 
 /**

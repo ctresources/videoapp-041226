@@ -16,7 +16,7 @@ import { resolveCta } from "@/lib/utils/default-cta";
 import { VoiceFollower, isVoiceFollowSupported, followWordInContainer, tokenizeScript } from "@/lib/utils/voice-follow";
 import { MUSIC_PRESETS, type MusicPreset } from "@/lib/utils/music-presets";
 import { BrandedComposite, type BrandInfo } from "@/lib/utils/branded-recorder";
-import { uploadVideoPhoto } from "@/lib/utils/upload-photo";
+import { photoBatchMessage, uploadVideoPhotos } from "@/lib/utils/upload-photo";
 import { standardMaxWords, LONG_MAX_WORDS } from "@/lib/utils/video-length";
 import { canUseTwinInFullVideo } from "@/lib/utils/plan-features";
 import { blogAsHtml } from "@/lib/utils/blog-html";
@@ -1692,15 +1692,13 @@ export default function ProjectEditorPage() {
     const toUpload = Array.from(files).slice(0, remaining);
     setPhotoUploading(true);
     try {
-      const results = await Promise.all(
-        toUpload.map(async (file) => {
-          const preview = URL.createObjectURL(file);
-          const { url, name } = await uploadVideoPhoto(file);
-          return { url, name, preview };
-        })
-      );
+      // The uploaded JPEG as the preview: an iPhone original would not show in Chrome.
+      const { uploaded, failed } = await uploadVideoPhotos(toUpload);
+      const results = uploaded.map(({ url, name }) => ({ url, name, preview: url }));
       setUploadedPhotos((prev) => [...prev, ...results].slice(0, UPLOAD_PHOTO_LIMIT));
-      toast.success(`${results.length} photo${results.length > 1 ? "s" : ""} uploaded!`);
+      const msg = photoBatchMessage(uploaded.length, failed);
+      if (msg.ok) toast.success(msg.ok);
+      if (msg.error) toast.error(msg.error, { duration: 7000 });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Photo upload failed");
     } finally {
