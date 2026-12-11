@@ -48,9 +48,17 @@ type TranscriptState =
   | { status: "silent" }
   | { status: "failed" };
 
-export function ClipBrander({ photos = [], title, brief }: {
+export function ClipBrander({ photos = [], title, brief, onAddPhotos, photosUploading = false, photoLimit = 20 }: {
   /** CORS-clean URLs — see /api/photos/rehost. */
   photos?: string[];
+  /**
+   * Adds photos from this screen (2026-12-10, the owner: Abby wanted photos
+   * added to a video she had already made; before this they could only be
+   * added in the camera's setup, which needs a script first).
+   */
+  onAddPhotos?: (files: FileList) => void;
+  photosUploading?: boolean;
+  photoLimit?: number;
   title: string;
   /** Audience, tone and purpose from the Create page, saved with the clip. */
   brief?: { audience?: string; tone?: string; purpose?: string };
@@ -512,6 +520,29 @@ export function ClipBrander({ photos = [], title, brief }: {
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
           <AlertCircle size={15} className="mt-0.5 shrink-0 text-amber-600" />
           <p className="text-[12.5px] leading-[1.45] text-amber-900">{error}</p>
+        </div>
+      )}
+
+      {onAddPhotos && (phase === "pick" || phase === "checking" || phase === "ready") && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-spark-rule p-3">
+          <span className="mr-1 text-[13px] font-semibold text-spark-ink">🖼 Your photos</span>
+          {photos.map((u) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={u} src={u} alt="" className="h-9 w-9 rounded object-cover" />
+          ))}
+          {photos.length < photoLimit && (
+            <label className={`cursor-pointer rounded-lg border border-spark-rule bg-white px-2.5 py-1 text-xs font-semibold text-spark-ink ${photosUploading ? "pointer-events-none opacity-50" : ""}`}>
+              {photosUploading ? "Uploading…" : "Add photos"}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                disabled={photosUploading}
+                onChange={(e) => { if (e.target.files?.length) onAddPhotos(e.target.files); e.target.value = ""; }}
+              />
+            </label>
+          )}
         </div>
       )}
 

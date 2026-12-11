@@ -5359,6 +5359,9 @@ function CreatePageInner() {
             {cameraMode === "brand" && canBrandClips ? (
               <ClipBrander
                 photos={cameraPhotos.map((p) => p.url)}
+                onAddPhotos={(files) => { chooseBehindClip(null); setBehindJustMe(false); void handleCameraPhotosUpload(files); }}
+                photosUploading={cameraPhotoUploading}
+                photoLimit={DIRECT_PHOTO_LIMIT}
                 title={locCity ? `${locCity} clip` : "Camera clip"}
                 brief={briefFields()}
               />
