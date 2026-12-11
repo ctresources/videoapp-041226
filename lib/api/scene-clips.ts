@@ -48,7 +48,9 @@ const CLIP_MIN_SECONDS = 5;
 const CLIP_MAX_SECONDS = 10;
 
 const CONCURRENCY = 4;
-const CLIP_TIMEOUT_MS = 80_000;
+// 80 s → 120 s on 2026-12-11: clips were taking just over 80 s and every one
+// was thrown away. The caller's giveUpAt still bounds the whole run.
+const CLIP_TIMEOUT_MS = 120_000;
 const POLL_MS = 3_000;
 
 export type SceneAspect = "9:16" | "16:9" | "1:1";

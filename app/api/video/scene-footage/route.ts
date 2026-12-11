@@ -38,6 +38,10 @@ const SECONDS_EACH = 8;
 const SCENES_PER_DAY = 5;
 /** Photos brought to life in one set (2026-12-10). */
 const PHOTOS_MAX = 6;
+/** Scenes in one set, all made at once (2026-12-11). */
+const SCENES_MAX = 8;
+/** When clip-making stops, leaving time to join and save inside maxDuration. */
+const CLIPS_BUDGET_MS = 250_000;
 
 export async function POST(req: NextRequest) {
   const started = Date.now();
@@ -121,7 +125,11 @@ export async function POST(req: NextRequest) {
      * the six plain scenes this used before.
      */
     const spoken = script.slice(0, 6000).split(/\s+/).filter(Boolean);
-    const beats = beatsFromWords(spoken.map((word, i) => ({ word, start: i / 2.4, end: (i + 1) / 2.4 })), 4, 12, 10);
+    const timed = spoken.map((word, i) => ({ word, start: i / 2.4, end: (i + 1) / 2.4 }));
+    // At most SCENES_MAX (2026-12-11): a long script was cut into 23 scenes,
+    // which never finished in time. Past that, each scene takes a few sentences.
+    let beats = beatsFromWords(timed, 4, 12, 10);
+    if (beats.length > SCENES_MAX) beats = beatsFromWords(timed, 4, SCENES_MAX);
     const matched = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { userId: user.id }) : [];
     const follows = matched.length === beats.length && matched.length >= SCENES_MIN;
     // Ninety-six seconds of scene at most, shared out; it loops under a longer take.
@@ -144,7 +152,7 @@ export async function POST(req: NextRequest) {
       : 0;
     const [aiMade, photoMade] = await Promise.all([
       aiAt.length
-        ? makeSceneClips(aiAt.map((i) => plan[i]), aiAt.map(lengthAt), vertical ? "9:16" : "16:9", started + 170_000, look)
+        ? makeSceneClips(aiAt.map((i) => plan[i]), aiAt.map(lengthAt), vertical ? "9:16" : "16:9", started + CLIPS_BUDGET_MS, look, SCENES_MAX)
         : Promise.resolve([]),
       photoUrls.length ? makeCinematicClips(photoUrls, photoSeconds).catch(() => []) : Promise.resolve([]),
     ]);
