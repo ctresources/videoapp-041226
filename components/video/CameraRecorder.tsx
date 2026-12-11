@@ -51,6 +51,7 @@ import {
 } from "@/lib/utils/pending-upload";
 import { pickRecordingMimeType, recordedType } from "@/lib/utils/recording-format";
 import { micErrorMessage, useMicrophoneDevices, useStreamLevel } from "@/lib/hooks/use-microphone";
+import { cameraSendsBlack, useCameraDevices } from "@/lib/hooks/use-camera";
 import { BrandedComposite, type SmoothSkin } from "@/lib/utils/branded-recorder";
 import { VoiceFollower, LiveTranscriber, isVoiceFollowSupported, followWordInContainer } from "@/lib/utils/voice-follow";
 import { PublishModal } from "@/components/social/PublishModal";
@@ -357,6 +358,14 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
   const [micHeard, setMicHeard] = useState(false);
   useEffect(() => { if (micHeardLive) setMicHeard(true); }, [micHeardLive]);
   useEffect(() => { setMicId(preferredId); }, [preferredId]);
+  /**
+   * The camera's choice and its black-picture check (2026-12-10, Abby: two
+   * takes with her voice and no picture). blackCamera stops the record button
+   * until it is fixed or "Record anyway" is pressed.
+   */
+  const { devices: cams, preferredId: camId, setPreferredId: setCamId, refresh: refreshCams } = useCameraDevices();
+  const [blackCamera, setBlackCamera] = useState(false);
+  const [blackApproved, setBlackApproved] = useState(false);
   const [brandedSupported, setBrandedSupported] = useState(false);
   /**
    * Record your screen, like Loom (2026-10-14): the shared screen fills a
@@ -796,7 +805,11 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       // catch below reopens on the default rather than leaving you stuck.
       const stream = await navigator.mediaDevices.getUserMedia({
         video: wantFace
-          ? { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, facingMode: "user" }
+          ? {
+              width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 },
+              // The camera picked on this device, or the front one.
+              ...(camId ? { deviceId: { exact: camId } } : { facingMode: "user" }),
+            }
           : false,
         audio: {
           echoCancellation: true,
@@ -822,6 +835,13 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       if (camSettings?.width && camSettings?.height) {
         setCamLandscape(camSettings.width >= camSettings.height);
       }
+      // Names only arrive now that the camera is allowed.
+      if (wantFace) void refreshCams();
+      // A camera sending no picture, checked on the camera itself before any
+      // overlays are drawn over it.
+      const black = wantFace ? await cameraSendsBlack(stream) : false;
+      setBlackCamera(black);
+      setBlackApproved(false);
 
       // Branded Look: route the camera through the compositing canvas so the
       // preview shows exactly what gets recorded. Any failure falls back to
@@ -898,7 +918,9 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
           // A black readback is a browser/GPU problem with a known fix, so say
           // so — "unavailable on this device" reads as permanent and isn't.
           const blackFrames = err instanceof Error && /read back black/.test(err.message);
-          toast(
+          // The camera itself is black: the panel on the camera screen says
+          // what to do, and graphics acceleration is not the answer.
+          if (!black) toast(
             blackFrames
               ? "Your browser couldn't read the camera picture, so this records without overlays. Turning off graphics acceleration in your browser settings usually fixes it."
               : "Branded Look unavailable on this device — recording without overlays.",
@@ -929,6 +951,13 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
        * device named. Forget the choice and reopen on the default: a missing
        * pair of earbuds must never be the reason you cannot record.
        */
+      // The chosen camera has gone (an iPhone or webcam no longer there): forget it and open the default.
+      if (camId && (name === "NotFoundError" || name === "OverconstrainedError")) {
+        setCamId(null);
+        toast("That camera isn't available, so we switched to the default camera.");
+        setReshapeTick((n) => n + 1);
+        return;
+      }
       if (micTools && micId && (name === "NotFoundError" || name === "OverconstrainedError")) {
         setMicId(null);
         setPreferredId(null);
@@ -1000,6 +1029,8 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
     // the next one would be the same silent shape change, one step removed.
     setRawShapeApproved(false);
     setCompositeFailure(null);
+    setBlackCamera(false);
+    setBlackApproved(false);
   }
 
   function startScroll() {
@@ -2504,6 +2535,22 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
             the Camera tab is exactly as it was. */}
         {micTools && (
           <div className="rounded-xl border border-spark-rule bg-white p-3.5">
+            {/* The camera's choice (2026-12-10), only when there is one to make. */}
+            {cams.length > 1 && (
+              <div className="mb-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Camera</p>
+                <select
+                  value={camId ?? ""}
+                  onChange={(e) => setCamId(e.target.value || null)}
+                  disabled={isRecording}
+                  aria-label="Camera"
+                  className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-60"
+                >
+                  <option value="">Default camera</option>
+                  {cams.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
+                </select>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Microphone</p>
               <a href="/campaigns/microphone" className="text-[11px] font-medium text-spark-amber hover:underline">
@@ -2824,6 +2871,51 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
             </div>
           )}
 
+          {/* The camera is sending a black picture (2026-12-10, Abby). Said
+              plainly, with what to try, before a take is wasted on it. */}
+          {blackCamera && !blackApproved && !isRecording && (
+            <div className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3">
+              <p className="flex items-start gap-2 text-[13px] font-semibold text-amber-200">
+                <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                We can&apos;t see you. Your camera is sending a black picture.
+              </p>
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[12px] leading-[1.45] text-white/80">
+                <li>Quit other apps using the camera (FaceTime, Zoom, Teams) and close other SparkReels tabs.</li>
+                {cams.length > 1 && <li>Pick another camera below. An iPhone nearby may have been chosen.</li>}
+                <li>Still black? Try Google Chrome.</li>
+              </ul>
+              {cams.length > 1 && (
+                <select
+                  value={camId ?? ""}
+                  onChange={(e) => { setCamId(e.target.value || null); setReshapeTick((n) => n + 1); }}
+                  aria-label="Camera"
+                  className="mt-2.5 w-full rounded-lg border border-white/25 bg-black/40 px-3 py-2 text-sm text-white"
+                >
+                  <option value="">Default camera</option>
+                  {cams.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
+                </select>
+              )}
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <Button
+                  onClick={() => setReshapeTick((n) => n + 1)}
+                  disabled={reshaping}
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 border-white/25 bg-white/10 text-white hover:bg-white/20"
+                >
+                  <RotateCcw size={14} /> {reshaping ? "Checking…" : "Try Again"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setBlackApproved(true)}
+                  className="text-[12px] text-white/60 underline hover:text-white"
+                >
+                  Record anyway
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Controls */}
           <div className="flex gap-2">
             {!isRecording && (
@@ -2833,7 +2925,7 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
                 </Button>
                 <Button
                   onClick={() => beginCountdown()}
-                  disabled={countdown !== null || shapeUnsafe}
+                  disabled={countdown !== null || shapeUnsafe || (blackCamera && !blackApproved)}
                   size="lg"
                   className="gap-2 flex-[2]"
                 >
