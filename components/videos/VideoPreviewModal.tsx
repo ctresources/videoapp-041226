@@ -72,6 +72,29 @@ export function VideoPreviewModal({ videoUrl, title, videoType, videoId, onClose
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  /**
+   * Whether the video is really waiting, read from the element itself.
+   *
+   * It used to be set by events alone, and "stalled" put the message back.
+   * Safari fires stalled when it has loaded enough and pauses the download
+   * of a paused video, and nothing clears it after that: Abby (2026-12-10,
+   * Safari on a Mac) watched "Buffering…" for fifteen minutes over a video
+   * that was ready to play. Now: waiting means playing with nothing loaded
+   * ahead, or no first frame yet. A paused video that is ready is not.
+   */
+  function recheck() {
+    const el = videoRef.current;
+    if (!el) return;
+    setBuffering(el.paused ? el.readyState < 2 : el.readyState < 3);
+  }
+
+  // Events can be missed or misleading, so look again every second while the message shows.
+  useEffect(() => {
+    if (!buffering) return;
+    const t = setInterval(recheck, 1000);
+    return () => clearInterval(t);
+  }, [buffering]);
+
   // Auto-play when opened
   useEffect(() => {
     videoRef.current?.play().catch(() => {/* autoplay blocked — user must click play */});
@@ -158,11 +181,14 @@ export function VideoPreviewModal({ videoUrl, title, videoType, videoId, onClose
             // canPlay, not playing: autoplay is blocked often enough that
             // waiting for playback to actually start would leave the overlay
             // up over a video sitting ready behind a play button.
-            onCanPlay={() => setBuffering(false)}
-            onLoadedData={() => setBuffering(false)}
-            onPlaying={() => { setBuffering(false); setPlayError(false); }}
-            onWaiting={() => setBuffering(true)}
-            onStalled={() => setBuffering(true)}
+            onCanPlay={recheck}
+            onLoadedData={recheck}
+            onPlaying={() => { recheck(); setPlayError(false); }}
+            onPause={recheck}
+            onWaiting={recheck}
+            onStalled={recheck}
+            onSuspend={recheck}
+            onProgress={recheck}
             onError={() => { setBuffering(false); setPlayError(true); }}
           >
             <source src={videoUrl} type={videoMimeType(videoUrl)} />
