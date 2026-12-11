@@ -1264,11 +1264,19 @@ function FullGuide() {
                 (up to 20), <strong>Your own footage</strong>, a video you shot that plays behind you
                 (silent, and it loops), or{" "}
                 <strong>AI scenes</strong>: short realistic scenes made with AI,
-                one for each part of what you&apos;re about to say, in order. People appear only from
-                behind or at a distance, and it is never your town or a real property. Scenes take
+                one for each part of what you&apos;re about to say, in order. They match the time of
+                year and any holiday coming up. Now and then a scene shows people, a mix of
+                backgrounds, in natural moments; it is never your town&apos;s real homes or a real
+                property. Scenes take
                 about three minutes to make and are <strong>free on paid plans</strong>, up to 5 sets
                 a day. Write the script first, because the scenes are made from it. Choosing a clip or
                 scenes turns on Branded Look, which draws the background.
+              </span>
+              {/* The camera choice and black-picture check (2026-12-10). */}
+              <span className="block mt-1.5">
+                <strong>Choosing a camera:</strong> if your computer has more than one camera, pick one
+                under <strong>Camera</strong>, above Microphone. If the camera sends a black picture,
+                SparkReels tells you before you record and shows what to try.
               </span>
               {/* The camera's skin filter (2026-10-16). */}
               <span className="block mt-1.5">
@@ -1289,7 +1297,8 @@ function FullGuide() {
                 <strong>Camera/Teleprompter</strong> in Spark Studio and press{" "}
                 <strong>Post a video as is</strong> under the script choices, then{" "}
                 <strong>Choose a clip you already shot</strong> and pick a video from your computer: MP4,
-                MOV or WebM, up to 8 minutes and 500 MB. Keep the clip&apos;s own sound or record a new
+                MOV or WebM, up to 8 minutes and 500 MB. To have photos play behind you, press{" "}
+                <strong>Add photos</strong> first. Keep the clip&apos;s own sound or record a new
                 voiceover, add a title, a hook and the city, then press <strong>Brand this clip</strong>.
                 Your logo is added, captions are written from what&apos;s said, and the finished video is
                 saved to <strong>My Sparks</strong>, ready to publish. It counts as a camera recording,
