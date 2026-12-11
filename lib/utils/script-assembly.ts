@@ -68,7 +68,65 @@ export function dropDuplicateHook(hook: string, script: string): string {
     return s.slice(i).replace(/^[\s.,;:!?"'“‘—-]+/, "").trim();
   }
 
+  // The hook ENDS with the script's opening sentence (2026-12-11): Abby's
+  // hook was "Holiday Lights in Montgomery County VIDEO SCRIPT | ABBY
+  // VELLUCCI Hi there!" and her script opened "Hi there!", so it was said
+  // twice. Two words at least, ending on a word boundary in the hook.
+  const f = normalise(first);
+  if (f.split(" ").length >= 2 && h.length > f.length && h.endsWith(` ${f}`)) {
+    return s.slice(first.length).replace(/^[\s"'“‘]+/, "").trim();
+  }
+
   return s;
+}
+
+/**
+ * Heading lines at the top of a pasted script (2026-12-11).
+ *
+ * A script pasted from a document often starts with its heading: "Holiday
+ * Lights in Montgomery County", "VIDEO SCRIPT | ABBY VELLUCCI". Those were
+ * spoken, and ran into the first sentence. A heading here is a line of its
+ * own, at most 12 words, with no sentence ending, that is Title Case, ALL
+ * CAPS, has a "|" or says "script". At most three, and only when a script of
+ * twenty words or more is left after them.
+ */
+export function splitLeadingHeadings(text: string): { headings: string[]; body: string } {
+  const lines = (text ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const headings: string[] = [];
+  let i = 0;
+  while (i < lines.length && headings.length < 3) {
+    const line = lines[i].trim();
+    if (!line) { i++; continue; }
+    if (!isHeadingLine(line)) break;
+    headings.push(line);
+    i++;
+  }
+  const body = lines.slice(i).join("\n").trim();
+  if (!headings.length || body.split(/\s+/).filter(Boolean).length < 20) {
+    return { headings: [], body: (text ?? "").trim() };
+  }
+  return { headings, body };
+}
+
+function isHeadingLine(line: string): boolean {
+  const words = line.split(/\s+/).filter(Boolean);
+  if (words.length > 12) return false;
+  if (/[.!?,;:"”')]$/.test(line)) return false;
+  if (line.includes("|") || /\bscript\b/i.test(line)) return true;
+  const letters = line.replace(/[^A-Za-z]/g, "");
+  if (letters.length >= 4 && letters === letters.toUpperCase()) return true;
+  const long = words.filter((w) => /^[A-Za-z]/.test(w) && w.replace(/[^A-Za-z]/g, "").length > 3);
+  return long.length >= 2 && long.every((w) => /^[A-Z]/.test(w));
+}
+
+/** A heading made into a title: " | name" and "VIDEO SCRIPT" off. */
+export function titleFromHeading(heading: string): string {
+  return heading
+    .split("|")[0]
+    .replace(/\bvideo script\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/[\s\-–—:]+$/, "")
+    .trim();
 }
 
 /** The words of a sentence, as a set, for comparing near copies. */

@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { learnMyVoice } from "@/lib/api/my-voice";
 import { withoutCameraNotes } from "@/lib/utils/camera-notes";
+import { splitLeadingHeadings, titleFromHeading } from "@/lib/utils/script-assembly";
 import { resolveSourceLink } from "@/lib/api/source-link";
 import { withSourceLinkDescription } from "@/lib/utils/source-link";
 
@@ -47,7 +48,12 @@ export async function POST(req: NextRequest) {
 
   // Camera notes ("**[Open: smile, look at camera]**") off first (2026-11-28):
   // they became the opening line, the YouTube title and the card's text.
-  const script = withoutCameraNotes(body.script ?? "");
+  // Heading lines off the top (2026-12-11): a document's "Holiday Lights in
+  // Montgomery County" / "VIDEO SCRIPT | ABBY VELLUCCI" were spoken as the
+  // opening line. The first heading becomes the title instead.
+  const { headings, body: spokenText } = splitLeadingHeadings(withoutCameraNotes(body.script ?? ""));
+  const script = spokenText;
+  const headingTitle = headings.map(titleFromHeading).find(Boolean) ?? "";
   if (body.hook) body.hook = withoutCameraNotes(body.hook);
   if (body.title) body.title = withoutCameraNotes(body.title);
   const { city = "", state = "" } = body;
@@ -71,19 +77,22 @@ export async function POST(req: NextRequest) {
   const market = [cleanPart(city), cleanPart(state)].filter(Boolean).join(", ");
   // The opening line, when there's no title (2026-10-24): the title box came
   // off the screen, which already promised the opening line becomes the title.
-  const title = body.title?.trim() || body.hook?.trim().slice(0, 120) || market || "Untitled Video";
-
   if (!script?.trim()) {
     return NextResponse.json({ error: "script is required" }, { status: 400 });
   }
 
+  // Use provided hook, or fall back to first sentence of script. Of its first
+  // line only (2026-12-11): a line with no full stop ran on into the next.
+  const firstLine = script.trim().split(/\n/)[0].trim();
+  const firstSentence = firstLine.split(/(?<=[.!?])\s+/)[0] || script.trim().slice(0, 120);
+  const hookText = body.hook?.trim() || firstSentence;
+
+  // A heading pasted with the script is the title (2026-12-11).
+  const title = body.title?.trim() || headingTitle || body.hook?.trim().slice(0, 120) || market || "Untitled Video";
+
   const admin = createAdminClient();
   // Spoken as written, so the script is left alone; only the description gets the link.
   const link = await resolveSourceLink(admin, user.id, body.sourceUrl);
-
-  // Use provided hook, or fall back to first sentence of script
-  const firstSentence = script.trim().split(/(?<=[.!?])\s+/)[0] ?? script.trim().slice(0, 120);
-  const hookText = body.hook?.trim() || firstSentence;
 
   /**
    * What this script is about, for the b-roll to follow.
