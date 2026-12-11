@@ -87,8 +87,10 @@ export async function POST(req: NextRequest) {
   const firstSentence = firstLine.split(/(?<=[.!?])\s+/)[0] || script.trim().slice(0, 120);
   const hookText = body.hook?.trim() || firstSentence;
 
-  // A heading pasted with the script is the title (2026-12-11).
-  const title = body.title?.trim() || headingTitle || body.hook?.trim().slice(0, 120) || market || "Untitled Video";
+  // A heading pasted with the script is the title (2026-12-11). With no
+  // opening line typed, the script's first sentence names it, as the paste
+  // screen promises; "Untitled Video" was showing in the lists instead.
+  const title = body.title?.trim() || headingTitle || hookText.slice(0, 120) || market || "Untitled Video";
 
   const admin = createAdminClient();
   // Spoken as written, so the script is left alone; only the description gets the link.
