@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup: Pick the music</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#faf6f0;color:#1c1917}
+.wrap{max-width:960px;margin:0 auto;padding:32px 20px 60px}
+.note{background:#fff7e6;border:1px dashed #d97706;border-radius:12px;padding:12px 16px;font-size:15px;color:#92400e;margin-bottom:24px}
+h1{font-size:34px;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}.lead{font-size:18px;color:#57534e;margin:0 0 20px}
+.row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.search{flex:1;min-width:260px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e7e0d6;border-radius:14px;padding:14px 16px;font-size:18px}
+.search input{border:0;outline:0;font-size:18px;flex:1;background:transparent}
+.chip{border:1px solid #e7e0d6;background:#fff;border-radius:999px;padding:12px 16px;font-size:16px;cursor:pointer}
+.chip.sel{background:#1c1917;color:#fff;border-color:#1c1917}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.trk{display:flex;align-items:center;gap:16px;text-align:left;background:#fff;border:1.5px solid #ece5da;border-radius:16px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;min-height:92px}
+.trk:hover{border-color:#d6a85c}
+.trk.on{border-color:#d97706;background:#fdf3e4;box-shadow:0 0 0 3px #fde3b8}
+.art{position:relative;flex:0 0 64px;height:64px;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.em{font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#fff;font-size:20px;opacity:0;transition:.15s}
+.trk:hover .play,.trk.playing .play{opacity:1}.trk.playing .play{font-size:0}.trk.playing .play::after{content:"❚❚";font-size:18px}
+.txt{flex:1;min-width:0}.nm{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600}
+.trk.on .nm{color:#b45309}.sub{display:block;font-size:16px;color:#78716c;margin-top:4px}
+.bars{display:none;gap:2px;align-items:flex-end;height:16px}.trk.playing .bars{display:inline-flex}
+.bars i{width:3px;background:#d97706;border-radius:2px;animation:b .8s infinite ease-in-out}.bars i:nth-child(2){animation-delay:.2s}.bars i:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,100%{height:4px}50%{height:16px}}
+.tick{width:26px;height:26px;border-radius:50%;background:#d97706;color:#fff;display:none;place-items:center;font-size:14px;font-weight:700}.trk.on .tick{display:grid}
+.foot{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.btn{border:1px solid #e7e0d6;background:#fff;border-radius:14px;padding:14px 18px;font-size:17px;cursor:pointer}
+.btn.gold{background:#d97706;color:#fff;border-color:#d97706;font-weight:700}
+.vol{display:flex;align-items:center;gap:10px;font-size:16px;color:#57534e;margin-left:auto}
+</style></head><body><div class="wrap">
+<div class="note">Mockup only. Tracks are real ones from our library (tap to hear them). Names, genre and mood are ours; the cover tiles are placeholders for real cover pictures.</div>
+<h1>Pick the music</h1><p class="lead">Tap a track to hear it.</p>
+<div class="row"><label class="search">🔍<input id="q" placeholder="Search music — upbeat, acoustic, jazz…"></label>
+<button class="chip sel" data-f="">All</button><button class="chip" data-f="upbeat">Upbeat</button><button class="chip" data-f="calm">Calm</button><button class="chip" data-f="luxury">Luxury</button><button class="chip" data-f="holiday">Holiday</button></div>
+<div class="grid" id="g">
+<button class="trk" data-i="0" data-q="morning coffee acoustic gentle">
+<span class="art" style="background:linear-gradient(135deg,#f6d8a8,#b8743a)"><span class="em">☕</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Morning Coffee<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Acoustic · gentle</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="1" data-q="open house pop bright">
+<span class="art" style="background:linear-gradient(135deg,#ffd36b,#f0812a)"><span class="em">🏡</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Open House<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Pop · bright</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="2" data-q="golden hour cinematic warm">
+<span class="art" style="background:linear-gradient(135deg,#ffb347,#c2410c)"><span class="em">🌅</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Golden Hour<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Cinematic · warm</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="3" data-q="main street indie feel-good">
+<span class="art" style="background:linear-gradient(135deg,#a7d3a6,#3f7d4e)"><span class="em">🚲</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Main Street<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Indie · feel-good</span></span>
+<span class="tick">✓</span></button>
+<button class="trk on" data-i="4" data-q="luxury listing piano elegant">
+<span class="art" style="background:linear-gradient(135deg,#2b2118,#c9a14a)"><span class="em">🥂</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Luxury Listing<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Piano · elegant</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="5" data-q="city lights electronic sleek">
+<span class="art" style="background:linear-gradient(135deg,#1e1b4b,#a855f7)"><span class="em">🌃</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">City Lights<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Electronic · sleek</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="6" data-q="front porch country easygoing">
+<span class="art" style="background:linear-gradient(135deg,#e9c98f,#7c5a2b)"><span class="em">🪕</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Front Porch<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Country · easygoing</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="7" data-q="keys in hand pop uplifting">
+<span class="art" style="background:linear-gradient(135deg,#ffe07a,#f97316)"><span class="em">🔑</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Keys in Hand<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Pop · uplifting</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="8" data-q="sunday brunch jazz smooth">
+<span class="art" style="background:linear-gradient(135deg,#3b2a1e,#d4a373)"><span class="em">🎷</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Sunday Brunch<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Jazz · smooth</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="9" data-q="big move rock driving">
+<span class="art" style="background:linear-gradient(135deg,#3a3a3a,#ef4444)"><span class="em">📦</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Big Move<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Rock · driving</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="10" data-q="new chapter cinematic hopeful">
+<span class="art" style="background:linear-gradient(135deg,#fde2c7,#c084fc)"><span class="em">📖</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">New Chapter<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Cinematic · hopeful</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="11" data-q="market update corporate steady">
+<span class="art" style="background:linear-gradient(135deg,#dbeafe,#475569)"><span class="em">📈</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Market Update<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Corporate · steady</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="12" data-q="beach day tropical sunny">
+<span class="art" style="background:linear-gradient(135deg,#7dd3fc,#fbbf24)"><span class="em">🏖️</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Beach Day<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Tropical · sunny</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="13" data-q="night drive lo-fi chill">
+<span class="art" style="background:linear-gradient(135deg,#0f172a,#6366f1)"><span class="em">🚗</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Night Drive<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Lo-fi · chill</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="14" data-q="just listed hip hop bold">
+<span class="art" style="background:linear-gradient(135deg,#111,#f59e0b)"><span class="em">🎤</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Just Listed<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Hip hop · bold</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="15" data-q="hometown folk heartfelt">
+<span class="art" style="background:linear-gradient(135deg,#fcd9b8,#9a3412)"><span class="em">🌻</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Hometown<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Folk · heartfelt</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="16" data-q="holiday cheer holiday festive">
+<span class="art" style="background:linear-gradient(135deg,#14532d,#dc2626)"><span class="em">🎄</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Holiday Cheer<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Holiday · festive</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="17" data-q="little wins ukulele playful">
+<span class="art" style="background:linear-gradient(135deg,#fef3c7,#84cc16)"><span class="em">🎈</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Little Wins<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Ukulele · playful</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="18" data-q="grand entrance orchestral epic">
+<span class="art" style="background:linear-gradient(135deg,#1c1917,#eab308)"><span class="em">🎻</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Grand Entrance<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Orchestral · epic</span></span>
+<span class="tick">✓</span></button>
+<button class="trk" data-i="19" data-q="quiet evening ambient calm">
+<span class="art" style="background:linear-gradient(135deg,#c7d2fe,#334155)"><span class="em">🌙</span><span class="play">▶</span></span>
+<span class="txt"><span class="nm">Quiet Evening<span class="bars"><i></i><i></i><i></i></span></span><span class="sub">Ambient · calm</span></span>
+<span class="tick">✓</span></button>
+</div>
+<div class="foot"><button class="btn">🔇 No music</button><button class="btn">⬆️ Upload my music</button></div>
+</div><audio id="a"></audio><script>
+const U=["https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/a589477b38364f09acf27e665f476bfa.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155803Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=14696a8bea0946879f1181707f17337cef91ba6b519e0e19770e4219e9d56818","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/d997e7005a9445e2917e579a8cd15a5f.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155804Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=d3ac0d2d008ac63993389efaedc3ccbe68ee0e5a473c81b7ba9170d94678e415","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/85d0daea689c40fda32c2fac7a7f2544.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155805Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=22307900f2938034b3d821252270910cfbb438f762997862c5562d618034640e","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/2110134a573c408f9dbac190b9bc9990.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155807Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=447788957455850547f2ff06c9e1d212e4626a027c41ce4b7d904d26452ea52d","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/366c1fd2d9744b94991e09e631bf48ca.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155807Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=f6f2d89943fe18a9ec9bebf23322f1b0a5e3d95367cad348ec09b124715e6e03","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/eee6ea0da56e43d3aa68e4ddb122d70c.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155808Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=a74a7b35942248be88225c699cebac131b708c849b8738c750019f7d85cf49c6","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/875647e6e95d473ab569d5f6b4c5c23a.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155808Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=404d0af4f57f827856b80f587988b4eaa0e580974bb452af5e98115275b5ff2c","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/bb8a5c5584954522b74ec7dd9168ea91.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155809Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=d8f58386903d3e99674a955ee4b7d0a7439e907e17f26f96188620e33af2d49a","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/7dfda36baa544312b4aae0f2975a11f3.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155810Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=c8cbc1073ae4ac8f09236bb7ebd8a247d74855687152c1bdec7984542dae181f","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/02220e664ea64698b792afffb2b1aa0e.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155810Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=4fd5817b717fd6933ead84b2efe274bfcb5eba9615a7048032254972ef5bbfa8","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/1f7c477f95d243059755794e1cf1feae.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155810Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=25d9758d9bcd8e1774488e4217a9b8dc5c2d4ca5c0d65836bc4140ffaf9f8b82","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/c5d1786a109c412f801d7f0553011c79.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155811Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=197739001090827e30ff66992493fcf20717f9eeaabce055f8d7b759e3eaf33a","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/caab1ebc636745bdb21de8ac3ac7e8a8.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155811Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=23eec2dea952f139829e9c4b6a04d1d0b553c51f30852f3cfb31c5921222fb65","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/49373185aa274fc0bdd0d7a96b280c6a.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155812Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=2bf5d0c5dbaab766114a9c2210a432543bfa10466b964b26b5d927d01be5f83a","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/dc6d2fa3f3054fe7a41f30c60d68ca73.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155813Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=c723bd80fc4dcbc35f886d1deaeaa61b230d227fd4ea868a0e65f496b26dbf9c","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/5512f6bd4bd24297860f99050828de58.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155814Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=10313fa7dd843fb599d22cdf216468846b5afc6e24142cd920cde6cc1eea1bcf","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/1dc9164299264f3fb8c72ff4dcfb3ecd.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155815Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=47a161d6d0c835003b58580af9a2a3d2e83899d973f3ba9ad19bf185038468e4","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/c01a1e524413429cbe449871d8408778.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155816Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=b3cb15bf957731a275d61d393d1deba57bb8f20c1690885921af3d86ba0c27d7","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/9a78b75c911f44c68ce041a0879c8b72.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155816Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=2963155a95b408235f314a7f50d0e9c2c7a14ff24fb280757220a567c42e8e54","https://heygen-product.s3-accelerate.amazonaws.com/astral_generated_music/0de4f1de5ec7498c863603fae8cc2e71.wav?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A47C3GMKY%2F20261211%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261211T155817Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=407567e163cd0b0610469eda27a13e8c6b234ff17bc2e43b32138ba97fe5ddae"];const a=document.getElementById("a");let cur=-1;
+const tags={upbeat:["pop","bright","uplifting","driving","sunny","feel-good","bold","playful"],calm:["gentle","calm","chill","easygoing","warm","heartfelt","hopeful","smooth"],luxury:["elegant","sleek","epic","smooth","luxury"],holiday:["holiday","festive"]};
+document.querySelectorAll(".trk").forEach(el=>el.onclick=()=>{const i=+el.dataset.i;
+document.querySelectorAll(".trk").forEach(e=>e.classList.remove("on","playing"));el.classList.add("on");
+if(cur===i&&!a.paused){a.pause();cur=-1;return;}a.src=U[i];a.play();cur=i;el.classList.add("playing");});
+a.onended=()=>document.querySelectorAll(".trk").forEach(e=>e.classList.remove("playing"));
+let f="";const apply=()=>{const q=document.getElementById("q").value.toLowerCase();document.querySelectorAll(".trk").forEach(el=>{const s=el.dataset.q;const okF=!f||tags[f].some(t=>s.includes(t));el.style.display=(okF&&(!q||s.includes(q)))?"":"none";});};
+document.getElementById("q").oninput=apply;
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{document.querySelectorAll(".chip").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");f=c.dataset.f;apply();});
+</script></body></html>

@@ -1422,7 +1422,8 @@ export class BrandedComposite {
      * the video is — off H it grew by 78% the moment a recording was portrait.
      */
     const S = Math.min(W, H);
-    const d = S * 0.20;
+    // 0.20 → 0.30 on 2026-12-11 (the owner: "can it be bigger").
+    const d = S * 0.30;
     const cx = S * 0.045 + d / 2;
     const cy = S * 0.045 + d / 2;
     const side = Math.min(v.videoWidth, v.videoHeight);
