@@ -15,6 +15,8 @@ import { uploadCameraRecording } from "@/lib/utils/camera-upload";
 import { resolveCta } from "@/lib/utils/default-cta";
 import { VoiceFollower, isVoiceFollowSupported, followWordInContainer, tokenizeScript } from "@/lib/utils/voice-follow";
 import { MUSIC_PRESETS, type MusicPreset } from "@/lib/utils/music-presets";
+import { libraryTrack } from "@/lib/utils/music-library";
+import { MusicPicker } from "@/components/video/music-picker";
 import { BrandedComposite, type BrandInfo } from "@/lib/utils/branded-recorder";
 import { photoBatchMessage, uploadVideoPhotos } from "@/lib/utils/upload-photo";
 import { standardMaxWords, LONG_MAX_WORDS } from "@/lib/utils/video-length";
@@ -1306,6 +1308,13 @@ export default function ProjectEditorPage() {
    * selectMusic makes the picture and the sound the same decision.
    */
   function applyMusicId(id: string) {
+    // A track from our library (2026-12-12): its link is permanent, nothing to look up.
+    const lib = libraryTrack(id);
+    if (lib) {
+      setSelectedMusicId(id);
+      setMusicUrl(lib.url);
+      return;
+    }
     const preset = MUSIC_PRESETS.find((m) => m.id === id);
     // "custom" is an uploaded file whose URL is already held; nothing to
     // resolve, and no preset to find.
@@ -4642,28 +4651,15 @@ export default function ProjectEditorPage() {
             {/* Background music */}
             <div className="mt-4 mb-5">
               <p className="spark-eyebrow mb-2 text-[9px] tracking-[0.12em]">MUSIC</p>
-              <div className="flex flex-wrap gap-1.5">
-                {MUSIC_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    onClick={() => selectMusic(preset)}
-                    disabled={musicResolving || (uploadingMusic && preset.id === "custom")}
-                    className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] transition-colors disabled:opacity-50 ${
-                      selectedMusicId === preset.id
-                        ? "border-[1.5px] border-spark-amber bg-spark-amber-tint font-medium text-spark-ink"
-                        : "border border-spark-rule text-spark-ink-soft hover:border-spark-rule-dim"
-                    }`}
-                  >
-                    <span>{preset.emoji}</span>
-                    {uploadingMusic && preset.id === "custom" ? "Uploading…"
-                      : musicResolving && selectedMusicId === preset.id ? "Loading…"
-                      : preset.label}
-                  </button>
-                ))}
-              </div>
-              {selectedMusicId === "custom" && musicUrl && (
-                <p className="mt-1.5 text-[10.5px] text-emerald-700">✓ Custom track uploaded. It will play under the voiceover</p>
-              )}
+              {/* Pick the music (2026-12-12, the owner's approved mockup). */}
+              <MusicPicker
+                selectedId={selectedMusicId}
+                onPick={(track) => { setSelectedMusicId(`lib:${track.id}`); setMusicUrl(track.url); }}
+                onNone={() => { setSelectedMusicId("none"); setMusicUrl(null); }}
+                onUpload={() => musicInputRef.current?.click()}
+                uploading={uploadingMusic}
+                customChosen={selectedMusicId === "custom" && !!musicUrl}
+              />
               <input ref={musicInputRef} type="file" accept="audio/*" className="hidden" onChange={handleMusicUpload} />
             </div>
 
@@ -4871,7 +4867,7 @@ export default function ProjectEditorPage() {
               {" · "}
               {selectedMusicId === "none"
                 ? "no music"
-                : (MUSIC_PRESETS.find((m) => m.id === selectedMusicId)?.label ?? "custom music")}
+                : (libraryTrack(selectedMusicId)?.name ?? MUSIC_PRESETS.find((m) => m.id === selectedMusicId)?.label ?? "custom music")}
               {burnCaptions ? " · captions" : ""}
             </p>
 
