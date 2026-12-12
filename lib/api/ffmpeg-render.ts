@@ -329,6 +329,9 @@ export async function stageFont(weight: string, dir: string): Promise<string | n
   return null;
 }
 
+/** The folder, beside a reel's captions file, holding the captions' font. */
+const CAPTION_FONTS_DIR = "capfonts";
+
 // ─── Main render function ─────────────────────────────────────────────────────
 
 /**
@@ -956,6 +959,14 @@ export async function renderPhotoSlideshow(
       yPosition: Math.round(cfg.height * cfg.captionYPercent),
     });
     await fs.writeFile(assPath, assContent, "utf8");
+    /**
+     * The captions' font, beside them (2026-12-12). The captions name
+     * Montserrat, and the server has no fonts of its own to find it in, so
+     * every caption on a reel came out invisible, with no error. Read from
+     * this folder instead (the ass filter's fontsdir).
+     */
+    await fs.mkdir(join(renderTmpDir, CAPTION_FONTS_DIR), { recursive: true });
+    await stageFont("Bold", join(renderTmpDir, CAPTION_FONTS_DIR));
 
     const outputPath = join(renderTmpDir, "output.mp4");
 
@@ -1378,7 +1389,8 @@ async function buildSlideshowAndRun(
 
   // ── Captions ─────────────────────────────────────────────────────────────
   if (withCaptions && params.wordTimestamps.length > 0) {
-    filterParts.push(`[${cardLabel}]ass='${toFFmpegPath(assPath)}'[captioned]`);
+    const fontsDir = toFFmpegPath(join(dirname(assPath), CAPTION_FONTS_DIR));
+    filterParts.push(`[${cardLabel}]ass='${toFFmpegPath(assPath)}':fontsdir='${fontsDir}'[captioned]`);
   } else {
     filterParts.push(`[${cardLabel}]copy[captioned]`);
   }

@@ -1874,6 +1874,16 @@ export default function ProjectEditorPage() {
   const cineBlocked = !twinFullOk || baseTwinIds.length === 0 || tooLongForShort;
   const cinematicOn = cinematic && !selfRecord && !cineBlocked;
   /**
+   * Cinematic is made with the Digital Twin only (2026-12-12, the owner's
+   * report): another look picked here was quietly swapped for the twin. So
+   * the twin is chosen when Cinematic goes on, and the others can't be.
+   */
+  useEffect(() => {
+    if (cinematicOn && baseTwinIds.length > 0 && !baseTwinIds.includes(selectedLookId)) {
+      setSelectedLookId(baseTwinIds[0]);
+    }
+  }, [cinematicOn, baseTwinIds, selectedLookId]);
+  /**
    * What the scenes were planned from: the spoken script and, since
    * 2026-12-12, the photos, so adding or removing one plans them again.
    */
@@ -4497,20 +4507,26 @@ export default function ProjectEditorPage() {
                     ))}
                   </div>
                 ) : (
+                  <>
+                  {cinematicOn && <p className="mb-1.5 text-xs font-medium text-spark-ink-soft">Cinematic uses your Digital Twin</p>}
                   <div className="flex gap-2 mb-5 flex-wrap">
                     {looks.map((look) => {
                       const isProcessing = look.status === "processing" || look.status === "pending";
+                      // Cinematic uses the Digital Twin only (2026-12-12).
+                      const cineLocked = cinematicOn && !baseTwinIds.includes(look.id);
                       return (
                         <button
                           key={look.id}
                           onClick={() => {
-                            if (isProcessing) return;
+                            if (isProcessing || cineLocked) return;
                             setSelectedLookId(look.id);
                           }}
-                          title={look.name}
-                          disabled={isProcessing}
+                          title={cineLocked ? "Cinematic uses your Digital Twin" : look.name}
+                          disabled={isProcessing || cineLocked}
                           className={`relative rounded-xl border-2 overflow-hidden transition-all shrink-0 ${
-                            isProcessing
+                            cineLocked
+                              ? "border-slate-200 opacity-35 grayscale cursor-not-allowed"
+                              : isProcessing
                               ? "border-slate-200 opacity-60 cursor-wait"
                               : selectedLookId === look.id
                                 ? "border-primary-500 ring-2 ring-primary-200"
@@ -4567,6 +4583,7 @@ export default function ProjectEditorPage() {
                       );
                     })}
                   </div>
+                  </>
                 )}
                 {!looksLoading && looks.length > 0 && renderGenerateLookPanel()}
                 {showAllLooks && (
@@ -5585,7 +5602,12 @@ export default function ProjectEditorPage() {
                          * reading a 0.8-minute script that is only the sign-off.
                          */
                         const hasScript = editedScript.trim().length > 0;
-                        const canMakeVideo = !renderedVideoId && !renderComplete && !draftVideo;
+                        // Hidden only while one is being made (2026-12-12, the
+                        // owner's report): it used to vanish for good once a
+                        // video existed. Spark It asks before making another.
+                        const videoBeingMade = videoGenerating || (!!draftVideo && !draftVideo.ready);
+                        const canMakeVideo = !videoBeingMade;
+                        const madeBefore = !!renderedVideoId || renderComplete || !!draftVideo?.ready;
                         const row = "flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-spark-amber-tint";
                         return (
                           <div ref={videoMenuRef} className="relative">
@@ -5626,7 +5648,7 @@ export default function ProjectEditorPage() {
                                       }
                                     }}
                                   >
-                                    <span className="text-xs font-semibold text-spark-ink">Make it a short video</span>
+                                    <span className="text-xs font-semibold text-spark-ink">{madeBefore ? "Make another video" : "Make it a short video"}</span>
                                     <span className="text-[11px] text-spark-ink-faint">
                                       {hasScript
                                         ? `Avatar or cloned voice · about ${mins(scriptWords)} min · Uses 1 video`
