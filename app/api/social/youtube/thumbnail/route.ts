@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   // it is a request, not a fact.
   const { data: videoRow } = await admin
     .from("generated_videos")
-    .select("project_id")
+    .select("project_id, metadata")
     .eq("id", videoId)
     .eq("user_id", user.id)
     .single();
@@ -68,7 +68,9 @@ export async function POST(req: NextRequest) {
     .eq("user_id", user.id)
     .single();
   const pr = proj as { thumbnail_url: string | null; seo_data: { thumbnail_url?: string } | null } | null;
-  const thumb = pr?.thumbnail_url || pr?.seo_data?.thumbnail_url;
+  // This version's own thumbnail first (2026-12-12).
+  const own = (videoRow as { metadata?: { thumbnail_url?: unknown } | null } | null)?.metadata?.thumbnail_url;
+  const thumb = (typeof own === "string" && own) || pr?.thumbnail_url || pr?.seo_data?.thumbnail_url;
   if (!thumb || !/^https?:\/\//.test(thumb)) {
     return NextResponse.json({ error: "No thumbnail saved for this video yet" }, { status: 400 });
   }

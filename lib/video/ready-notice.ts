@@ -1,6 +1,7 @@
 import { waitUntil } from "@vercel/functions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendVideoReadyEmail } from "@/lib/email";
+import { giveVideoItsThumbnail } from "@/lib/utils/video-thumbnail";
 
 const APP = "https://www.sparkreels.ai";
 /** How long Sparklee's in-app pop-up gets to show it before the email goes. */
@@ -28,6 +29,9 @@ export async function announceVideoReady(admin: SupabaseClient, videoId: string)
       .maybeSingle();
     const row = claimed as { id: string; user_id: string | null; project_id: string | null } | null;
     if (!row?.user_id) return;
+
+    // Its own thumbnail, a new one for a remake (2026-12-12).
+    waitUntil(giveVideoItsThumbnail(admin, { id: row.id, user_id: row.user_id, project_id: row.project_id }));
 
     waitUntil((async () => {
       await new Promise((r) => setTimeout(r, EMAIL_AFTER_MS));

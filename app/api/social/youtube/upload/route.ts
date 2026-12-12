@@ -67,7 +67,9 @@ export async function POST(req: NextRequest) {
         .eq("id", videoRow.project_id)
         .single();
       const pr = proj as { thumbnail_url: string | null; seo_data: { thumbnail_url?: string } | null } | null;
-      const thumb = pr?.thumbnail_url || pr?.seo_data?.thumbnail_url;
+      // This version's own thumbnail first (2026-12-12).
+      const own = (videoRow as { metadata?: { thumbnail_url?: unknown } | null }).metadata?.thumbnail_url;
+      const thumb = (typeof own === "string" && own) || pr?.thumbnail_url || pr?.seo_data?.thumbnail_url;
       if (thumb && /^https?:\/\//.test(thumb)) {
         try {
           await setVideoThumbnail(accessToken, result.videoId, thumb);

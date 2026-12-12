@@ -15,6 +15,8 @@ import { cleanThumbStyle } from "@/lib/utils/thumbnail-style";
  */
 export function ThumbnailEditButton(props: {
   projectId: string;
+  /** The video whose thumbnail this is, so that version keeps it (2026-12-12). */
+  videoId?: string;
   /** Listing photos on the project, offered as backgrounds. */
   photos?: string[];
   /** The project's seo_data, for the words and style it was last built with. */
@@ -36,6 +38,7 @@ export function ThumbnailEditButton(props: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: props.projectId,
+          ...(props.videoId ? { videoId: props.videoId } : {}),
           headline: next.headline,
           style: next.style,
           photoSide: next.photoSide,

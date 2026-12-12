@@ -423,6 +423,7 @@ ${hashes.join(" ")}` : hashes.join(" ");
         // curiosity line it always did ("INSIDE TRANSFORMATION!").
         body: JSON.stringify({
           projectId,
+          videoId,
           // Empty means "paint a scene" — the generator's own default.
           ...(photo ? { backgroundUrl: photo } : {}),
           // Sent on every build, so a corrected market survives a photo swap
@@ -484,6 +485,7 @@ ${hashes.join(" ")}` : hashes.join(" ");
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId,
+          videoId,
           headline: next.headline,
           style: next.style,
           photoSide: next.photoSide,

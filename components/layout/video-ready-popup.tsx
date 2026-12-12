@@ -118,6 +118,7 @@ export function VideoReadyPopup({ preview }: { /** Shown as is, nothing checked 
             {notice.projectId && (
               <ThumbnailEditButton
                 projectId={notice.projectId}
+                videoId={notice.videoId}
                 className="rounded-lg border border-spark-amber/40 bg-spark-amber-tint px-3 py-1.5 text-xs font-semibold text-spark-ink"
                 onDone={() => setNotice(null)}
               />

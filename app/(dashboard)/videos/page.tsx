@@ -70,6 +70,8 @@ interface GeneratedVideo {
     post_processed?: boolean;
     music_url?: string;
     photo_urls?: string[];
+    /** This video's own thumbnail; a remake gets a new one (2026-12-12). */
+    thumbnail_url?: string;
     stock_clip_urls?: string[];
     /** Photos attached to a camera take, for Record again (2026-10-21). */
     camera_photos?: string[];
@@ -154,7 +156,7 @@ const USUAL_MINUTES: Record<string, string> = {
  * server renders moves the cost rather than removing it.
  */
 function CardPoster({ video, alt }: { video: GeneratedVideo; alt: string }) {
-  const saved = video.projects?.thumbnail_url || null;
+  const saved = video.metadata?.thumbnail_url || video.projects?.thumbnail_url || null;
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
 
@@ -746,7 +748,7 @@ function VideosContent() {
       id: v.id,
       title: (v.projects as { title?: string } | null)?.title || "Untitled Video",
       at: v.created_at,
-      thumbUrl: (v.projects as { thumbnail_url?: string | null } | null)?.thumbnail_url ?? null,
+      thumbUrl: v.metadata?.thumbnail_url || ((v.projects as { thumbnail_url?: string | null } | null)?.thumbnail_url ?? null),
       chip: ready ? (on.length ? { text: `Posted · ${on.join(", ")}`, ok: true } : { text: "Not posted", ok: false })
         : v.render_status === "failed" ? { text: "Couldn't be made", ok: false } : null,
       notPosted: ready && on.length === 0,
@@ -1169,7 +1171,7 @@ function VideosContent() {
             // A thumbnail they made already carries its own words, so the card
             // shows it alone (2026-11-28, the owner's ask). Without one, the
             // opening line goes on top, minus any camera notes.
-            const hookText = video.projects?.thumbnail_url
+            const hookText = video.metadata?.thumbnail_url || video.projects?.thumbnail_url
               ? ""
               : withoutCameraNotes((video.projects as { title: string; ai_script?: { hook?: string } | null } | null)?.ai_script?.hook ?? "");
 
@@ -1399,6 +1401,7 @@ function VideosContent() {
                       {video.project_id && (
                         <ThumbnailEditButton
                           projectId={video.project_id}
+                          videoId={video.id}
                           seo={video.projects?.seo_data ?? null}
                           photos={video.metadata?.photo_urls ?? []}
                           onDone={() => void loadVideos()}
@@ -1721,7 +1724,8 @@ function VideosContent() {
             // and its address is derived from the project id rather than read
             // back out of seo_data — see projectThumbnailUrl.
             thumbnailUrl={
-              proj?.thumbnail_url
+              publishingVideo.metadata?.thumbnail_url
+              || proj?.thumbnail_url
               || (publishingVideo.project_id ? projectThumbnailUrl(publishingVideo.project_id) : undefined)
             }
             onClose={() => setPublishingVideo(null)}

@@ -125,6 +125,10 @@ export async function GET(req: NextRequest) {
    * publish_title / publish_description onto the video row, and they win here.
    */
   const vidMeta = (video as { metadata?: { publish_title?: string; publish_description?: string; photo_urls?: string[]; post_processed?: boolean; music_url?: string; stock_clip_urls?: unknown[] } | null }).metadata ?? null;
+  /** This version's own thumbnail, which a remake gets (2026-12-12). */
+  const ownThumb = typeof (vidMeta as { thumbnail_url?: unknown } | null)?.thumbnail_url === "string"
+    ? ((vidMeta as { thumbnail_url: string }).thumbnail_url || null)
+    : null;
 
   /**
    * Whether the extras are still being added.
@@ -230,7 +234,7 @@ export async function GET(req: NextRequest) {
      */
     stillFinishing,
     /** True when a PNG has been rendered and saved, so the modal leaves it be. */
-    hasStoredThumbnail: !!proj?.thumbnail_url,
+    hasStoredThumbnail: !!(ownThumb || proj?.thumbnail_url),
     // The market the badge prints, so the field beside it opens showing the
     // truth rather than an empty box the user has to guess at.
     city: proj?.location_city ?? "",
@@ -270,6 +274,6 @@ export async function GET(req: NextRequest) {
     // The stored PNG if one has been rendered, else the generated card — whose
     // address is derived from the project id rather than read out of seo_data,
     // where it was frozen with the hook inside it at script-writing time.
-    thumbnailUrl: proj?.thumbnail_url || (projectId ? projectThumbnailUrl(projectId) : null),
+    thumbnailUrl: ownThumb || proj?.thumbnail_url || (projectId ? projectThumbnailUrl(projectId) : null),
   });
 }
