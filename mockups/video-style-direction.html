@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: copy a video's look + describe your own style</title>
+<style>
+  :root {
+    --ink: #1F1A14; --muted: #6B6156; --faint: #9A8F82;
+    --rule: #E8E1D6; --rule-dim: #D6CCBC; --amber: #C47A12; --amber-deep: #A3660F;
+    --tint: #FBF1E2; --bg: #FAF7F2; --warn: #8A5A00; --warn-bg: #FFF6E0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .wrap { max-width: 1000px; margin: 24px auto 60px; padding: 0 16px; }
+  .note { font-size: 15px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+  .note b { color: var(--ink); }
+  .step { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: .14em; color: var(--muted); margin: 30px 0 8px; text-transform: uppercase; }
+  .new { font-family: Inter, sans-serif; letter-spacing: 0; font-size: 11px; font-weight: 700; color: #fff; background: var(--amber); border-radius: 99px; padding: 2px 8px; margin-left: 8px; }
+  .page { background: #fff; border: 1px solid var(--rule); border-radius: 18px; padding: 22px 24px; }
+  h3 { font-size: 18px; margin: 0 0 12px; }
+  h4 { font-size: 16px; margin: 0 0 10px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+  .box { border: 1.5px solid var(--rule); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; }
+  .thumb { flex: 1; min-height: 150px; border-radius: 10px; background: linear-gradient(135deg, #3B3128, #7A6450); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 34px; }
+  .small { font-size: 13px; color: var(--faint); margin-top: 8px; }
+  .field { border: 1.5px solid var(--rule); border-radius: 10px; padding: 10px 12px; font-size: 15px; color: var(--ink); background: #fff; }
+  .field.ph { color: var(--faint); }
+  textarea.field { width: 100%; min-height: 76px; resize: none; font-family: inherit; flex: 1; }
+
+  .grid { display: grid; grid-template-columns: 150px 1fr; gap: 10px 14px; align-items: center; margin-top: 4px; }
+  .k { font-size: 14px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1.5px solid var(--rule); border-radius: 99px; padding: 6px 13px; font-size: 14px; color: var(--muted); background: #fff; }
+  .chip.on { border-color: var(--amber); background: var(--tint); color: var(--ink); font-weight: 600; }
+  .made { margin-top: 16px; display: flex; align-items: center; gap: 12px; border-radius: 12px; background: var(--tint); padding: 12px 14px; }
+  .made b { font-size: 15px; }
+  .made .grow { flex: 1; font-size: 14px; color: var(--muted); }
+  .swap { font-size: 13px; color: var(--amber-deep); font-weight: 600; }
+
+  .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .idea { border: 1px dashed var(--rule-dim); border-radius: 99px; padding: 5px 12px; font-size: 13px; color: var(--muted); }
+  .warn { margin-top: 12px; border-radius: 12px; background: var(--warn-bg); border: 1px solid #F1DCA8; padding: 11px 14px; font-size: 14px; color: var(--warn); line-height: 1.45; }
+  .btn { margin-top: 18px; border: 0; border-radius: 12px; background: var(--amber); color: #fff; font-size: 16px; font-weight: 700; padding: 12px 22px; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note"><b>Copy a video's look, or describe your own.</b> "Make one like this" already copies how a video is <i>built</i>: its hook, pace, order, captions and music. This adds its <i>look</i>: animated or real, camera moves, cut speed, fades and colour. It also adds a box where you type the style you want, with or without a video.</p>
+
+  <!-- 1. As today -->
+  <p class="step">1 · Make one like this (as today)</p>
+  <div class="page">
+    <div class="two">
+      <div class="box">
+        <h4>The video you love</h4>
+        <div class="thumb">▶</div>
+        <div class="small">0:42 · uploaded</div>
+      </div>
+      <div class="box">
+        <h4>Your topic</h4>
+        <div class="field">5 things to know before buying in Blue Bell</div>
+        <div class="small" style="margin-top:auto">Read it ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. The look -->
+  <p class="step">2 · The look it found <span class="new">NEW</span></p>
+  <div class="page">
+    <h3>The look</h3>
+    <div class="grid">
+      <span class="k">Footage</span>
+      <div class="chips"><span class="chip on">Real photos</span><span class="chip">Real video</span><span class="chip">Animated</span></div>
+      <span class="k">Camera</span>
+      <div class="chips"><span class="chip on">Slow zoom</span><span class="chip">Pan</span><span class="chip">Moving shots</span><span class="chip">Still</span></div>
+      <span class="k">Cuts</span>
+      <div class="chips"><span class="chip">Fast</span><span class="chip on">Every few seconds</span><span class="chip">Slow</span></div>
+      <span class="k">Between shots</span>
+      <div class="chips"><span class="chip on">Soft fade</span><span class="chip">Straight cut</span></div>
+      <span class="k">Colour</span>
+      <div class="chips"><span class="chip on">Warm</span><span class="chip">Bright</span><span class="chip">Moody</span><span class="chip">As is</span></div>
+    </div>
+    <div class="made">
+      <span style="font-size:22px">🎞️</span>
+      <div class="grow"><b>Best made as: Photo reel</b><br>Your listing photos, slow zooms, soft fades.</div>
+      <span class="swap">Change</span>
+    </div>
+  </div>
+
+  <!-- 3. Describe the style -->
+  <p class="step">3 · Describe the style <span class="new">NEW</span> · with or without a video</p>
+  <div class="page">
+    <h4>Describe the style <span style="font-weight:400;color:var(--faint);font-size:14px">(optional)</span></h4>
+    <textarea class="field">Slow zoom on each photo, warm film look, calm music</textarea>
+    <div class="ideas">
+      <span class="idea">＋ Animated, cartoon style</span>
+      <span class="idea">＋ Fast cuts, punchy</span>
+      <span class="idea">＋ Moving shots of each room</span>
+      <span class="idea">＋ Bright and airy</span>
+      <span class="idea">＋ Moody, cinematic</span>
+    </div>
+    <div class="warn">⚠️ <b>"3D fly-through"</b> isn't something we can make yet. Closest: moving shots made from your photos.</div>
+    <button class="btn">Spark It</button>
+  </div>
+</div>
+</body>
+</html>
