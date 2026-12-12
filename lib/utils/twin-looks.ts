@@ -12,11 +12,16 @@ export interface TwinLookFields {
   /** The second twin, the other shape (2026-10-29, paid plans). */
   heygen_twin2_look_id?: string | null;
   twin_outfit_look_ids?: string[] | null;
+  /**
+   * A linked account's approved twin picked for this video (2026-12-12,
+   * lib/utils/linked-twins.ts). Set in memory by the render, never stored.
+   */
+  borrowed_twin_look_ids?: string[] | null;
 }
 
 export function twinLookIds(p: TwinLookFields | null | undefined): string[] {
   if (!p) return [];
-  return [p.heygen_digital_twin_look_id, p.heygen_twin2_look_id, ...(p.twin_outfit_look_ids ?? [])]
+  return [p.heygen_digital_twin_look_id, p.heygen_twin2_look_id, ...(p.twin_outfit_look_ids ?? []), ...(p.borrowed_twin_look_ids ?? [])]
     .filter((x): x is string => !!x);
 }
 

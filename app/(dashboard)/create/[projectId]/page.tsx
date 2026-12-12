@@ -939,7 +939,9 @@ export default function ProjectEditorPage() {
             ? data.twinLookIds.filter((x: unknown): x is string => typeof x === "string")
             : typeof data.twinLookId === "string" ? [data.twinLookId] : [],
         );
-        setBaseTwinIds([data.twinLookId, data.twin2LookId].filter((x: unknown): x is string => typeof x === "string"));
+        // A linked account's twins count as twins here too (2026-12-12).
+        setBaseTwinIds([data.twinLookId, data.twin2LookId, ...(Array.isArray(data.linkedTwinLookIds) ? data.linkedTwinLookIds : [])]
+          .filter((x: unknown): x is string => typeof x === "string"));
         // Auto-select on initial (non-silent) load only. The widescreen or
         // vertical copy of the headshot first (2026-10-18): the first look in
         // the list was the original tall photo, and a wide video made from it

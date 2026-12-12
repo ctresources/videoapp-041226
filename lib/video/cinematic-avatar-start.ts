@@ -1,4 +1,5 @@
 import { spokenAddressWords } from "@/lib/utils/spoken-addresses";
+import { linkedTwins, type LinkedTwin } from "@/lib/utils/linked-twins";
 import { waitUntil } from "@vercel/functions";
 import { randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -111,7 +112,12 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
   const twins = [
     { id: p.heygen_digital_twin_look_id as string | null, ok: !p.twin_consent_needed, slot: 1 as const, group: p.heygen_digital_twin_group_id as string | null },
     { id: p.heygen_twin2_look_id as string | null, ok: !p.twin2_consent_needed, slot: 2 as const, group: p.heygen_twin2_group_id as string | null },
-  ].filter((t): t is { id: string; ok: boolean; slot: 1 | 2; group: string | null } => !!t.id);
+  ].filter((t): t is { id: string; ok: boolean; slot: 1 | 2; group: string | null; lent?: boolean } => !!t.id);
+  // A linked account's approved twin, picked on purpose (2026-12-12).
+  if (body.lookId && !twins.some((t) => t.id === body.lookId)) {
+    const lent = (await linkedTwins(admin, user.id).catch(() => [] as LinkedTwin[])).find((t) => t.lookId === body.lookId);
+    if (lent) twins.unshift({ id: lent.lookId, ok: true, slot: 1, group: lent.groupId, lent: true });
+  }
   if (twins.length === 0) {
     return { status: 400, body: { error: "Cinematic AI Avatar needs your Digital Twin. Make one in Settings.", code: "no_twin" } };
   }
@@ -132,6 +138,8 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
   });
   if (!twin.ok) return consentNeeded();
   if ((await twinApprovedAtHeyGen(twin.group)) === false) {
+    // A linked account's twin is that account's to approve.
+    if (twin.lent) return { status: 409, body: { error: "That twin needs its one-time approval on your other account first. Nothing was charged." } };
     await admin.from("profiles").update({ [twin.slot === 2 ? "twin2_consent_needed" : "twin_consent_needed"]: true }).eq("id", user.id);
     return consentNeeded();
   }

@@ -41,6 +41,7 @@ import { NextResponse } from "next/server";
 import { joinLineIfBusy, joinLine } from "@/lib/video/render-queue";
 import { parseChoice, resolveTwinBackdrop, twinFootageLayout } from "@/lib/twin-backgrounds";
 import { isTwinLook, pickTwin } from "@/lib/utils/twin-looks";
+import { linkedTwins, type LinkedTwin } from "@/lib/utils/linked-twins";
 import { canAccessFeature, getAccessLevel, isPaidLevel } from "@/lib/access";
 import { friendlyRenderError } from "@/lib/utils/render-errors";
 import { addSparkleeNote } from "@/lib/sparklee-notes";
@@ -836,7 +837,20 @@ export async function startRender(
     time_zone: string | null;
     /** Extras on top of the plan (migration 128). */
     plan_perks: string[] | null;
+    /** A linked account's twin picked for this video; in memory only (2026-12-12). */
+    borrowed_twin_look_ids?: string[] | null;
   } | null;
+
+  /**
+   * A linked account's approved Digital Twin (2026-12-12, the owner's ask):
+   * treated as this account's own twin for this video. It is already
+   * approved, so its approval flags are its own account's, never this one's.
+   */
+  let borrowedTwin: LinkedTwin | null = null;
+  if (profile && lookId && !isTwinLook(lookId, profile)) {
+    borrowedTwin = (await linkedTwins(admin, user.id).catch(() => [] as LinkedTwin[])).find((t) => t.lookId === lookId) ?? null;
+    if (borrowedTwin) profile.borrowed_twin_look_ids = [borrowedTwin.lookId];
+  }
 
   // Auto-register the headshot with HeyGen if avatar_url exists but heygen_photo_id is not yet set
   if (profile && !profile.heygen_photo_id && profile.avatar_url) {
@@ -1158,7 +1172,8 @@ export async function startRender(
      */
     const bgAsked = parseChoice(twinBackground);
     const uprightTwinPicked = !!avatarId
-      && ((avatarId === twin1 && profile.twin_upright !== false) || (avatarId === twin2 && profile.twin2_upright !== false));
+      && ((avatarId === twin1 && profile.twin_upright !== false) || (avatarId === twin2 && profile.twin2_upright !== false)
+        || (avatarId === borrowedTwin?.lookId && borrowedTwin.upright !== false));
     if (wantsFull && !useDirectVideo && orientation === "landscape" && uprightTwinPicked
         && bgAsked && bgAsked.type !== "circle" && canUseTwinInFullVideo(tier, profile.role, profile.plan_perks)) {
       useDirectVideo = true;
@@ -1193,7 +1208,7 @@ export async function startRender(
     // anything is written or charged, instead of HeyGen refusing the render
     // and leaving a failed video. Approving clears it (Settings, the editor's
     // Approve now, or a render HeyGen accepts).
-    if (isTwinLook(avatarId, profile) && profile[twinConsentColumn]) {
+    if (isTwinLook(avatarId, profile) && avatarId !== borrowedTwin?.lookId && profile[twinConsentColumn]) {
       return NextResponse.json(
         {
           error: "Your Digital Twin needs your one-time approval. Approve it, then press Spark It again. Nothing was charged.",
@@ -1231,7 +1246,9 @@ export async function startRender(
         ? (profile.twin_upright === false ? "landscape" : "portrait")
         : avatarId === profile.heygen_twin2_look_id
           ? (profile.twin2_upright === false ? "landscape" : "portrait")
-          : await lookOrientation(avatarId);
+          : avatarId === borrowedTwin?.lookId
+            ? (borrowedTwin.upright === false ? "landscape" : "portrait")
+            : await lookOrientation(avatarId);
     const canvasShape = videoType === "short_1x1" ? null : orientation === "portrait" ? "portrait" : "landscape";
     const avatarMatchesCanvas = !!avatarId
       && ((!!formatLook && avatarId === formatLook) || (!!lookShape && lookShape === canvasShape));
@@ -1678,7 +1695,7 @@ export async function startRender(
       });
 
       // Accepted with the twin: any approval it was waiting for is done.
-      if (isDigitalTwin) {
+      if (isDigitalTwin && directAvatarId !== borrowedTwin?.lookId) {
         await admin.from("profiles").update({ [twinConsentColumn]: false }).eq("id", user.id).eq(twinConsentColumn, true);
       }
 
@@ -2095,7 +2112,8 @@ export async function startRender(
      * and tell the editor, which offers Approve now.
      */
     if (/avatar_consent_required/i.test(msg)) {
-      await admin.from("profiles").update({ [twinConsentColumn]: true }).eq("id", user.id);
+      // Not this account's twin to flag when it was a linked account's.
+      if (!borrowedTwin) await admin.from("profiles").update({ [twinConsentColumn]: true }).eq("id", user.id);
       return NextResponse.json(
         {
           error: "Your Digital Twin needs your one-time approval. Approve it, then press Spark It again. Nothing was charged.",

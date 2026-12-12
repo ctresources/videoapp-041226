@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAvatarLooks, getAllPrivateLooks, deleteAvatarLook, type AvatarLook } from "@/lib/api/heygen";
 import { NextRequest, NextResponse } from "next/server";
 import { twinLookIds } from "@/lib/utils/twin-looks";
+import { linkedTwins, type LinkedTwin } from "@/lib/utils/linked-twins";
 
 export async function GET() {
   const supabase = await createClient();
@@ -25,7 +26,10 @@ export async function GET() {
   const dtGroupId = profile?.heygen_digital_twin_group_id ?? null;
   const dtLookId = profile?.heygen_digital_twin_look_id ?? null;
 
-  if (!photoGroupId && !dtGroupId && !dtLookId && !twin2Group) {
+  // A linked account's approved twins, shared (2026-12-12).
+  const borrowed = await linkedTwins(admin, user.id).catch(() => [] as LinkedTwin[]);
+
+  if (!photoGroupId && !dtGroupId && !dtLookId && !twin2Group && borrowed.length === 0) {
     return NextResponse.json({ looks: [] });
   }
 
@@ -50,10 +54,15 @@ export async function GET() {
     dtLookPromise = Promise.resolve([]);
   }
 
-  const [photoResult, dtResult, dt2Result] = await Promise.allSettled([
+  const [photoResult, dtResult, dt2Result, borrowedResult] = await Promise.allSettled([
     photoGroupId ? getAvatarLooks(photoGroupId) : Promise.resolve([]),
     dtLookPromise,
     twin2Group ? getAvatarLooks(twin2Group) : Promise.resolve([] as AvatarLook[]),
+    Promise.all(borrowed.map(async (t) => {
+      if (!t.groupId) return null;
+      const look = (await getAvatarLooks(t.groupId).catch(() => [] as AvatarLook[])).find((l) => l.id === t.lookId);
+      return look ? { ...look, name: "Twin · other account" } : null;
+    })),
   ]);
 
   const p2 = profile as { heygen_twin2_look_id?: string | null; twin_upright?: boolean | null; twin2_upright?: boolean | null } | null;
@@ -66,6 +75,8 @@ export async function GET() {
   const shapeOf = (l: AvatarLook): "landscape" | "portrait" | "square" | null => {
     if (l.id === dtLookId) return p2?.twin_upright === false ? "landscape" : "portrait";
     if (l.id === p2?.heygen_twin2_look_id) return p2?.twin2_upright === false ? "landscape" : "portrait";
+    const lent = borrowed.find((t) => t.lookId === l.id);
+    if (lent) return lent.upright === false ? "landscape" : "portrait";
     const raw = l as unknown as { image_width?: number; image_height?: number; preferred_orientation?: string };
     const w = Number(raw.image_width), h = Number(raw.image_height);
     if (w > 0 && h > 0) {
@@ -78,13 +89,17 @@ export async function GET() {
     ...(photoResult.status === "fulfilled" ? photoResult.value : []),
     ...(dtResult.status === "fulfilled" ? dtResult.value : []),
     ...(dt2Result.status === "fulfilled" ? dt2Result.value : []),
+    ...(borrowedResult.status === "fulfilled" ? borrowedResult.value.filter((l): l is AvatarLook => !!l) : []),
   ].map((l) => ({ ...l, shape: shapeOf(l) }));
+  const borrowedIds = looks.filter((l) => borrowed.some((t) => t.lookId === l.id)).map((l) => l.id);
 
   // Which look is the Digital Twin. HeyGen's own avatar_type calls it a
   // photo_avatar, so the editor can't tell from the look itself (2026-10-20).
   // twinLookIds adds its AI outfits (2026-10-28), which count as the twin.
   return NextResponse.json({
-    looks, formatLooks, twinLookId: dtLookId, twinLookIds: twinLookIds(profile),
+    looks, formatLooks, twinLookId: dtLookId, twinLookIds: [...twinLookIds(profile), ...borrowedIds],
+    // A linked account's twins (2026-12-12): usable as this account's own.
+    linkedTwinLookIds: borrowedIds,
     // The second twin itself (2026-10-29), so it isn't mistaken for an outfit.
     twin2LookId: (profile as { heygen_twin2_look_id?: string | null } | null)?.heygen_twin2_look_id ?? null,
   });
