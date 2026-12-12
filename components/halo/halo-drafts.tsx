@@ -192,6 +192,18 @@ function Setup({ d, halo, onClose }: { d: HaloDraft; halo: Halo; onClose: () => 
               onClick={() => void halo.patchSetup(d, { youtubeChannel: "both" })}>Both</button>
           </Row>
         )}
+        {/* Two Facebook Pages (2026-12-12): starts on the default. */}
+        {halo.facebookPages.length > 1 && (d.setup.platforms ?? []).includes("facebook") && (
+          <Row label="Facebook Page">
+            {halo.facebookPages.map((pg) => (
+              <button key={pg.pageId} type="button"
+                className={tile(d.setup.facebookPage ? d.setup.facebookPage === pg.pageId : pg.isDefault)}
+                onClick={() => void halo.patchSetup(d, { facebookPage: pg.pageId })}>{pg.name}</button>
+            ))}
+            <button type="button" className={tile(d.setup.facebookPage === "both")}
+              onClick={() => void halo.patchSetup(d, { facebookPage: "both" })}>Both</button>
+          </Row>
+        )}
         <Row label="Caption">
           <p className="w-full whitespace-pre-line rounded-xl border border-spark-rule bg-[#faf9f5] px-3 py-2 text-[13px] leading-relaxed text-spark-ink-soft">{captionOf(d)}</p>
         </Row>

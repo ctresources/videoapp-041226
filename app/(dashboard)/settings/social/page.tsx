@@ -70,6 +70,69 @@ const PLATFORM_META: Record<string, { label: string; icon: React.ElementType; co
   google_business: { label: "Google Business", icon: MapPin, color: "text-spark-blue", bg: "bg-spark-blue/10", border: "border-spark-blue/20" },
 };
 
+/**
+ * The Facebook Pages to post to, default first (2026-12-12, mockups/
+ * two-facebook-pages.html; admin accounts). Saved on every change.
+ */
+function FacebookPagesPicker({ onSaved }: { onSaved: () => void }) {
+  const [options, setOptions] = useState<{ id: string; name: string }[] | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/social/facebook-pages")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { setOptions(d?.options ?? []); setChosen(d?.chosen ?? []); })
+      .catch(() => setOptions([]));
+  }, []);
+
+  async function save(next: string[]) {
+    if (!next.length) { toast.error("Keep at least one Page ticked."); return; }
+    const before = chosen;
+    setChosen(next);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/social/facebook-pages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pages: next }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "That couldn't be saved.");
+      toast.success("Saved.");
+      onSaved();
+    } catch (err) {
+      setChosen(before);
+      toast.error(err instanceof Error ? err.message : "That couldn't be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!options || options.length < 2) return null;
+  return (
+    <div className="mt-2 space-y-1.5">
+      <p className="text-xs text-slate-500">Pages to post to</p>
+      {options.map((o) => {
+        const on = chosen.includes(o.id);
+        const isDefault = chosen[0] === o.id;
+        return (
+          <div key={o.id} className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 ${on ? "border-slate-200" : "border-slate-100 opacity-60"}`}>
+            <input type="checkbox" checked={on} disabled={saving}
+              onChange={() => void save(on ? chosen.filter((c) => c !== o.id) : [...chosen, o.id])}
+              className="h-4 w-4 accent-amber-600" />
+            <span className="flex-1 min-w-0 truncate text-sm text-brand-text">{o.name}</span>
+            {on && chosen.length > 1 && (isDefault
+              ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Default</span>
+              : <button type="button" disabled={saving} onClick={() => void save([o.id, ...chosen.filter((c) => c !== o.id)])}
+                  className="text-xs text-slate-500 hover:text-brand-text">Make default</button>)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function SocialSettingsContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
@@ -80,6 +143,8 @@ function SocialSettingsContent() {
   const [extraChannels, setExtraChannels] = useState<SocialAccount[]>([]);
   const [canAddChannel, setCanAddChannel] = useState(false);
   const [channelBusy, setChannelBusy] = useState<string | null>(null);
+  /** Tick more than one Facebook Page (2026-12-12, admin accounts). */
+  const [canPickFbPages, setCanPickFbPages] = useState(false);
   const [loading, setLoading] = useState(true);
   const [disconnectingYT, setDisconnectingYT] = useState(false);
   /** Phone-verified, by YouTube's account. undefined: not asked yet. null: not known. */
@@ -120,7 +185,8 @@ function SocialSettingsContent() {
     setLoading(true);
     const res = await fetch("/api/social/accounts");
     if (res.ok) {
-      const { accounts: data, youtubeConnected: ytConnected, more: moreInfo, canAddYoutubeChannel } = await res.json();
+      const { accounts: data, youtubeConnected: ytConnected, more: moreInfo, canAddYoutubeChannel, canPickFacebookPages } = await res.json();
+      setCanPickFbPages(!!canPickFacebookPages);
       const all: SocialAccount[] = data || [];
       setMore(moreInfo ?? null);
       setYoutubeConnected(!!ytConnected);
@@ -543,9 +609,13 @@ function SocialSettingsContent() {
                         location is used automatically, so nothing is asked.
                         LinkedIn always has the personal profile, so a single
                         company page is already a choice of two. */}
+                    {pl.id === "facebook" && canPickFbPages && pl.connected && !pl.needsReconnect && (
+                      <FacebookPagesPicker onSaved={() => void loadAccounts()} />
+                    )}
                     {(() => {
                       const dest = destinations[pl.id];
                       if (!pl.connected || pl.needsReconnect || !dest) return null;
+                      if (pl.id === "facebook" && canPickFbPages) return null;
                       const personal = pl.id === "linkedin";
                       if (dest.options.length < (personal ? 1 : 2)) return null;
                       const unchosen = !personal && !dest.selected;

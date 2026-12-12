@@ -210,7 +210,8 @@ export function PhotoPostDialog({ photos, defaultCaption = "", aiMade = false, h
                               : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                           } ${a.needsReconnect ? "opacity-50" : ""}`}
                         >
-                          {label(a.platform)}
+                          {/* One chip per Facebook Page when there are two (2026-12-12). */}
+                          {a.id.includes(":") ? `${label(a.platform)} · ${a.name}` : label(a.platform)}
                         </button>
                       );
                     })}

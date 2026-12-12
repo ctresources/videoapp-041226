@@ -8,6 +8,7 @@ import {
   type PhotoFile, type PublishAccepted,
 } from "@/lib/api/upload-post";
 import { storeRef } from "@/lib/api/social-settle";
+import { pagesFor, savedFacebookPages } from "@/lib/social/facebook-pages";
 import {
   INSTAGRAM_MAX_PHOTOS, PHOTO_PLATFORMS, fitCaption, partnerPlatformLimit, platformFromAccountId,
   type PartnerPlatform,
@@ -161,14 +162,15 @@ export async function POST(req: NextRequest) {
 
   const results: { platform: string; status: "posting" | "failed"; ref?: string; error?: string }[] = [];
   /** Sends one group, then writes a row per platform: waiting on success, failed on refusal. */
-  const handOff = async (group: PartnerPlatform[], files: PhotoFile[]) => {
+  const handOff = async (group: PartnerPlatform[], files: PhotoFile[], fbPage?: string) => {
     const requestId = randomUUID();
     let ref: string | null = null;
     let reason: string | null = null;
     try {
       const accepted: PublishAccepted = await publishPhotos({
         username, platforms: group, requestId,
-        title: fitCaption(caption, 2200), description: caption, extra, photos: files,
+        title: fitCaption(caption, 2200), description: caption,
+        extra: fbPage ? { ...extra, facebook_page_id: fbPage } : extra, photos: files,
       });
       ref = storeRef(accepted);
     } catch (err) {
@@ -198,7 +200,14 @@ export async function POST(req: NextRequest) {
     const trimmed = await Promise.all(photos.slice(0, INSTAGRAM_MAX_PHOTOS).map(forInstagram));
     await handOff(["instagram"], asFiles(trimmed));
   }
-  if (others.length > 0) await handOff(others, asFiles(photos.map((p) => p.bytes)));
+  // Facebook Pages (2026-12-12, admin accounts with two or more ticked): the
+  // first goes with the others, each other Page on its own.
+  const fbPages = others.includes("facebook")
+    ? pagesFor(await savedFacebookPages(admin, user.id),
+        (body.accountIds as unknown[]).filter((id): id is string => typeof id === "string" && platformFromAccountId(id) === "facebook"))
+    : [];
+  if (others.length > 0) await handOff(others, asFiles(photos.map((p) => p.bytes)), fbPages[0]);
+  for (const page of fbPages.slice(1)) await handOff(["facebook"], asFiles(photos.map((p) => p.bytes)), page);
 
   return NextResponse.json({
     success: results.some((r) => r.status !== "failed"),

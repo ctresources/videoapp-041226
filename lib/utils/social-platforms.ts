@@ -73,7 +73,8 @@ export const INSTAGRAM_MAX_PHOTOS = 10;
 export const partnerAccountId = (p: PartnerPlatform) => `social_${p}`;
 
 export function platformFromAccountId(accountId: string): PartnerPlatform | null {
-  const id = accountId.startsWith("social_") ? accountId.slice("social_".length) : "";
+  // "social_facebook:<page id>" is one Facebook Page (2026-12-12).
+  const id = accountId.startsWith("social_") ? accountId.slice("social_".length).split(":")[0] : "";
   return partnerPlatform(id)?.id ?? null;
 }
 

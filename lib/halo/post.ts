@@ -5,6 +5,7 @@ import type { HaloSetup } from "@/lib/halo";
 import { withSourceLinkDescription } from "@/lib/utils/source-link";
 import { EXTRA_CHANNEL_PREFIX, extraChannels } from "@/lib/social/youtube-channels";
 import type { PostRequestTarget } from "@/lib/social/publish";
+import { FACEBOOK_ACCOUNT_ID, facebookPageAccountId, savedFacebookPages } from "@/lib/social/facebook-pages";
 
 /**
  * Posting approved Halo videos (2026-10-24).
@@ -196,9 +197,20 @@ export async function postReadyHaloVideos(admin: Admin, opts: { limit?: number }
       : ytChoice === "both"
         ? [yt("native_youtube"), ...(await extraChannels(admin, d.user_id)).map((c) => yt(`${EXTRA_CHANNEL_PREFIX}${c.channelId}`))]
         : [yt(`${EXTRA_CHANNEL_PREFIX}${ytChoice}`)];
+    // The card's Facebook Page, the same way (2026-12-12). Plain Facebook is
+    // the default Page; publish names it.
+    const partner = (accountId: string, p: string): PostRequestTarget => ({ accountId, platform: p, caption: words.caption, title: words.title, source: "partner" });
+    const fbChoice = d.setup.facebookPage;
+    const fbTargets = !fbChoice
+      ? [partner(FACEBOOK_ACCOUNT_ID, "facebook")]
+      : fbChoice === "both"
+        ? (await savedFacebookPages(admin, d.user_id)).map((pg) => partner(facebookPageAccountId(pg.id), "facebook"))
+        : [partner(facebookPageAccountId(fbChoice), "facebook")];
     const targets = platforms.flatMap((p): PostRequestTarget[] => p === "youtube"
       ? ytTargets
-      : [{ accountId: partnerAccountId(p as PartnerPlatform), platform: p, caption: words.caption, title: words.title, source: "partner" as const }]);
+      : p === "facebook"
+        ? (fbTargets.length ? fbTargets : [partner(FACEBOOK_ACCOUNT_ID, "facebook")])
+        : [partner(partnerAccountId(p as PartnerPlatform), p)]);
 
     let posted: { platform: string; status: string; error?: string }[] = [];
     let failure: string | null = null;

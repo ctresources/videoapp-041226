@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { EXTRA_CHANNEL_PREFIX, extraChannels } from "@/lib/social/youtube-channels";
 import { hasAdminPerks } from "@/lib/utils/roles";
+import { facebookPageAccountId, savedFacebookPages } from "@/lib/social/facebook-pages";
 import { NextResponse } from "next/server";
 import { canPublishTo, staffLimits } from "@/lib/staff/staff";
 import { getProfile, profileUsername, uploadPostConfigured, type ConnectedAccount } from "@/lib/api/upload-post";
@@ -110,17 +111,26 @@ export async function GET() {
     };
   });
 
+  // Two or more Facebook Pages ticked (2026-12-12, admin accounts): each Page
+  // is its own account, default first.
+  const fbConnected = platforms.some((pl) => pl.id === "facebook" && pl.connected);
+  const fbPages = fbConnected && hasAdminPerks(p?.role) ? await savedFacebookPages(createAdminClient(), user.id) : [];
+
   const others = platforms
     .filter((pl) => pl.connected)
-    .map((pl) => ({
-      id: partnerAccountId(pl.id),
-      platform: pl.id,
-      name: pl.name || pl.label,
-      username: pl.name || pl.label,
-      avatarUrl: pl.avatarUrl || undefined,
-      needsReconnect: pl.needsReconnect,
-      source: "partner" as const,
-    }));
+    .flatMap((pl) => {
+      const base = {
+        id: partnerAccountId(pl.id),
+        platform: pl.id,
+        name: pl.name || pl.label,
+        username: pl.name || pl.label,
+        avatarUrl: pl.avatarUrl || undefined,
+        needsReconnect: pl.needsReconnect,
+        source: "partner" as const,
+      };
+      if (pl.id !== "facebook" || !fbPages.length) return [base];
+      return fbPages.map((pg, i) => ({ ...base, id: facebookPageAccountId(pg.id), name: pg.name, username: pg.name, isDefault: i === 0 }));
+    });
 
   // Staff see only the accounts they may post to (2026-10-30).
   const staff = await staffLimits(user.id);
@@ -131,6 +141,8 @@ export async function GET() {
     youtubeConnected: youtube.length > 0,
     /** "Add another channel" is shown (2026-12-12): admin accounts only. */
     canAddYoutubeChannel: hasAdminPerks(p?.role) && youtube.length > 0,
+    /** Tick more than one Facebook Page (2026-12-12): admin accounts only. */
+    canPickFacebookPages: hasAdminPerks(p?.role) && fbConnected,
     more: {
       /** The publishing partner is switched on for this deployment. */
       available,

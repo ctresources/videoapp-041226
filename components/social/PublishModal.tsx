@@ -596,6 +596,8 @@ ${hashes.join(" ")}` : hashes.join(" ");
           // A second YouTube channel (2026-12-12) is picked by hand: the
           // default channel is the one ticked to start.
           if (a.id.startsWith("native_youtube:")) return false;
+          // Likewise a second Facebook Page: the default (listed first) only.
+          if (a.id.startsWith("social_facebook:") && accs.find((x) => x.id.startsWith("social_facebook:"))?.id !== a.id) return false;
           if (a.source !== "partner") return true;
           if (limit !== null && others >= limit) return false;
           others += 1;

@@ -119,6 +119,8 @@ export interface HaloSetup {
    * "both". Unset means the default channel.
    */
   youtubeChannel?: string;
+  /** Which Facebook Page, likewise: a Page id, or "both". Unset: the default. */
+  facebookPage?: string;
   captions: boolean;
   music: string;
   /** Promo videos only: the referral code and number read off the page. */
@@ -144,6 +146,7 @@ export function sanitizeSetupPatch(raw: unknown, current: HaloSetup): HaloSetup 
   if (typeof r.captions === "boolean") next.captions = r.captions;
   if (typeof r.music === "string" && MUSIC_IDS.includes(r.music)) next.music = r.music;
   if (typeof r.youtubeChannel === "string" && /^[\w-]{1,64}$/.test(r.youtubeChannel)) next.youtubeChannel = r.youtubeChannel;
+  if (typeof r.facebookPage === "string" && /^[\w-]{1,64}$/.test(r.facebookPage)) next.facebookPage = r.facebookPage;
   if (r.words && typeof r.words === "object") {
     const w = r.words as Record<string, unknown>;
     const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);

@@ -75,6 +75,7 @@ export function useHalo(userId: string | undefined) {
   const [twinLookIds, setTwinLookIds] = useState<string[]>([]);
   const [connected, setConnected] = useState<string[] | null>(null);
   const [youtubeChannels, setYoutubeChannels] = useState<{ channelId: string; name: string; isDefault: boolean }[]>([]);
+  const [facebookPages, setFacebookPages] = useState<{ pageId: string; name: string; isDefault: boolean }[]>([]);
   const [loaded, setLoaded] = useState(false);
   const checkedOnPost = useRef(false);
   const loadDraftsRef = useRef<(() => Promise<void>) | null>(null);
@@ -205,6 +206,10 @@ export function useHalo(userId: string | undefined) {
       setYoutubeChannels(accs
         .filter((a) => a.platform === "youtube" && a.channelId)
         .map((a) => ({ channelId: a.channelId as string, name: a.name || "YouTube", isDefault: a.id === "native_youtube" })));
+      // Every ticked Facebook Page, default first, when there are two.
+      setFacebookPages(accs
+        .filter((a) => a.id.startsWith("social_facebook:"))
+        .map((a, i) => ({ pageId: a.id.slice("social_facebook:".length), name: a.name || "Facebook", isDefault: i === 0 })));
     }).catch(() => setConnected([]));
   }, [userId, loadAll]);
 
@@ -368,7 +373,7 @@ export function useHalo(userId: string | undefined) {
   }, [loadDrafts]);
 
   return {
-    loaded, settings, sites, drafts, pages, looks, twinLookId, twinLookIds, connected, youtubeChannels,
+    loaded, settings, sites, drafts, pages, looks, twinLookId, twinLookIds, connected, youtubeChannels, facebookPages,
     saveSettings, addSite, removeSite, patchSetup, setWhen, setPicture, skip, retry, deletePost, useInstead, make, remake, approve, promo, markOnHalo, haloOnly,
     reload: loadAll,
     reloadDrafts: loadDrafts,

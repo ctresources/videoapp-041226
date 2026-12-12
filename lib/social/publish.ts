@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/upload-post";
 import { storeRef } from "@/lib/api/social-settle";
 import { channelFromAccountId } from "@/lib/social/youtube-channels";
+import { pagesFor, savedFacebookPages } from "@/lib/social/facebook-pages";
 import { coversFor } from "@/lib/api/post-covers";
 import {
   FIRST_COMMENT_PLATFORMS, deliveryFor, fitCaption, partnerPlatformLimit, platformFromAccountId, withoutPhoneNumbers,
@@ -416,9 +417,22 @@ export async function publishToTargets(
         if (ytId) learnMoreUrl = `https://www.youtube.com/watch?v=${ytId}`;
       }
 
+      /**
+       * Facebook Pages (2026-12-12, admin accounts with two or more ticked):
+       * each Page named is its own post, the first with the other platforms
+       * and the rest on their own. Plain Facebook means the default Page.
+       * With one Page nothing is named and the saved Page is used, as before.
+       */
+      const fbPages = pagesFor(
+        await savedFacebookPages(admin, userId),
+        wanted.filter((w) => w.platform === "facebook").map((w) => w.target.accountId),
+      );
+      const firstFb = wanted.findIndex((w) => w.platform === "facebook");
+      const once = wanted.filter((w, i) => w.platform !== "facebook" || i === firstFb);
+
       const asVideo: PartnerPlatform[] = [];
       let google: "video" | "photo" | null = null;
-      for (const { platform, target } of wanted) {
+      for (const { platform, target } of once) {
         const delivery = deliveryFor(platform, seconds);
         if (delivery.kind === "skip") {
           await admin.from("social_posts").insert({
@@ -503,6 +517,8 @@ export async function publishToTargets(
             if (FIRST_COMMENT_PLATFORMS.includes(platform)) extra[`${platform}_first_comment`] = firstComment;
           }
         }
+        const toFb = asVideo.includes("facebook") && fbPages.length > 0;
+        if (toFb) extra.facebook_page_id = fbPages[0];
         await handOff(asVideo, caption, (requestId) => publishVideo({
           username, platforms: asVideo, requestId, title: fitCaption(caption, 2200),
           // Instagram reads `description` and refuses over 2,200 characters,
@@ -511,6 +527,14 @@ export async function publishToTargets(
           // from facebook_description / linkedin_description above.
           description: fitCaption(caption, 2200), scheduledAt: scheduledAt || null, extra, videoUrl: video.video_url!,
         }), { linkedin: extra.linkedin_description });
+        // Every other Page, one post each.
+        for (const page of toFb ? fbPages.slice(1) : []) {
+          await handOff(["facebook"], caption, (requestId) => publishVideo({
+            username, platforms: ["facebook"], requestId, title: fitCaption(caption, 2200),
+            description: fitCaption(caption, 2200), scheduledAt: scheduledAt || null,
+            extra: { ...extra, facebook_page_id: page }, videoUrl: video.video_url!,
+          }));
+        }
       }
 
       if (google) {
