@@ -627,6 +627,14 @@ export default function ProjectEditorPage() {
 
   // Photo uploads
   const [uploadedPhotos, setUploadedPhotos] = useState<{ url: string; name: string; preview: string }[]>([]);
+  /**
+   * The photos saved on the project, and whether the editor has finished
+   * restoring them (2026-12-12, the owner's ask: going back to remake a video
+   * brought back the script but not the photos). Every change after that is
+   * saved, for every video type.
+   */
+  const [photosReady, setPhotosReady] = useState(false);
+  const photoSavedKeyRef = useRef<string | null>(null);
   const [matchingPhotos, setMatchingPhotos] = useState(false);
   const [blogWriting, setBlogWriting] = useState(false);
   // The Share Kit's email version. Each starts null and falls back to what
@@ -1226,6 +1234,35 @@ export default function ProjectEditorPage() {
         // title twice).
         freshDefaultHook = aiS.hooks?.length ? aiS.hooks[0] : aiS.hook || "";
         setSelectedHook(aiS.hook || freshDefaultHook);
+      }
+    }
+    // The photos as saved; with none ever saved, the ones the last video of
+    // this project used (2026-12-12): before then only Save draft kept them.
+    {
+      const s = (p.ai_script ?? null) as { draft_photo_urls?: unknown; draft_photos_set?: boolean } | null;
+      const savedList = Array.isArray(s?.draft_photo_urls) ? (s!.draft_photo_urls as unknown[]).filter((u): u is string => typeof u === "string") : [];
+      photoSavedKeyRef.current = savedList.join("|");
+      if (savedList.length === 0 && s?.draft_photos_set !== true) {
+        supabase
+          .from("generated_videos")
+          .select("metadata")
+          .eq("project_id", p.id)
+          .order("created_at", { ascending: false })
+          .limit(10)
+          .then(({ data: vids }) => {
+            const used = (vids ?? [])
+              .map((v) => (v as { metadata?: { photo_urls?: unknown } | null }).metadata?.photo_urls)
+              .find((u): u is unknown[] => Array.isArray(u) && u.length > 0);
+            const urls = (used ?? []).filter((u): u is string => typeof u === "string" && u.startsWith("http"));
+            if (urls.length) {
+              setUploadedPhotos((prev) => prev.length > 0
+                ? prev
+                : urls.slice(0, UPLOAD_PHOTO_LIMIT).map((url, i) => ({ url, name: `Photo ${i + 1}`, preview: url })));
+            }
+          })
+          .then(() => setPhotosReady(true), () => setPhotosReady(true));
+      } else {
+        setPhotosReady(true);
       }
     }
     initContentEdits(p, freshDefaultHook);
@@ -1882,6 +1919,23 @@ export default function ProjectEditorPage() {
     if (scriptSignsOff(editedScript, contactInfo.full_name)) setCtaOff(true);
   }, [project, contactInfo?.full_name, editedScript]);
 
+  // Photos are saved when they change: added, removed or moved (2026-12-12).
+  useEffect(() => {
+    if (!project || !photosReady) return;
+    const urls = uploadedPhotos.map((ph) => ph.url).filter((u) => u.startsWith("http"));
+    const key = urls.join("|");
+    if (key === photoSavedKeyRef.current) return;
+    const t = setTimeout(() => {
+      photoSavedKeyRef.current = key;
+      fetch("/api/project/save-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: project.id, photoUrls: urls }),
+      }).catch(() => { photoSavedKeyRef.current = null; });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [project, photosReady, uploadedPhotos]);
+
   // The line started it: from here it is the same as a render that began at once.
   const startedFromLine = useCallback((videoId: string, jobId: string | null) => {
     setQueued(null);
@@ -2087,7 +2141,19 @@ export default function ProjectEditorPage() {
       await fetch("/api/project/save-draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId: project.id, script: editedScript, cta: editedCta, ctaOff, ctaEdited, hook: selectedHook, scriptTyped }),
+        // With the setup screen's choices too (2026-12-12): a remake opens
+        // with the photos, format, music, captions and look it was made with.
+        body: JSON.stringify({
+          projectId: project.id, script: editedScript, cta: editedCta, ctaOff, ctaEdited, hook: selectedHook, scriptTyped,
+          videoType: selectedVideoType,
+          photoUrls: uploadedPhotos.map((p) => p.url),
+          musicId: selectedMusicId,
+          musicUrl,
+          captions: burnCaptions,
+          renderMode,
+          lookId: selectedLookId,
+          avatarStyle,
+        }),
       }).catch(() => null);
       // Build the full video script: hook → body → CTA. Contact info is
       // deliberately NOT included — it is display-only (the end-frame contact

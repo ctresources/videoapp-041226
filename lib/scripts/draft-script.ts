@@ -64,6 +64,10 @@ export function draftScriptPatch(aiScript: Record<string, unknown>, f: DraftFiel
       draft_photo_urls: (photoUrls as unknown[]).filter(
         (u): u is string => typeof u === "string" && u.startsWith("http"),
       ),
+      // Saved as they are since 2026-12-12, so an empty list means "none",
+      // not "never saved": the editor then doesn't bring back the last
+      // video's photos.
+      draft_photos_set: true,
     }),
     ...(musicId !== undefined && { draft_music_id: musicId }),
     ...(musicUrl !== undefined && { draft_music_url: musicUrl }),
