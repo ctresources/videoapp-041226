@@ -1,14 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildAuthUrl } from "@/lib/api/youtube";
-import { NextResponse } from "next/server";
+import { disconnectChannel } from "@/lib/social/youtube-channels";
+import { hasAdminPerks } from "@/lib/utils/roles";
+import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
-// GET — initiate Google OAuth for YouTube
-export async function GET() {
+// GET — initiate Google OAuth for YouTube. ?add=1 connects another channel
+// beside the default one (2026-12-12; admin accounts only).
+export async function GET(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -21,9 +24,15 @@ export async function GET() {
     );
   }
 
+  let add = req.nextUrl.searchParams.get("add") === "1";
+  if (add) {
+    const { data: p } = await createAdminClient().from("profiles").select("role").eq("id", user.id).single();
+    add = hasAdminPerks((p as { role: string | null } | null)?.role);
+  }
+
   const state = crypto.randomBytes(16).toString("hex");
   const cookieStore = await cookies();
-  cookieStore.set("yt_oauth_state", `${state}:${user.id}`, {
+  cookieStore.set("yt_oauth_state", `${state}:${user.id}${add ? ":add" : ""}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -34,24 +43,13 @@ export async function GET() {
   return NextResponse.redirect(buildAuthUrl(state));
 }
 
-// DELETE — disconnect YouTube
-export async function DELETE() {
+// DELETE — disconnect YouTube. With ?channel=<id>, that channel only; the
+// default's place goes to the next channel when there is one (2026-12-12).
+export async function DELETE(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const admin = createAdminClient();
-  await admin
-    .from("profiles")
-    .update({
-      youtube_access_token: null,
-      youtube_refresh_token: null,
-      youtube_token_expires_at: null,
-      youtube_channel_id: null,
-      youtube_channel_name: null,
-      youtube_channel_thumbnail: null,
-    })
-    .eq("id", user.id);
-
+  await disconnectChannel(createAdminClient(), user.id, req.nextUrl.searchParams.get("channel"));
   return NextResponse.json({ success: true });
 }

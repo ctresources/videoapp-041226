@@ -18,13 +18,13 @@ export async function cancelScheduledPost(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const { data: row } = await admin
     .from("social_posts")
-    .select("id, platform, platform_post_id, post_status, scheduled_at, upload_request_id")
+    .select("id, platform, platform_post_id, post_status, scheduled_at, upload_request_id, youtube_channel_id")
     .eq("id", postId)
     .eq("user_id", userId)
     .single();
 
   const post = row as {
-    id: string; platform: string; platform_post_id: string | null;
+    id: string; platform: string; platform_post_id: string | null; youtube_channel_id: string | null;
     post_status: string; scheduled_at: string | null; upload_request_id: string | null;
   } | null;
   if (!post) return { status: 404, body: { error: "Scheduled post not found" } };
@@ -89,7 +89,8 @@ export async function cancelScheduledPost(
 
   if (post.platform_post_id) {
     try {
-      const accessToken = await getValidAccessToken(userId, admin);
+      // The channel it was uploaded to (2026-12-12: an account may have two).
+      const accessToken = await getValidAccessToken(userId, admin, post.youtube_channel_id);
       await deleteYouTubeVideo(accessToken, post.platform_post_id);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not remove the video from YouTube";

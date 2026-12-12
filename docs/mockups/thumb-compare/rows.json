@@ -1,0 +1,42 @@
+[
+  {
+    "id": "market",
+    "title": "Market Update · Montgomery County",
+    "loc": "Montgomery County, PA",
+    "scene": "A Montgomery County kitchen table with a calculator, house keys, blank property folders, and a cooling coffee mug in crisp morning light.",
+    "bg": "thumbnails/166a6b62-d2cb-40c3-a477-a584d15e9a41/bg_1794753084465.png",
+    "curFile": "market-current.png",
+    "gFile": "market-gemini.jpg",
+    "model": "gemini-nano-banana-2.1"
+  },
+  {
+    "id": "listing",
+    "title": "Under Contract · 24 Shagbark Ct, Harleysville",
+    "loc": "Harleysville, PA",
+    "scene": "A bright front view of a tidy Walnut Meadows home with a sold-style red yard flag, driveway, and autumn trees under clear morning light",
+    "bg": "thumbnails/166a6b62-d2cb-40c3-a477-a584d15e9a41/bg_1794252564048.png",
+    "curFile": "listing-current.png",
+    "gFile": "listing-gemini.jpg",
+    "model": "gemini-nano-banana-2.1"
+  },
+  {
+    "id": "whatis",
+    "title": "What Is SparkReels for Real Estate Agents?",
+    "loc": "",
+    "scene": "A clean desk with a smartphone, laptop, microphone, and notebook beside a small house model in bright natural light.",
+    "bg": "thumbnails/0eeae470-2851-4578-95d1-7b0be1c3e0f6/bg_1794434346359.png",
+    "curFile": "whatis-current.png",
+    "gFile": "whatis-gemini.jpg",
+    "model": "gemini-nano-banana-2.1"
+  },
+  {
+    "id": "results",
+    "title": "AI Real Estate Marketing: Results",
+    "loc": "",
+    "scene": "A laptop beside a smartphone on a clean desk displays colorful website dashboards, neighborhood photos, and rising traffic charts in bright morning light.",
+    "bg": "thumbnails/0eeae470-2851-4578-95d1-7b0be1c3e0f6/bg_1794361633336.png",
+    "curFile": "results-current.png",
+    "gFile": "results-gemini.jpg",
+    "model": "gemini-nano-banana-2.1"
+  }
+]

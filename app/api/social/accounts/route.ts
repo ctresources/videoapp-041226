@@ -13,6 +13,9 @@
  * this plan may post to, and what each one needs.
  */
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { EXTRA_CHANNEL_PREFIX, extraChannels } from "@/lib/social/youtube-channels";
+import { hasAdminPerks } from "@/lib/utils/roles";
 import { NextResponse } from "next/server";
 import { canPublishTo, staffLimits } from "@/lib/staff/staff";
 import { getProfile, profileUsername, uploadPostConfigured, type ConnectedAccount } from "@/lib/api/upload-post";
@@ -62,7 +65,22 @@ export async function GET() {
         // and the token was cleared when that was found out (youtube.ts).
         needsReconnect: !p.youtube_refresh_token,
         source: "native" as const,
+        isDefault: true,
       }]
+    : [];
+  // Any other channels (2026-12-12, admin accounts): each its own account.
+  const extra = youtube.length
+    ? (await extraChannels(createAdminClient(), user.id)).map((c) => ({
+        id: `${EXTRA_CHANNEL_PREFIX}${c.channelId}`,
+        platform: "youtube",
+        name: c.name || "YouTube Channel",
+        username: c.name || "YouTube Channel",
+        channelId: c.channelId,
+        avatarUrl: c.thumbnail || undefined,
+        needsReconnect: c.needsReconnect,
+        source: "native" as const,
+        isDefault: false,
+      }))
     : [];
 
   const limit = partnerPlatformLimit(p?.subscription_tier, p?.role);
@@ -108,9 +126,11 @@ export async function GET() {
   const staff = await staffLimits(user.id);
   const mayPost = (a: { platform: string }) => canPublishTo(staff, a.platform);
   return NextResponse.json({
-    accounts: [...youtube, ...others].filter(mayPost),
+    accounts: [...youtube, ...extra, ...others].filter(mayPost),
     connected: youtube.length + others.length > 0,
     youtubeConnected: youtube.length > 0,
+    /** "Add another channel" is shown (2026-12-12): admin accounts only. */
+    canAddYoutubeChannel: hasAdminPerks(p?.role) && youtube.length > 0,
     more: {
       /** The publishing partner is switched on for this deployment. */
       available,

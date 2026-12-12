@@ -74,6 +74,7 @@ export function useHalo(userId: string | undefined) {
   /** Both twins and their outfits (2026-10-29), all marked TWIN in the picker. */
   const [twinLookIds, setTwinLookIds] = useState<string[]>([]);
   const [connected, setConnected] = useState<string[] | null>(null);
+  const [youtubeChannels, setYoutubeChannels] = useState<{ channelId: string; name: string; isDefault: boolean }[]>([]);
   const [loaded, setLoaded] = useState(false);
   const checkedOnPost = useRef(false);
   const loadDraftsRef = useRef<(() => Promise<void>) | null>(null);
@@ -198,8 +199,12 @@ export function useHalo(userId: string | undefined) {
     }).catch(() => {});
     fetch("/api/social/accounts").then((r) => (r.ok ? r.json() : null)).then((b) => {
       if (!b) { setConnected([]); return; }
-      const ids = ((b.accounts ?? []) as { platform: string; needsReconnect?: boolean }[]).map((a) => a.platform);
-      setConnected(Array.from(new Set(ids)));
+      const accs = (b.accounts ?? []) as { id: string; platform: string; name?: string; channelId?: string | null; needsReconnect?: boolean }[];
+      setConnected(Array.from(new Set(accs.map((a) => a.platform))));
+      // Every YouTube channel, default first (2026-12-12).
+      setYoutubeChannels(accs
+        .filter((a) => a.platform === "youtube" && a.channelId)
+        .map((a) => ({ channelId: a.channelId as string, name: a.name || "YouTube", isDefault: a.id === "native_youtube" })));
     }).catch(() => setConnected([]));
   }, [userId, loadAll]);
 
@@ -363,7 +368,7 @@ export function useHalo(userId: string | undefined) {
   }, [loadDrafts]);
 
   return {
-    loaded, settings, sites, drafts, pages, looks, twinLookId, twinLookIds, connected,
+    loaded, settings, sites, drafts, pages, looks, twinLookId, twinLookIds, connected, youtubeChannels,
     saveSettings, addSite, removeSite, patchSetup, setWhen, setPicture, skip, retry, deletePost, useInstead, make, remake, approve, promo, markOnHalo, haloOnly,
     reload: loadAll,
     reloadDrafts: loadDrafts,

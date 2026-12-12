@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halo Leads Mockup</title>
+<style>
+  :root{
+    --amber:#BA7517; --tint:#FDF7EE; --tintb:#f1d9b0; --amberdk:#A3660F;
+    --blue:#1B5E82; --paper:#F1EFE8; --ink:#2C2C2A; --soft:#4A4842; --muted:#6F6D64; --faint:#9B978A;
+    --rule:#E3E0D7; --green:#0f7a52; --greenbg:#e8f5ee; --greenb:#bfe3cf;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+  .label{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:34px 0 10px}
+  .label:first-child{margin-top:0}
+  .where{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+  .card{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:16px;margin-bottom:12px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .title{font-size:17px;font-weight:700}
+  .toggle{border:1px solid var(--tintb);background:var(--tint);color:var(--amberdk);border-radius:8px;padding:4px 12px;font-weight:600;font-size:14px}
+  .field{margin-top:12px}
+  .field span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  .copy{display:flex;gap:8px}
+  .copy code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--rule);background:#faf9f5;border-radius:10px;padding:8px 10px;font:13px ui-monospace,Consolas,monospace;color:var(--soft)}
+  .btn{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:7px 14px;font-weight:600;font-size:14px;border:1px solid var(--rule);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+  .btn.primary{background:var(--amber);border-color:var(--amber);color:#fff}
+  .btn.ghost{border-color:transparent;color:var(--muted)}
+  .opts{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px;color:var(--muted)}
+  select{border:1px solid var(--rule);border-radius:8px;padding:4px 8px;font:600 14px inherit;color:var(--ink);background:#fff}
+  .ok{color:var(--green);font-weight:600;font-size:13px;margin-top:12px}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .meta b{color:var(--ink)}
+  .tag{border-radius:999px;padding:1px 8px;font-weight:600;border:1px solid #cfe2ec;background:#eef5f9;color:var(--blue)}
+  .tag.spot{border-color:var(--tintb);background:var(--tint);color:var(--amberdk)}
+  .name{font-size:16px;font-weight:600;margin-top:6px}
+  .ask{font-size:14px;color:var(--soft);margin-top:2px}
+  .steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin-top:10px}
+  .steps i{font-style:normal;color:var(--faint)}
+  .pill{border-radius:999px;border:1px solid var(--rule);padding:1px 10px;color:var(--faint)}
+  .pill.done{border-color:var(--greenb);background:var(--greenbg);color:var(--green)}
+  .pill.now{border-color:var(--tintb);background:var(--tint);color:var(--amberdk)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .note{margin-top:10px;border:1px solid #fde68a;background:#fffbeb;color:#78350f;border-radius:12px;padding:9px 13px;font-size:13px}
+  .small{font-size:12.5px;color:var(--faint);margin-top:8px}
+  .halo{font-size:13px;color:var(--blue);text-decoration:underline;font-weight:600}
+  .ann{border-left:3px solid var(--amber);padding:2px 0 2px 10px;font-size:13px;color:var(--muted);margin:6px 0 14px}
+  @media (max-width:520px){ .copy{flex-direction:column} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. SETTINGS -->
+  <p class="label">1 · Settings → CRM</p>
+  <div class="card">
+    <div class="row">
+      <span class="title">Halo leads</span>
+      <span class="toggle">On</span>
+    </div>
+    <div class="field">
+      <span>Link</span>
+      <div class="copy"><code>https://www.sparkreels.ai/api/halo/leads/k7m3qz9w2x</code><button class="btn">Copy</button></div>
+    </div>
+    <div class="field">
+      <span>Secret</span>
+      <div class="copy"><code>••••••••••••••••••••</code><button class="btn">Copy</button></div>
+    </div>
+    <p class="small">In Halo: Send to my CRM → Custom webhook → paste both → Connect and send a test.</p>
+    <div class="opts">
+      <span>Buyer &amp; seller leads:</span>
+      <select><option>Welcome video</option><option>Email only</option><option>Off</option></select>
+      <span>·</span>
+      <span>Business forms:</span>
+      <select><option>Spotlight video</option><option>Off</option></select>
+    </div>
+    <p class="ok">✓ Connected · test lead received Nov 9</p>
+  </div>
+
+  <!-- 2. AUTOSPARKS -->
+  <p class="label">2 · AutoSparks → Halo leads</p>
+
+  <!-- Buyer / seller lead, video made -->
+  <div class="card">
+    <div class="meta">
+      <b>Just now</b>
+      <span class="tag">Welcome video</span>
+      <span>smithhomes.com · buyer-inquiry</span>
+    </div>
+    <p class="name">Maria Lopez</p>
+    <p class="ask">Asked about 3-bedroom homes in Ambler under $500k.</p>
+    <div class="steps">
+      <span class="pill done">Draft</span><i>→</i>
+      <span class="pill done">Made</span><i>→</i>
+      <span class="pill now">Approve</span><i>→</i>
+      <span class="pill">Sent</span>
+    </div>
+    <div class="btns">
+      <button class="btn">▶ Watch</button>
+      <button class="btn">Preview email</button>
+      <button class="btn primary">Approve to send</button>
+      <button class="btn ghost">Skip</button>
+    </div>
+    <div class="note">Sends right away to maria.lopez@email.com through BoldTrail.</div>
+    <p class="small"><a class="halo" href="#">Open in Halo</a> to call, text or change the status.</p>
+  </div>
+
+  <!-- Business form, nothing made yet -->
+  <div class="card">
+    <div class="meta">
+      <b>2h ago</b>
+      <span class="tag spot">Spotlight video</span>
+      <span>montcolocal.com · business-spotlight</span>
+      <span>· 2 forms, merged</span>
+    </div>
+    <p class="name">Rosa's Bakery · Ambler</p>
+    <p class="ask">Family bakery on Butler Ave, asking to be featured.</p>
+    <div class="steps">
+      <span class="pill now">Draft</span><i>→</i>
+      <span class="pill">Made</span><i>→</i>
+      <span class="pill">Approve</span><i>→</i>
+      <span class="pill">Sent</span>
+    </div>
+    <div class="btns">
+      <button class="btn primary">Make spotlight video</button>
+      <button class="btn">📷 Record it myself · unlimited</button>
+      <button class="btn ghost">Skip</button>
+    </div>
+    <p class="small">Uses 1 short video. Once approved, it's emailed to them and added to your Halo drafts for the site.</p>
+  </div>
+
+  <!-- Sent, folded -->
+  <div class="card" style="padding:12px 16px">
+    <div class="row">
+      <span style="font-size:14px;color:var(--soft)">Done · 3 sent this week</span>
+      <span class="small" style="margin:0">Show ▾</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

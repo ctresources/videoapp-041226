@@ -593,6 +593,9 @@ ${hashes.join(" ")}` : hashes.join(" ");
         let others = 0;
         const ready = accs.filter((a) => {
           if (a.needsReconnect) return false;
+          // A second YouTube channel (2026-12-12) is picked by hand: the
+          // default channel is the one ticked to start.
+          if (a.id.startsWith("native_youtube:")) return false;
           if (a.source !== "partner") return true;
           if (limit !== null && others >= limit) return false;
           others += 1;
@@ -775,16 +778,18 @@ ${hashes.join(" ")}` : hashes.join(" ");
       // A 200 does not mean every target succeeded — one platform can fail
       // while another goes out. Surface the ones that didn't rather than
       // letting the success toast speak for all of them.
-      const failed: Array<{ platform: string; error?: string; code?: string }> = (data.results || [])
+      const failed: Array<{ platform: string; error?: string; code?: string; accountId?: string }> = (data.results || [])
         .filter((r: { status: string }) => r.status === "failed");
       for (const f of failed) {
         // The reconnect sentence already says which platform; the others
         // name theirs because their text is the provider's own.
         toast.error(f.code === "youtube_reconnect" ? (f.error || "YouTube needs reconnecting") : `${f.platform}: ${f.error || "failed to post"}`, { duration: 8000 });
       }
-      if (failed.some((f) => f.code === "youtube_reconnect")) {
-        setAccounts((prev) => prev.map((a) => (a.source === "native" ? { ...a, needsReconnect: true } : a)));
-        setSelectedIds((prev) => prev.filter((id) => id !== "native_youtube"));
+      // Only the channel that was refused (2026-12-12: there may be two).
+      const expired = new Set(failed.filter((f) => f.code === "youtube_reconnect").map((f) => f.accountId ?? "native_youtube"));
+      if (expired.size) {
+        setAccounts((prev) => prev.map((a) => (expired.has(a.id) ? { ...a, needsReconnect: true } : a)));
+        setSelectedIds((prev) => prev.filter((id) => !expired.has(id)));
       }
       // Nothing went anywhere: this is still the form, not the "published"
       // screen, which used to appear whether or not anything had been.

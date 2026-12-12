@@ -76,6 +76,10 @@ function SocialSettingsContent() {
 
   const [youtubeConnected, setYoutubeConnected] = useState(false);
   const [youtubeChannel, setYoutubeChannel] = useState<SocialAccount | null>(null);
+  /** Other YouTube channels beside the default (2026-12-12, admin accounts). */
+  const [extraChannels, setExtraChannels] = useState<SocialAccount[]>([]);
+  const [canAddChannel, setCanAddChannel] = useState(false);
+  const [channelBusy, setChannelBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [disconnectingYT, setDisconnectingYT] = useState(false);
   /** Phone-verified, by YouTube's account. undefined: not asked yet. null: not known. */
@@ -116,11 +120,13 @@ function SocialSettingsContent() {
     setLoading(true);
     const res = await fetch("/api/social/accounts");
     if (res.ok) {
-      const { accounts: data, youtubeConnected: ytConnected, more: moreInfo } = await res.json();
+      const { accounts: data, youtubeConnected: ytConnected, more: moreInfo, canAddYoutubeChannel } = await res.json();
       const all: SocialAccount[] = data || [];
       setMore(moreInfo ?? null);
       setYoutubeConnected(!!ytConnected);
       setYoutubeChannel(all.find((a) => a.id === "native_youtube") ?? null);
+      setExtraChannels(all.filter((a) => a.id.startsWith("native_youtube:")));
+      setCanAddChannel(!!canAddYoutubeChannel);
       // A connection that has to be made again cannot be asked.
       const yt = all.find((a) => a.id === "native_youtube");
       if (yt && !yt.needsReconnect) {
@@ -180,13 +186,34 @@ function SocialSettingsContent() {
     try {
       const res = await fetch("/api/auth/youtube", { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to disconnect");
-      setYoutubeConnected(false);
-      setYoutubeChannel(null);
       toast.success("YouTube disconnected");
+      // Another channel, if any, is the default now.
+      await loadAccounts();
     } catch {
       toast.error("Failed to disconnect YouTube");
     } finally {
       setDisconnectingYT(false);
+    }
+  }
+
+  /** Another channel: make it the default, or disconnect it (2026-12-12). */
+  async function handleChannel(channelId: string, action: "default" | "disconnect") {
+    setChannelBusy(channelId);
+    try {
+      const res = action === "default"
+        ? await fetch("/api/social/youtube/channels", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channelId }),
+          })
+        : await fetch(`/api/auth/youtube?channel=${encodeURIComponent(channelId)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      toast.success(action === "default" ? "Default channel changed." : "Channel disconnected.");
+      await loadAccounts();
+    } catch {
+      toast.error("That didn't work. Try again.");
+    } finally {
+      setChannelBusy(null);
     }
   }
 
@@ -297,7 +324,12 @@ function SocialSettingsContent() {
                   />
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-brand-text truncate">{youtubeChannel.name}</p>
+                  <p className="text-sm font-medium text-brand-text truncate">
+                    {youtubeChannel.name}
+                    {extraChannels.length > 0 && (
+                      <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Default</span>
+                    )}
+                  </p>
                   {youtubeChannel.channelId && (
                     <p className="text-xs text-slate-400 truncate font-mono">{youtubeChannel.channelId}</p>
                   )}
@@ -314,6 +346,38 @@ function SocialSettingsContent() {
                 </Button>
               </div>
             ) : null}
+
+            {/* Other channels (2026-12-12, mockups/two-youtube-channels.html). */}
+            {youtubeConnected && extraChannels.map((c) => (
+              <div key={c.id} className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-3">
+                {c.avatarUrl && <img src={c.avatarUrl} alt="channel" className="w-8 h-8 rounded-full border border-slate-200" />}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-brand-text truncate">{c.name}</p>
+                  {c.needsReconnect && <p className="text-xs text-amber-700">Needs reconnecting</p>}
+                </div>
+                {c.needsReconnect ? (
+                  <a href="/api/auth/youtube?add=1" className="text-xs font-semibold text-primary-500 hover:underline shrink-0">Reconnect</a>
+                ) : (
+                  <Button variant="ghost" size="sm" disabled={channelBusy === c.channelId}
+                    onClick={() => c.channelId && void handleChannel(c.channelId, "default")} className="shrink-0">
+                    Make default
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" disabled={channelBusy === c.channelId}
+                  onClick={() => c.channelId && void handleChannel(c.channelId, "disconnect")}
+                  className="text-red-500 hover:bg-red-50 gap-1.5 shrink-0">
+                  {channelBusy === c.channelId ? <Loader2 size={13} className="animate-spin" /> : <Link2Off size={13} />}
+                  Disconnect
+                </Button>
+              </div>
+            ))}
+
+            {youtubeConnected && canAddChannel && !youtubeChannel?.needsReconnect && (
+              <a href="/api/auth/youtube?add=1"
+                className="mt-3 block rounded-xl border-2 border-dashed border-slate-200 py-2.5 text-center text-sm font-semibold text-slate-500 hover:border-amber-300 hover:text-amber-700">
+                ＋ Add another channel
+              </a>
+            )}
 
             {/* The channel is still on record but Google has ended the
                 connection. Said here, where it used to say "Connected" until

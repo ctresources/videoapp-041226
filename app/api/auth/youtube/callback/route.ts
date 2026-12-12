@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${settingsUrl}?youtube_error=session_expired`);
   }
 
-  const [cookieState, userId] = cookieVal.split(":");
+  const [cookieState, userId, mode] = cookieVal.split(":");
   if (cookieState !== state || !userId) {
     return NextResponse.redirect(`${settingsUrl}?youtube_error=invalid_state`);
   }
@@ -49,6 +49,30 @@ export async function GET(req: NextRequest) {
     console.log(`[youtube-callback] connected ${channel.id} (${channel.name})`);
 
     const admin = createAdminClient();
+    const tokenCols = {
+      access_token: encryptToken(tokens.access_token) ?? tokens.access_token,
+      refresh_token: encryptToken(tokens.refresh_token) ?? tokens.refresh_token,
+      token_expires_at: expiresAt,
+    };
+
+    /**
+     * Another channel beside the default (2026-12-12, "Add another channel",
+     * admin only; the GET checked). Picking the default again just renews it.
+     */
+    if (mode === "add") {
+      const { data: p } = await admin.from("profiles").select("youtube_channel_id").eq("id", userId).single();
+      const current = (p as { youtube_channel_id: string | null } | null)?.youtube_channel_id;
+      if (current && current !== channel.id) {
+        const { error: addErr } = await admin.from("youtube_channels").upsert({
+          user_id: userId, channel_id: channel.id, channel_name: channel.name, channel_thumbnail: channel.thumbnail, ...tokenCols,
+        }, { onConflict: "user_id,channel_id" });
+        if (addErr) throw new Error(addErr.message);
+        return NextResponse.redirect(`${settingsUrl}?youtube=connected`);
+      }
+    }
+    // The default now: never kept twice.
+    await admin.from("youtube_channels").delete().eq("user_id", userId).eq("channel_id", channel.id);
+
     await admin
       .from("profiles")
       .update({

@@ -10,6 +10,7 @@ import {
   type PublishAccepted,
 } from "@/lib/api/upload-post";
 import { storeRef } from "@/lib/api/social-settle";
+import { channelFromAccountId } from "@/lib/social/youtube-channels";
 import { coversFor } from "@/lib/api/post-covers";
 import {
   FIRST_COMMENT_PLATFORMS, deliveryFor, fitCaption, partnerPlatformLimit, platformFromAccountId, withoutPhoneNumbers,
@@ -162,7 +163,7 @@ export async function publishToTargets(
   // apart from an error string — so it surfaced neither.
   // `ref` is set on a post handed to another platform, which finishes later:
   // it is what the Publish window asks /api/social/status about.
-  const results: Array<{ platform: string; status: string; url?: string; error?: string; ref?: string; code?: string }> = [];
+  const results: Array<{ platform: string; status: string; url?: string; error?: string; ref?: string; code?: string; accountId?: string }> = [];
 
   // Whether the project's generated thumbnail actually landed on YouTube.
   // Reported back rather than promised up front: setting a custom thumbnail
@@ -175,10 +176,28 @@ export async function publishToTargets(
     (t) => t.accountId === "native_youtube" || t.source === "native",
   );
 
-  if (nativeYouTubeTargets.length > 0) {
+  /**
+   * One upload per channel picked (2026-12-12: an account may have two).
+   * `native_youtube` is the default channel; `native_youtube:<id>` another.
+   * Each post records its channel, so a later thumbnail change or cancel
+   * uses that channel's connection.
+   */
+  const defaultChannelId = nativeYouTubeTargets.length
+    ? ((await admin.from("profiles").select("youtube_channel_id").eq("id", userId).maybeSingle()).data as { youtube_channel_id: string | null } | null)?.youtube_channel_id ?? null
+    : null;
+  // Never the same channel twice, however it was named.
+  const seenChannels = new Set<string>();
+  const channelTargets = nativeYouTubeTargets.filter((t) => {
+    const key = channelFromAccountId(t.accountId) ?? defaultChannelId ?? "default";
+    if (seenChannels.has(key)) return false;
+    seenChannels.add(key);
+    return true;
+  });
+
+  for (const target of channelTargets) {
+    const channelId = channelFromAccountId(target.accountId) ?? defaultChannelId;
     try {
-      const accessToken = await getValidAccessToken(userId, admin);
-      const target = nativeYouTubeTargets[0];
+      const accessToken = await getValidAccessToken(userId, admin, channelId);
 
       // Scheduling used to reach only as far as the log row: the upload went
       // out immediately at whatever privacy was chosen, while the app said
@@ -247,6 +266,7 @@ export async function publishToTargets(
         campaign_id: campaignId,
         platform: "youtube",
         platform_post_id: result.videoId,
+        youtube_channel_id: channelId,
         // Snapshotted, not joined: deleting the video nulls video_id, and a
         // publish record with nothing naming what was posted is unreadable.
         video_title: target.title || defaultTitle,
@@ -264,7 +284,7 @@ export async function publishToTargets(
         console.error(`[social/post] YouTube upload succeeded but logging failed: ${logErr.message}`);
       }
 
-      results.push({ platform: "youtube", status: "published", url: result.youtubeUrl });
+      results.push({ platform: "youtube", status: "published", url: result.youtubeUrl, accountId: target.accountId });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "YouTube upload failed";
       console.error("[social/post] YouTube upload failed:", msg);
@@ -281,12 +301,13 @@ export async function publishToTargets(
        *
        * `target` is scoped to the try, so the target is read again here.
        */
-      const failedTarget = nativeYouTubeTargets[0];
+      const failedTarget = target;
       const { error: failLogErr } = await admin.from("social_posts").insert({
         user_id: userId,
         video_id: videoId,
         campaign_id: campaignId,
         platform: "youtube",
+        youtube_channel_id: channelId,
         video_title: failedTarget?.title || defaultTitle,
         caption: failedTarget?.description ?? defaultYouTubeDesc,
         scheduled_at: scheduledAt || null,
@@ -308,6 +329,7 @@ export async function publishToTargets(
         platform: "youtube",
         status: "failed",
         error: msg,
+        accountId: target.accountId,
         // So the Publish window can offer the way to fix it, not just say it.
         ...(err instanceof YouTubeReconnectError && { code: "youtube_reconnect" }),
       });

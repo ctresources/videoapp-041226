@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini Plan Mockup</title>
+<style>
+  :root{
+    --amber:#BA7517; --tint:#FDF7EE; --tintb:#f1d9b0; --amberdk:#A3660F;
+    --paper:#F1EFE8; --ink:#2C2C2A; --soft:#4A4842; --muted:#6F6D64; --faint:#9B978A;
+    --rule:#E3E0D7; --green:#0f7a52; --greenbg:#e8f5ee; --greenb:#bfe3cf;
+    --warnbg:#FFF8E6; --warnb:#F3DDA0; --warn:#8A5A00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 16px 70px}
+  h1{font-size:26px;margin:0 0 4px}
+  .label{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:40px 0 10px}
+  .ann{border-left:3px solid var(--amber);padding:2px 0 2px 12px;font-size:14.5px;color:var(--muted);margin:6px 0 16px}
+  .card{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:18px;margin-bottom:14px}
+  .plan p,.plan li{font-size:15.5px;color:var(--soft)}
+  .plan h3{margin:20px 0 6px;font-size:17px}
+  .plan h3:first-child{margin-top:0}
+  .plan ul{margin:4px 0 0;padding-left:22px}
+  .plan li{margin:3px 0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:8px 14px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);background:#fff;color:var(--ink);white-space:nowrap}
+  .btn.primary{background:var(--amber);border-color:var(--amber);color:#fff}
+  .btn.ghost{border-color:transparent;color:var(--muted);padding-left:6px;padding-right:6px}
+  .photos{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .ph{aspect-ratio:4/3;border-radius:10px;background:linear-gradient(135deg,#d9d2c3,#b9b09c);position:relative;display:flex;align-items:flex-end;padding:6px}
+  .ph span{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.9);border-radius:6px;padding:1px 6px}
+  .ph.first{outline:3px solid var(--amber)}
+  .ph.gone{opacity:.35;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#ddd 6px,#ddd 12px)}
+  .line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--muted)}
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700}
+  .pill.ok{background:var(--greenbg);color:var(--green);border:1px solid var(--greenb)}
+  .pill.warn{background:var(--warnbg);color:var(--warn);border:1px solid var(--warnb)}
+  .vid{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:start}
+  .thumb{aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#3b3a36,#6b675c)}
+  .vid h4{margin:0 0 4px;font-size:16.5px}
+  .meta{font-size:13.5px;color:var(--faint);margin:0 0 10px}
+  .note{background:var(--warnbg);border:1px solid var(--warnb);border-radius:12px;padding:10px 12px;font-size:14.5px;color:var(--warn);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);text-align:left;padding:0 8px 8px}
+  td{padding:10px 8px;border-top:1px solid var(--rule);vertical-align:top}
+  .tips{list-style:none;margin:8px 0 0;padding:0}
+  .tips li{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:15.5px}
+  .tips li:first-child{border-top:0}
+  .tips b.t{font-variant-numeric:tabular-nums;color:var(--amberdk);min-width:42px}
+  .tips .good{color:var(--green);font-weight:700;min-width:42px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+  .two .card{margin:0;display:flex;flex-direction:column}
+  .two .card .end{margin-top:auto;padding-top:12px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .small{font-size:13px;color:var(--faint);margin:10px 0 0}
+  @media (max-width:760px){
+    .photos{grid-template-columns:repeat(3,1fr)}
+    .vid{grid-template-columns:1fr}
+    .two{grid-template-columns:1fr}
+    table{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Six ways to use Gemini</h1>
+  <p style="color:var(--muted);margin:0">The plan, then the three spots where the screen changes. Two of the five have no screen at all.</p>
+
+  <div class="label">The plan</div>
+  <div class="card plan">
+    <h3>1. Sort listing photos</h3>
+    <ul>
+      <li>When a listing is imported from a link or an email, Gemini looks at every photo, up to 20, in one pass.</li>
+      <li>It removes agent headshots, logos, lender ads, "coming soon" cards and blurry shots.</li>
+      <li>It puts them in order: the best front of the home first, then living room, kitchen, bedrooms, baths, backyard, then the neighborhood.</li>
+      <li>One short line appears under the photos with <b>Undo</b>. Photos an agent uploads themselves stay in the order they chose.</li>
+      <li>If Gemini can't be reached, the photos stay as they are today.</li>
+    </ul>
+
+    <h3>2. Check finished videos</h3>
+    <ul>
+      <li>The last step of finishing, before the video shows as ready. Gemini watches it in about a minute and gets 90 seconds at most, then the video is released anyway.</li>
+      <li>It looks for black or frozen stretches, captions that don't match what's said, b-roll that doesn't fit (like a beach in a Pennsylvania video), cut-off words and silent gaps.</li>
+      <li><b>Problems in the captions, b-roll, photos or music</b> are fixed on their own: finishing is redone once, without a new render, before anyone sees it. Free, no video used.</li>
+      <li><b>Problems in the render itself</b>, like a frozen face or cut-off speech, show as a note on the video with <b>Remake · free</b>. It doesn't use one of the agent's videos; you pay for the second render.</li>
+      <li>AutoSparks and scheduled posts hold a video with an unfixed render problem until it's remade or the agent posts it anyway.</li>
+      <li><b>Your admin accounts get all of this right away.</b> For everyone else, the first two weeks it only runs after the video is ready and records what it finds in Admin → <b>Video checks</b>, with no delay and no changes. A switch in that tab turns it on for everyone when you're ready.</li>
+      <li>Camera recordings get coaching (number 4) instead of this check.</li>
+    </ul>
+
+    <h3>3. Research with Google</h3>
+    <ul>
+      <li>Trending topics and weekly suggestions ask Gemini with Google Search first, and Perplexity only if Gemini fails.</li>
+      <li>Every other place that uses Perplexity tries Gemini when Perplexity fails, so a Perplexity outage no longer stops a script.</li>
+      <li>The 5,000 free Google searches a month are shared with AI Visibility. The app counts them, and after 4,000 in a month research goes back to Perplexity, so Gemini search never starts costing money.</li>
+    </ul>
+
+    <h3>4. Coach camera recordings</h3>
+    <ul>
+      <li>After a take is saved, Gemini watches it and writes up to 3 short tips with the time in the video, plus one thing that went well.</li>
+      <li>The tips show on the saved screen, about a minute after saving, and stay with the video in My Content.</li>
+      <li>It covers takes up to 10 minutes long, but not screen recordings.</li>
+    </ul>
+
+    <h3>5. Read listing PDFs and photos of flyers</h3>
+    <ul>
+      <li>Uploaded listing files go to Gemini, which reads the actual PDF, including scanned pages and photos of a flyer. Today's text-only reading misses those.</li>
+      <li>Photos inside the PDF are not pulled out. Only the details are, like address, price, beds and baths.</li>
+      <li>If Gemini can't be reached, it falls back to today's reader.</li>
+    </ul>
+
+    <h3>6. Photo Touch-Up (new Spark Tool)</h3>
+    <ul>
+      <li>A new tab in Spark Tools under <b>Images &amp; banners</b>. Pick a photo from a listing or upload one.</li>
+      <li>Four choices: <b>Stage room</b> (Modern, Farmhouse, Coastal or Traditional), <b>Declutter</b>, <b>Twilight</b>, <b>Blue sky</b>.</li>
+      <li>Before and after side by side, then <b>Save to listing</b>, <b>Download</b> or <b>Try again</b>.</li>
+      <li>Every edited photo gets a small "Virtually staged" or "Digitally enhanced" label in the corner, on by default, because most MLSs require it. The agent can switch it off.</li>
+      <li>The listing photo grid gets a small wand on each photo that opens the same choices.</li>
+      <li>Paid plans only, 30 edits a month (about 5¢ each, so at most $1.50 per agent).</li>
+      <li>Walls, windows, floors and the shape of the room are never changed. The prompt forbids it, so it stays a true picture of the home.</li>
+    </ul>
+
+    <h3>Cost</h3>
+    <ul>
+      <li>Research searches stay inside the free 5,000 a month because of the counter.</li>
+      <li>Watching a 2-minute video costs about 1–2¢. Sorting a listing's photos or reading a PDF costs under 1¢.</li>
+      <li>All five together should cost a few dollars a month at your size. Admin → Video checks shows a running count.</li>
+    </ul>
+  </div>
+
+  <!-- 1 -->
+  <div class="label">1 · Listing photos, after an import</div>
+  <div class="ann">The amber outline marks the photo the video opens on. Removed photos show faded here only to explain; on the real screen they're just gone.</div>
+  <div class="card">
+    <div class="photos">
+      <div class="ph first"><span>Front</span></div>
+      <div class="ph"><span>Living</span></div>
+      <div class="ph"><span>Kitchen</span></div>
+      <div class="ph"><span>Bedroom</span></div>
+      <div class="ph"><span>Bath</span></div>
+      <div class="ph"><span>Yard</span></div>
+      <div class="ph gone"><span>Headshot</span></div>
+      <div class="ph gone"><span>Logo</span></div>
+    </div>
+    <div class="line">
+      <span class="pill ok">✓ Sorted</span>
+      <span>Front of home first · 2 removed</span>
+      <button class="btn ghost">Undo</button>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="label">2 · Video checks, in Admin</div>
+  <div class="card">
+    <div class="line" style="margin:0 0 12px;justify-content:space-between">
+      <span style="color:var(--ink);font-weight:600">Fix and hold for everyone</span>
+      <span class="pill" style="border:1px solid var(--rule);color:var(--muted)">Off · admins only</span>
+    </div>
+    <table>
+      <tr><th>Video</th><th>Agent</th><th>Result</th><th>Found</th></tr>
+      <tr><td>Blue Bell Market Update</td><td>Abby</td><td><span class="pill ok">Looks good</span></td><td style="color:var(--faint)">—</td></tr>
+      <tr><td>5 Reasons to Live in Ambler</td><td>Dan</td><td><span class="pill warn">2 problems</span></td><td>0:42 captions miss words · 1:10 beach b-roll · <i>would have been fixed</i></td></tr>
+      <tr><td>123 Oak St Listing</td><td>Carmella</td><td><span class="pill ok">Fixed</span></td><td>0:20 b-roll didn't fit · redone</td></tr>
+    </table>
+    <p class="small">This month: 38 videos checked · 1 fixed · 0 remakes · about $0.60</p>
+  </div>
+
+  <div class="label">2 · On the video, only for a problem in the render itself</div>
+  <div class="card">
+    <div class="vid">
+      <div class="thumb"></div>
+      <div>
+        <h4>5 Reasons to Live in Ambler</h4>
+        <p class="meta">Nov 15 · 1:58</p>
+        <div class="note">
+          <span>Speech cuts off at 1:52</span>
+          <button class="btn primary">Remake · free</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="label">4 · Camera coaching, on the saved screen and in My Content</div>
+  <div class="two">
+    <div class="card">
+      <h3>Take tips</h3>
+      <ul class="tips">
+        <li><span class="good">✓</span><span>Strong, warm opening</span></li>
+        <li><b class="t">0:38</b><span>Eyes dropped to the script</span></li>
+        <li><b class="t">1:12</b><span>Slow down here</span></li>
+        <li><b class="t">1:50</b><span>Ending cut off. Pause before you stop</span></li>
+      </ul>
+      <div class="end"><button class="btn">Record again</button></div>
+    </div>
+    <div class="card">
+      <h3>Saved to My Content</h3>
+      <p style="margin:0;color:var(--muted);font-size:15px">The saved screen stays as it is today. Tips show up here when they're ready.</p>
+      <div class="end" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary">View it</button>
+        <button class="btn">Share Kit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="label">6 · Spark Tools → Photo Touch-Up</div>
+  <div class="card">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <span class="pill" style="background:var(--ink);color:#fff">Stage room</span>
+      <span class="pill" style="border:1px solid var(--rule);color:var(--muted)">Declutter</span>
+      <span class="pill" style="border:1px solid var(--rule);color:var(--muted)">Twilight</span>
+      <span class="pill" style="border:1px solid var(--rule);color:var(--muted)">Blue sky</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <span class="pill" style="background:var(--tint);color:var(--amberdk);border:1px solid var(--tintb)">Modern</span>
+      <span class="pill" style="border:1px solid var(--rule);color:var(--muted)">Farmhouse</span>
+      <span class="pill" style="border:1px solid var(--rule);color:var(--muted)">Coastal</span>
+      <span class="pill" style="border:1px solid var(--rule);color:var(--muted)">Traditional</span>
+    </div>
+    <div class="two" style="margin-bottom:12px">
+      <div>
+        <div class="ph" style="aspect-ratio:4/3;background:linear-gradient(135deg,#e8e3d8,#cfc7b6)"><span>Before</span></div>
+      </div>
+      <div>
+        <div class="ph" style="aspect-ratio:4/3;background:linear-gradient(135deg,#d8c7a8,#9c8a6a);justify-content:space-between"><span>After</span><span style="font-size:10.5px;font-weight:600">Virtually staged</span></div>
+      </div>
+    </div>
+    <div class="line" style="justify-content:space-between">
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary">Save to listing</button>
+        <button class="btn">Download</button>
+        <button class="btn ghost">Try again</button>
+      </span>
+      <span>24 of 30 left this month</span>
+    </div>
+  </div>
+
+  <p class="small">3 and 5 have no screen: they make research and file reading more reliable behind the scenes.</p>
+</div>
+</body>
+</html>

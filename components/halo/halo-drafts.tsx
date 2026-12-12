@@ -180,6 +180,18 @@ function Setup({ d, halo, onClose }: { d: HaloDraft; halo: Halo; onClose: () => 
         <Row label="Post to">
           <PlatformPicker connected={halo.connected} value={d.setup.platforms ?? []} onChange={(v) => void halo.patchSetup(d, { platforms: v })} />
         </Row>
+        {/* Two YouTube channels (2026-12-12): starts on the default. */}
+        {halo.youtubeChannels.length > 1 && (d.setup.platforms ?? []).includes("youtube") && (
+          <Row label="YouTube channel">
+            {halo.youtubeChannels.map((c) => (
+              <button key={c.channelId} type="button"
+                className={tile(d.setup.youtubeChannel ? d.setup.youtubeChannel === c.channelId : c.isDefault)}
+                onClick={() => void halo.patchSetup(d, { youtubeChannel: c.channelId })}>{c.name}</button>
+            ))}
+            <button type="button" className={tile(d.setup.youtubeChannel === "both")}
+              onClick={() => void halo.patchSetup(d, { youtubeChannel: "both" })}>Both</button>
+          </Row>
+        )}
         <Row label="Caption">
           <p className="w-full whitespace-pre-line rounded-xl border border-spark-rule bg-[#faf9f5] px-3 py-2 text-[13px] leading-relaxed text-spark-ink-soft">{captionOf(d)}</p>
         </Row>

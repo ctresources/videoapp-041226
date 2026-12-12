@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Say it right — mockup</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f3ee; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1917; }
+  .page { max-width: 1120px; margin: 28px auto; padding: 0 18px; }
+  .tag { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #78716c; margin: 0 0 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
+  .col { display: flex; flex-direction: column; }
+  .card { flex: 1; background: #fff; border: 1px solid #e7e2da; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .ico { width: 38px; height: 38px; border-radius: 12px; background: #fdf3e2; display: flex; align-items: center; justify-content: center; color: #BA7517; font-weight: 800; font-size: 18px; }
+  h3 { margin: 0; font-size: 18px; }
+  .sub { font-size: 14px; color: #a8a29e; margin-top: 2px; }
+  .new { outline: 3px solid #BA7517; outline-offset: 8px; border-radius: 12px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr 44px 28px; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #a8a29e; margin: 0 0 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 44px 28px; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .input { font-size: 16px; padding: 11px 13px; border: 1px solid #e7e2da; border-radius: 12px; background: #fff; color: #1c1917; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .input.say { color: #8A5A00; background: #FFF8E6; border-color: #F3DDA0; font-weight: 600; }
+  .input.empty { color: #c4beb6; }
+  .play { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #e7e2da; background: #fff; display: flex; align-items: center; justify-content: center; color: #BA7517; font-size: 15px; }
+  .play.on { background: #BA7517; color: #fff; border-color: #BA7517; }
+  .x { color: #c4beb6; font-size: 20px; text-align: center; }
+  .add { display: inline-block; margin-top: 4px; font-size: 15px; font-weight: 600; color: #BA7517; }
+
+  .mini { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #a8a29e; margin: 22px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px dashed #d6cfc5; background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #57534e; }
+  .chip b { color: #BA7517; margin-right: 4px; }
+  .spacer { flex: 1; }
+  .foot { font-size: 14px; color: #78716c; margin-top: 18px; }
+
+  .script { font-size: 17px; line-height: 1.75; color: #292524; margin: 0; }
+  .w { border-bottom: 2px dotted #BA7517; position: relative; }
+  .tip { position: absolute; left: 50%; bottom: 135%; transform: translateX(-50%); background: #1c1917; color: #fff; font-size: 14px; font-weight: 600; padding: 6px 10px; border-radius: 9px; white-space: nowrap; }
+  .tip::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #1c1917; }
+  .tip span { color: #F3DDA0; margin-left: 6px; }
+  .btnrow { display: flex; gap: 10px; align-items: center; }
+  .btn { display: inline-block; background: #BA7517; color: #fff; font-weight: 700; font-size: 16px; border-radius: 12px; padding: 11px 18px; }
+  .ghost { font-size: 15px; font-weight: 600; color: #57534e; border: 1px solid #e7e2da; border-radius: 12px; padding: 10px 16px; background: #fff; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="grid2">
+
+    <!-- 1. Settings -->
+    <div class="col">
+      <p class="tag">1 · Settings → 1 · Content Preferences</p>
+      <div class="card">
+        <div class="head">
+          <div class="ico">◎</div>
+          <div><h3>Say it right</h3><div class="sub">How your voice says these words</div></div>
+        </div>
+
+        <div class="new">
+          <div class="cols"><span>Word</span><span>Sounds like</span><span></span><span></span></div>
+          <div class="row"><div class="input">Schwenksville</div><div class="input say">SHWENKS-vil</div><div class="play on">■</div><div class="x">×</div></div>
+          <div class="row"><div class="input">Skippack</div><div class="input say">SKIP-pak</div><div class="play">▶</div><div class="x">×</div></div>
+          <div class="row"><div class="input">eXp Realty</div><div class="input say">E-X-P Realty</div><div class="play">▶</div><div class="x">×</div></div>
+          <div class="row"><div class="input">HOA</div><div class="input say">H-O-A</div><div class="play">▶</div><div class="x">×</div></div>
+          <div class="row"><div class="input empty">Word</div><div class="input empty">Sounds like</div><div class="play">▶</div><div class="x"></div></div>
+          <span class="add">+ Add a word</span>
+
+          <p class="mini">From your profile</p>
+          <div class="chips">
+            <span class="chip"><b>+</b>Harleysville</span>
+            <span class="chip"><b>+</b>Perkiomen</span>
+            <span class="chip"><b>+</b>Montgomery County</span>
+          </div>
+        </div>
+
+        <div class="spacer"></div>
+        <p class="foot">Captions keep the spelling.</p>
+      </div>
+    </div>
+
+    <!-- 2. Script review -->
+    <div class="col">
+      <p class="tag">2 · Create → your script</p>
+      <div class="card">
+        <div class="head">
+          <div class="ico">✎</div>
+          <div><h3>Your script</h3><div class="sub">Market update · 1:42</div></div>
+        </div>
+
+        <p class="script">
+          Thinking about moving to
+          <span class="w">Schwenksville<span class="tip">Says: SHWENKS-vil<span>▶</span></span></span>?
+          Here's what's happening this month. Homes near
+          <span class="w">Skippack</span> village are selling in about three weeks,
+          and most new listings come with a low <span class="w">HOA</span> fee.
+          If you're comparing towns along the Perkiomen, here's the one number to watch…
+        </p>
+
+        <div class="spacer"></div>
+        <div class="btnrow" style="margin-top:22px">
+          <span class="btn">✦ Spark It</span>
+          <span class="ghost">Edit script</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

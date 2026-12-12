@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community you serve — mockup</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f3ee; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1917; }
+  .page { max-width: 1120px; margin: 28px auto; padding: 0 18px; display: flex; flex-direction: column; gap: 30px; }
+  .tag { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #78716c; margin: 0 0 10px; }
+  .card { background: #fff; border: 1px solid #e7e2da; border-radius: 16px; padding: 22px; }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .ico { width: 38px; height: 38px; border-radius: 12px; background: #fdf3e2; display: flex; align-items: center; justify-content: center; color: #BA7517; font-weight: 800; }
+  h3 { margin: 0; font-size: 17px; }
+  .sub { font-size: 13px; color: #a8a29e; margin-top: 2px; }
+  label { display: block; font-size: 14px; font-weight: 600; color: #44403c; margin-bottom: 7px; }
+  .field { margin-bottom: 18px; }
+  .input, select { width: 100%; font-size: 15px; padding: 11px 13px; border: 1px solid #e7e2da; border-radius: 12px; background: #fff; color: #1c1917; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .new { outline: 3px solid #BA7517; outline-offset: 8px; border-radius: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid #e7e2da; background: #fff; border-radius: 999px; padding: 7px 14px; font-size: 14px; color: #57534e; }
+  .chip.on { background: #BA7517; border-color: #BA7517; color: #fff; font-weight: 600; }
+  .chip.add { border-style: dashed; color: #a8a29e; }
+  .fh { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f6f3ee; font-size: 13px; color: #57534e; line-height: 1.45; }
+  .fh b { color: #1c1917; }
+  .fh-ico { color: #BA7517; font-size: 15px; line-height: 1.2; }
+  .seg { display: inline-flex; border: 1px solid #e7e2da; border-radius: 12px; overflow: hidden; }
+  .seg span { padding: 9px 14px; font-size: 14px; color: #57534e; border-right: 1px solid #e7e2da; }
+  .seg span:last-child { border-right: 0; }
+  .seg span.on { background: #1c1917; color: #fff; font-weight: 600; }
+  .btn { display: inline-block; background: #BA7517; color: #fff; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 11px 18px; }
+  .note { font-size: 13px; color: #78716c; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
+  .col { display: flex; flex-direction: column; }
+  .col .card { flex: 1; }
+  .label-before { color: #a8a29e; } .label-after { color: #BA7517; }
+  .script { font-size: 15px; line-height: 1.6; color: #292524; margin: 0 0 14px; }
+  .script mark { background: #fdf3e2; padding: 0 2px; border-radius: 3px; }
+  .scenes { margin: 0; padding-left: 20px; font-size: 14px; color: #57534e; line-height: 1.7; }
+  .mini { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #a8a29e; margin: 0 0 6px; }
+
+  .picker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill { border: 1px solid #e7e2da; border-radius: 10px; padding: 9px 13px; font-size: 14px; background: #fff; }
+  .pill b { color: #BA7517; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- 1. Settings -->
+  <div>
+    <p class="tag">1 · Settings → 1 · Content Preferences</p>
+    <div class="card">
+      <div class="head">
+        <div class="ico">◎</div>
+        <div><h3>1 · Content Preferences</h3><div class="sub">Used for AI scripts and trending topics</div></div>
+      </div>
+      <div class="field">
+        <label>Video Language</label>
+        <select><option>🇺🇸 English</option></select>
+      </div>
+      <div class="field">
+        <label>Your Market Location</label>
+        <div class="row2"><div class="input">Harleysville</div><div class="input">PA</div></div>
+      </div>
+
+      <div class="field new">
+        <label>Community you serve <span class="note">(optional)</span></label>
+        <div class="chips">
+          <span class="chip on">Kenyan</span>
+          <span class="chip">Mexican</span>
+          <span class="chip">Latino / Hispanic</span>
+          <span class="chip">Chinese</span>
+          <span class="chip">Korean</span>
+          <span class="chip">Vietnamese</span>
+          <span class="chip">Filipino</span>
+          <span class="chip">Indian</span>
+          <span class="chip">Nigerian</span>
+          <span class="chip">Haitian</span>
+          <span class="chip add">+ Add your own…</span>
+        </div>
+        <div class="fh">
+          <span class="fh-ico">⚖</span>
+          <span><b>Fair housing:</b> your videos speak to your community, and never describe a neighborhood by who lives there or steer anyone toward or away from an area.</span>
+        </div>
+      </div>
+
+      <span class="btn">Save Preferences</span>
+    </div>
+  </div>
+
+  <!-- 2. Create -->
+  <div>
+    <p class="tag">2 · Create → per video</p>
+    <div class="card">
+      <div class="picker">
+        <span class="pill">Audience: First-time buyers</span>
+        <span class="pill">Community: <b>Kenyan ▾</b></span>
+        <span class="note">⚖ Fair housing rules apply</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Before / after -->
+  <div>
+    <p class="tag">3 · Same topic: "First-time buyer programs in Montgomery County"</p>
+    <div class="grid2">
+      <div class="col">
+        <p class="mini label-before">Today</p>
+        <div class="card">
+          <p class="script">If you're buying your first home in Montgomery County, Pennsylvania's PHFA programs may help with your down payment. Here's what to know before you start…</p>
+          <p class="mini">Scenes</p>
+          <ol class="scenes">
+            <li>White colonial house, front door</li>
+            <li>Keys on a kitchen counter</li>
+            <li>Laptop on a desk</li>
+            <li>Tree-lined suburban street</li>
+          </ol>
+        </div>
+      </div>
+      <div class="col">
+        <p class="mini label-after">With "Kenyan" chosen</p>
+        <div class="card">
+          <p class="script">Many of you have asked me whether you can buy here <mark>while still supporting family back home</mark>. Yes, and Pennsylvania's PHFA programs can help with your down payment. <mark>If you're used to buying land outright in Kenya</mark>, a US mortgage works differently. Here's what to know…</p>
+          <p class="mini">Scenes</p>
+          <ol class="scenes">
+            <li>A pot of chai on a stove in a bright kitchen</li>
+            <li>A family gathering in a backyard, seen from behind, at dusk</li>
+            <li>A brightly patterned kikoi blanket folded on a new sofa</li>
+            <li>Someone from behind unlocking a front door, a woven basket beside it</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

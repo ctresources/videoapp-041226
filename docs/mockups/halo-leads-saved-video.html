@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved Video Mockup</title>
+<style>
+  :root{
+    --amber:#BA7517; --tint:#FDF7EE; --tintb:#f1d9b0; --amberdk:#A3660F;
+    --blue:#1B5E82; --paper:#F1EFE8; --ink:#2C2C2A; --soft:#4A4842; --muted:#6F6D64; --faint:#9B978A;
+    --rule:#E3E0D7; --green:#0f7a52; --greenbg:#e8f5ee; --greenb:#bfe3cf;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+  .label{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:34px 0 10px}
+  .label:first-child{margin-top:0}
+  .ann{border-left:3px solid var(--amber);padding:2px 0 2px 10px;font-size:13px;color:var(--muted);margin:6px 0 14px}
+  .card{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:16px;margin-bottom:12px}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .meta b{color:var(--ink)}
+  .tag{border-radius:999px;padding:1px 8px;font-weight:600;border:1px solid var(--tintb);background:var(--tint);color:var(--amberdk)}
+  .name{font-size:16px;font-weight:600;margin:6px 0 0}
+  .ask{font-size:14px;color:var(--soft);margin:2px 0 0}
+  .steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin-top:10px}
+  .steps i{font-style:normal;color:var(--faint)}
+  .pill{border-radius:999px;border:1px solid var(--rule);padding:1px 10px;color:var(--faint)}
+  .pill.done{border-color:var(--greenb);background:var(--greenbg);color:var(--green)}
+  .pill.now{border-color:var(--tintb);background:var(--tint);color:var(--amberdk)}
+  .sub{font-size:13px;color:var(--muted);margin:12px 0 4px}
+  textarea{width:100%;border:1px solid var(--rule);border-radius:10px;padding:8px 10px;font:14px/1.5 inherit;color:var(--soft);resize:none}
+  .btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+  .btn{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:7px 14px;font-weight:600;font-size:14px;border:1px solid var(--rule);background:#fff;color:var(--ink);white-space:nowrap}
+  .btn.primary{background:var(--amber);border-color:var(--amber);color:#fff}
+  .btn.ghost{border-color:transparent;color:var(--muted)}
+  .btn.new{border:2px solid var(--amber);color:var(--amberdk);background:var(--tint)}
+  .small{font-size:12.5px;color:var(--faint);margin:8px 0 0}
+  .note{margin-top:10px;border:1px solid #fde68a;background:#fffbeb;color:#78350f;border-radius:12px;padding:9px 13px;font-size:13px}
+  .pick{margin-top:12px;border:1px solid var(--tintb);background:var(--tint);border-radius:14px;padding:12px}
+  .pick h4{margin:0 0 8px;font-size:14px}
+  .vid{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:8px;margin-bottom:6px}
+  .vid.on{border:2px solid var(--amber)}
+  .thumb{flex:none;width:96px;height:54px;border-radius:8px;background:linear-gradient(135deg,#3a3a36,#6b5a3a);position:relative}
+  .thumb::after{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+  .vt{min-width:0;flex:1}
+  .vt b{display:block;font-size:14px;line-height:1.3}
+  .vt span{font-size:12px;color:var(--muted)}
+  .last{border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;background:var(--greenbg);color:var(--green);border:1px solid var(--greenb);margin-left:4px}
+  .radio{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--rule)}
+  .vid.on .radio{border:5px solid var(--amber)}
+  .search{width:100%;border:1px solid var(--rule);border-radius:10px;padding:7px 10px;font:14px inherit;margin-bottom:8px;background:#fff}
+  .email{margin-top:10px;border:1px solid var(--rule);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--soft)}
+  .email .hl{background:#fff4d6;border-radius:4px;padding:0 2px}
+  .chosen{display:flex;align-items:center;gap:10px;margin-top:12px}
+  @media (max-width:520px){ .thumb{width:72px;height:40px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1 -->
+  <p class="label">1 · After Write it: a fourth choice</p>
+  <p class="ann">New button: <b>Saved video</b>. The other three are unchanged.</p>
+  <div class="card">
+    <div class="meta"><b>Today</b><span class="tag">Spotlight</span><span>montcolocal.com · business-spotlight</span></div>
+    <p class="name">Jenn Rapp Homes · Blue Bell</p>
+    <p class="ask">Jennifer Rappaport, a local Blue Bell real estate agent, is requesting a business spotlight.</p>
+    <div class="steps"><span class="pill done">Draft</span><i>→</i><span class="pill now">Made</span><i>→</i><span class="pill">Approve</span><i>→</i><span class="pill">Sent</span></div>
+    <p class="sub">Video script · 96 words</p>
+    <textarea rows="3">Hi Jennifer, thanks for reaching out about Jenn Rapp Homes…</textarea>
+    <div class="btns">
+      <button class="btn">👤 Avatar video</button>
+      <button class="btn">📷 Me on camera · unlimited</button>
+      <button class="btn new">🎬 Saved video</button>
+      <button class="btn">Email only</button>
+      <button class="btn ghost">Skip</button>
+    </div>
+    <p class="small">Avatar video uses 1 short video. Saved video uses none.</p>
+  </div>
+
+  <!-- 2 -->
+  <p class="label">2 · Pick one of your finished videos</p>
+  <p class="ann">Opens under the buttons. The one you used last is at the top, so the next agent lead is one tap.</p>
+  <div class="card">
+    <div class="meta"><b>Today</b><span class="tag">Spotlight</span><span>montcolocal.com · business-spotlight</span></div>
+    <p class="name">Jenn Rapp Homes · Blue Bell</p>
+    <div class="pick">
+      <h4>Saved video</h4>
+      <input class="search" placeholder="Search your videos">
+      <div class="vid on">
+        <span class="radio"></span><span class="thumb"></span>
+        <span class="vt"><b>SparkReels + Halo for Agents <span class="last">Last used</span></b><span>1:42 · Nov 12</span></span>
+      </div>
+      <div class="vid">
+        <span class="radio"></span><span class="thumb"></span>
+        <span class="vt"><b>What Is SparkReels for Real Estate Agents?</b><span>2:36 · Nov 11</span></span>
+      </div>
+      <div class="vid">
+        <span class="radio"></span><span class="thumb"></span>
+        <span class="vt"><b>Blue Bell Market Update · November</b><span>1:58 · Nov 6</span></span>
+      </div>
+      <div class="btns">
+        <button class="btn primary">Use this video</button>
+        <button class="btn ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <p class="label">3 · Ready to send</p>
+  <p class="ann">Same as today's ready card. The email's video line now matches the video instead of saying "a spotlight video about…". You can still change it with Edit email. A saved video is <b>not</b> added to your Halo drafts.</p>
+  <div class="card">
+    <div class="meta"><b>Today</b><span class="tag">Spotlight</span><span>montcolocal.com · business-spotlight</span></div>
+    <p class="name">Jenn Rapp Homes · Blue Bell</p>
+    <div class="steps"><span class="pill done">Draft</span><i>→</i><span class="pill done">Made</span><i>→</i><span class="pill now">Approve</span><i>→</i><span class="pill">Sent</span></div>
+    <div class="chosen">
+      <span class="thumb"></span>
+      <span class="vt"><b>SparkReels + Halo for Agents</b><span>Saved video · 1:42</span></span>
+    </div>
+    <div class="btns">
+      <button class="btn">▶ Watch</button>
+      <button class="btn">Edit email</button>
+      <button class="btn">Preview email</button>
+      <button class="btn primary">Approve to send</button>
+      <button class="btn ghost">Change video</button>
+      <button class="btn ghost">Skip</button>
+    </div>
+    <div class="email">
+      <b>Subject:</b> SparkReels and Halo for Jenn Rapp Homes<br><br>
+      Hi Jennifer, …<br>
+      <span class="hl">Here's a short video on how SparkReels and Halo work for agents.</span><br>
+      [video]
+    </div>
+    <div class="note">Sends right away to jennrapprealestate@gmail.com, from you via SparkReels. Replies come to you.</div>
+  </div>
+
+</div>
+</body>
+</html>

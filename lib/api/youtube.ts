@@ -175,12 +175,21 @@ export async function getValidAccessToken(
   userId: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   admin: any,
+  /**
+   * A particular channel (2026-12-12, a second channel on one account).
+   * Unset, or the default channel's own id: the default, as always.
+   */
+  channelId?: string | null,
 ): Promise<string> {
   const { data: profile } = await admin
     .from("profiles")
     .select("youtube_access_token, youtube_refresh_token, youtube_token_expires_at, youtube_channel_id")
     .eq("id", userId)
     .single();
+
+  if (channelId && channelId !== profile?.youtube_channel_id) {
+    return extraChannelAccessToken(userId, admin, channelId);
+  }
 
   if (!profile?.youtube_refresh_token) {
     // A channel on record with no token is one whose connection Google ended
@@ -250,6 +259,51 @@ export async function getValidAccessToken(
     })
     .eq("id", userId);
 
+  return tokens.access_token;
+}
+
+/**
+ * The same, for a channel kept in youtube_channels rather than on the
+ * profile (2026-12-12). Same refresh, same encryption, same handling of a
+ * connection Google has ended.
+ */
+async function extraChannelAccessToken(
+  userId: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: any,
+  channelId: string,
+): Promise<string> {
+  const { data: row } = await admin
+    .from("youtube_channels")
+    .select("id, access_token, refresh_token, token_expires_at")
+    .eq("user_id", userId)
+    .eq("channel_id", channelId)
+    .maybeSingle();
+  if (!row) throw new Error("That YouTube channel isn't connected. Go to Settings → Social Accounts to connect it.");
+  if (!row.refresh_token) throw new YouTubeReconnectError();
+
+  const refreshToken = decryptToken(row.refresh_token)!;
+  const expiresAt = row.token_expires_at ? new Date(row.token_expires_at) : null;
+  if (expiresAt && expiresAt > new Date(Date.now() + 60_000) && row.access_token) {
+    return decryptToken(row.access_token)!;
+  }
+
+  let tokens: Awaited<ReturnType<typeof refreshAccessToken>>;
+  try {
+    tokens = await refreshAccessToken(refreshToken);
+  } catch (err) {
+    if (err instanceof YouTubeReconnectError) {
+      await admin.from("youtube_channels")
+        .update({ access_token: null, refresh_token: null, token_expires_at: null })
+        .eq("id", row.id).eq("refresh_token", row.refresh_token);
+    }
+    throw err;
+  }
+  await admin.from("youtube_channels").update({
+    access_token: encryptToken(tokens.access_token) ?? tokens.access_token,
+    refresh_token: encryptToken(refreshToken) ?? refreshToken,
+    token_expires_at: new Date(Date.now() + tokens.expires_in * 1000).toISOString(),
+  }).eq("id", row.id);
   return tokens.access_token;
 }
 

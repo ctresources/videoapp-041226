@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   // Both asked for `metadata` and `status`, which the table does not have.
   const { data: postRow } = await admin
     .from("social_posts")
-    .select("platform_post_id")
+    .select("platform_post_id, youtube_channel_id")
     .eq("video_id", videoId)
     .eq("user_id", user.id)
     .eq("platform", "youtube")
@@ -76,7 +76,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const accessToken = await getValidAccessToken(user.id, admin);
+    // The channel it went to (2026-12-12: an account may have two).
+    const channelId = (postRow as { youtube_channel_id?: string | null } | null)?.youtube_channel_id ?? null;
+    const accessToken = await getValidAccessToken(user.id, admin, channelId);
     await setVideoThumbnail(accessToken, ytId, thumb);
     return NextResponse.json({ success: true });
   } catch (err) {

@@ -3,6 +3,8 @@ import { getProfile, profileUsername, uploadPostConfigured } from "@/lib/api/upl
 import { partnerAccountId, type PartnerPlatform } from "@/lib/utils/social-platforms";
 import type { HaloSetup } from "@/lib/halo";
 import { withSourceLinkDescription } from "@/lib/utils/source-link";
+import { EXTRA_CHANNEL_PREFIX, extraChannels } from "@/lib/social/youtube-channels";
+import type { PostRequestTarget } from "@/lib/social/publish";
 
 /**
  * Posting approved Halo videos (2026-10-24).
@@ -185,9 +187,18 @@ export async function postReadyHaloVideos(admin: Admin, opts: { limit?: number }
     const words = wordsFor(d, ai, seo, v.projects?.title ?? "");
     // Its day, or now if that has passed while it was being made.
     const future = Date.parse(d.slot_at) > Date.now() + 10 * 60_000;
-    const targets = platforms.map((p) => p === "youtube"
-      ? { accountId: "native_youtube", platform: "youtube", title: words.title, description: words.description, privacy: "public" as const, source: "native" as const }
-      : { accountId: partnerAccountId(p as PartnerPlatform), platform: p, caption: words.caption, title: words.title, source: "partner" as const });
+    // The card's YouTube channel (2026-12-12): unset is the default, "both"
+    // is the default and every other one, else that channel.
+    const yt = (accountId: string) => ({ accountId, platform: "youtube", title: words.title, description: words.description, privacy: "public" as const, source: "native" as const });
+    const ytChoice = d.setup.youtubeChannel;
+    const ytTargets = !ytChoice
+      ? [yt("native_youtube")]
+      : ytChoice === "both"
+        ? [yt("native_youtube"), ...(await extraChannels(admin, d.user_id)).map((c) => yt(`${EXTRA_CHANNEL_PREFIX}${c.channelId}`))]
+        : [yt(`${EXTRA_CHANNEL_PREFIX}${ytChoice}`)];
+    const targets = platforms.flatMap((p): PostRequestTarget[] => p === "youtube"
+      ? ytTargets
+      : [{ accountId: partnerAccountId(p as PartnerPlatform), platform: p, caption: words.caption, title: words.title, source: "partner" as const }]);
 
     let posted: { platform: string; status: string; error?: string }[] = [];
     let failure: string | null = null;
