@@ -10,6 +10,8 @@
  */
 
 const ELEVENLABS_API = "https://api.elevenlabs.io/v1";
+import { spokenAddressWords } from "@/lib/utils/spoken-addresses";
+
 const DEFAULT_VOICE_ID = "21m00Tcm4TlvDq8ikWAM"; // Rachel (default)
 
 export interface WordTimestamp {
@@ -54,7 +56,7 @@ export async function generateSpeechWithTimestamps(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          text,
+          text: spokenAddressWords(text),
           model_id: "eleven_multilingual_v2",
           voice_settings: {
             stability: 0.5,
@@ -126,7 +128,7 @@ export async function generateSpeech(
       Accept: "audio/mpeg",
     },
     body: JSON.stringify({
-      text,
+      text: spokenAddressWords(text),
       model_id: "eleven_multilingual_v2",
       voice_settings: {
         stability: 0.5,

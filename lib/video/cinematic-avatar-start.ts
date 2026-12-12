@@ -1,3 +1,4 @@
+import { spokenAddressWords } from "@/lib/utils/spoken-addresses";
 import { waitUntil } from "@vercel/functions";
 import { randomUUID } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -128,7 +129,8 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
   const scenes: CinematicScene[] = (Array.isArray(body.scenes) ? body.scenes : [])
     .slice(0, CINEMATIC_MAX_SCENES + 1)
     .map((s) => ({
-      line: typeof s?.line === "string" ? s.line.replace(/\s+/g, " ").trim() : "",
+      // Street short forms said in full, as every voice does (2026-12-12).
+      line: typeof s?.line === "string" ? spokenAddressWords(s.line.replace(/\s+/g, " ").trim()) : "",
       place: cleanPlace(s?.place) || "Bright, simple room",
     }))
     .filter((s) => s.line);

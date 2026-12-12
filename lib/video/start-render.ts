@@ -18,6 +18,7 @@ import {
   type VideoAgentFile,
 } from "@/lib/api/heygen";
 import { sanitizeNarration } from "@/lib/utils/sanitize-narration";
+import { spokenAddressWords } from "@/lib/utils/spoken-addresses";
 import { buildCallbackUrl } from "@/lib/utils/webhook-callback";
 import { cropPhotosToAspect } from "@/lib/utils/crop-photos";
 import { stockBrollFor, countWords } from "@/lib/utils/stock-broll";
@@ -126,64 +127,8 @@ function normalizeScriptForTTS(text: string): string {
   if (!text) return text;
   text = sanitizeNarration(text);
 
-  const STREET_SUFFIX: Record<string, string> = {
-    Ln: "Lane",
-    St: "Street",
-    Rd: "Road",
-    Ave: "Avenue",
-    Blvd: "Boulevard",
-    Dr: "Drive",
-    Ct: "Court",
-    Cir: "Circle",
-    Pl: "Place",
-    Pkwy: "Parkway",
-    Hwy: "Highway",
-    Ter: "Terrace",
-    Trl: "Trail",
-    Pt: "Point",
-    Sq: "Square",
-    Apt: "Apartment",
-    Ste: "Suite",
-    Bldg: "Building",
-  };
-
-  const DIRECTION: Record<string, string> = {
-    NE: "Northeast",
-    NW: "Northwest",
-    SE: "Southeast",
-    SW: "Southwest",
-  };
-
-  let out = text;
-
-  // Replace street-suffix tokens. Match case-insensitively but only as whole
-  // words, optionally followed by a period. Avoid replacing inside other words
-  // (e.g. "Stuart" must not become "Streetuart").
-  for (const [abbr, full] of Object.entries(STREET_SUFFIX)) {
-    const re = new RegExp(`\\b${abbr}\\.?(?=\\s|,|\\.|$|!|\\?|;|:)`, "gi");
-    out = out.replace(re, full);
-  }
-
-  // Two-letter directions (must come before single-letter directions).
-  for (const [abbr, full] of Object.entries(DIRECTION)) {
-    const re = new RegExp(`\\b${abbr}\\.?(?=\\s|,|\\.|$)`, "g");
-    out = out.replace(re, full);
-  }
-
-  // Single-letter directions: only when sandwiched in an address pattern
-  // (number then direction then capitalized street word) — avoids mangling
-  // sentences that happen to contain "I", "A", etc. Example: "123 N Oak Lane"
-  // -> "123 North Oak Lane".
-  const SINGLE_DIR: Record<string, string> = {
-    N: "North",
-    S: "South",
-    E: "East",
-    W: "West",
-  };
-  for (const [abbr, full] of Object.entries(SINGLE_DIR)) {
-    const re = new RegExp(`(\\d+\\s+)${abbr}\\.?(\\s+[A-Z])`, "g");
-    out = out.replace(re, `$1${full}$2`);
-  }
+  // Street short forms in full, the same list every voice uses (2026-12-12).
+  let out = spokenAddressWords(text);
 
   // Remove phone numbers from the narration entirely — contact info is
   // display-only (end-frame contact card / video description) and the avatar

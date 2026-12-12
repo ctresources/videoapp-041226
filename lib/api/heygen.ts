@@ -14,6 +14,8 @@
  * All generated content is Fair Housing compliant.
  */
 
+import { spokenAddressWords } from "@/lib/utils/spoken-addresses";
+
 const HEYGEN_API = "https://api.heygen.com";
 
 function getApiKey(): string {
@@ -794,7 +796,7 @@ export async function generateVideoV3(params: GenerateVideoV3Params): Promise<st
     type: "avatar",
     avatar_id: params.avatarId,
     voice_id: params.voiceId,
-    script: params.scriptText,
+    script: spokenAddressWords(params.scriptText),
     title: params.title || "Generated Video",
     aspect_ratio: dimensionToAspectRatio(params.dimension),
     resolution: "1080p",
@@ -1313,7 +1315,7 @@ export async function speakInVoice(
     method: "POST",
     headers: { "x-api-key": getApiKey(), "Content-Type": "application/json" },
     // The limit is 5,000 characters; a reel's script is a few sentences.
-    body: JSON.stringify({ text: text.slice(0, 5000), voice_id: voiceId }),
+    body: JSON.stringify({ text: spokenAddressWords(text).slice(0, 5000), voice_id: voiceId }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   const body = await res.json().catch(() => null) as {
