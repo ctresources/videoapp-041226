@@ -335,3 +335,23 @@ export function dropDuplicateCta(cta: string, script: string): string {
 
   return s;
 }
+
+/**
+ * Whether the script already signs off with the agent's name in its last
+ * few sentences (2026-12-12): a pasted listing script ended "I'm Carmella
+ * Thompson with eXp Realty. Call or message me…" and the Settings closing
+ * line then said the name again. The editor starts the closing line off
+ * for such a script; the switch turns it back on.
+ */
+export function scriptSignsOff(script: string, fullName: string | null | undefined): boolean {
+  const name = normalise(fullName ?? "");
+  const parts = name.split(" ").filter((w) => w.length > 1);
+  if (parts.length < 2) return false;
+  const tail = normalise(script).split(" ").slice(-50).join(" ");
+  if (!tail) return false;
+  if (` ${tail} `.includes(` ${name} `)) return true;
+  // First and last name together, a middle name or initial left out.
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  return ` ${tail} `.includes(` ${first} ${last} `);
+}

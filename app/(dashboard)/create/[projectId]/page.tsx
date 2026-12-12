@@ -46,7 +46,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { showTrialLock } from "@/lib/utils/trial-lock";
-import { joinHookAndScript, dropDuplicateHook } from "@/lib/utils/script-assembly";
+import { joinHookAndScript, dropDuplicateHook, scriptSignsOff } from "@/lib/utils/script-assembly";
 import { TwinBackgrounds, type TwinBgChoice } from "@/components/avatar/twin-backgrounds";
 
 /** Safely parse JSON from a fetch Response — returns null if the body is HTML/empty */
@@ -1855,6 +1855,22 @@ export default function ProjectEditorPage() {
     return () => clearTimeout(t);
   }, [cinematic, cinePlanning, scenesSpoken, cinePlannedFor, planCinematic]);
 
+  /**
+   * A script that already signs off with the agent's name starts with the
+   * closing line off (2026-12-12, the owner's ask: the name was said twice).
+   * Once per project, and only when the switch was never set on a saved draft,
+   * so turning it back on stays on.
+   */
+  const signOffCheckedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!project || !contactInfo?.full_name || !editedScript.trim()) return;
+    if (signOffCheckedFor.current === project.id) return;
+    signOffCheckedFor.current = project.id;
+    const saved = (project.ai_script as { cta_off?: boolean } | null)?.cta_off;
+    if (typeof saved === "boolean") return;
+    if (scriptSignsOff(editedScript, contactInfo.full_name)) setCtaOff(true);
+  }, [project, contactInfo?.full_name, editedScript]);
+
   // The line started it: from here it is the same as a render that began at once.
   const startedFromLine = useCallback((videoId: string, jobId: string | null) => {
     setQueued(null);
@@ -2373,7 +2389,29 @@ export default function ProjectEditorPage() {
         {shown.map((s, i) => (
           <div key={i} className="grid grid-cols-[26px_1fr] items-center gap-x-3 gap-y-2 border-t border-spark-rule px-3 py-2.5 first-of-type:border-t-0 sm:grid-cols-[26px_1fr_200px]">
             <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-spark-amber-tint text-[12px] font-bold text-[#A3660F]">{i + 1}</span>
-            <p className="text-[12.5px] leading-[1.45] text-spark-ink">{s.line}</p>
+            {/* The line is what this scene says: it can be typed over or the
+                scene taken out (2026-12-12, the owner's ask). */}
+            <div className="flex items-start gap-1.5">
+              <textarea
+                value={s.line}
+                rows={Math.max(1, Math.ceil(s.line.length / 62))}
+                aria-label={`What scene ${i + 1} says`}
+                onChange={(e) => {
+                  const line = e.target.value.replace(/\n/g, " ");
+                  setCineScenes((all) => all.map((x, n) => (n === i ? { ...x, line } : x)));
+                }}
+                className="w-full resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[12.5px] leading-[1.45] text-spark-ink outline-none hover:border-spark-rule focus:border-spark-rule-dim"
+              />
+              <button
+                type="button"
+                aria-label={`Remove scene ${i + 1}`}
+                title="Remove"
+                onClick={() => setCineScenes((all) => all.filter((_, n) => n !== i))}
+                className="mt-0.5 shrink-0 rounded-md p-1 text-spark-ink-faint hover:bg-spark-amber-tint hover:text-[#A3660F]"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            </div>
             <label className="col-start-2 flex items-center gap-1.5 rounded-lg border border-spark-rule bg-white px-2 py-1.5 sm:col-start-3">
               <MapPin size={13} className="shrink-0 text-[#A3660F]" aria-hidden="true" />
               <input

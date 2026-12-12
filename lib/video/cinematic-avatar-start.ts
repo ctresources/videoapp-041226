@@ -135,7 +135,7 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
   const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
   if (scenes.length === 0 || scenes.length > CINEMATIC_MAX_SCENES) return { status: 400, body: { error: "Plan your scenes first." } };
   if (scenes.some((s) => count(s.line) > MAX_LINE_WORDS + 8)) {
-    return { status: 400, body: { error: "A scene's line is too long. Plan your scenes again." } };
+    return { status: 400, body: { error: "A scene's line is too long. Shorten it or plan your scenes again." } };
   }
   const totalWords = scenes.reduce((n, s) => n + count(s.line), 0);
   if (totalWords > standardMaxWords()) {
