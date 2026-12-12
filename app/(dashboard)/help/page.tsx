@@ -873,8 +873,13 @@ function FullGuide() {
                 Digital Twin says each line of your script in a different place, like a café, a tree-lined
                 street or a bright kitchen, in your own voice. It works only with your Digital Twin, not a
                 photo avatar, so make your twin in Settings first. Pick it and <strong>Your scenes</strong>{" "}
-                lists each line with its place: tap a place to change it, or press <strong>Plan again</strong>{" "}
-                for new places. Vertical or horizontal, up to 2 minutes (290 words), and it uses one video
+                lists each line with its place: tap a place to change it, type over a line to change what is
+                said, press <strong>×</strong> to take a scene out, or press <strong>Plan again</strong>{" "}
+                for new places. Add your own photos under <strong>Your photos</strong> (a listing&apos;s photos
+                are there already) and each scene is set in the photo that fits its line: the kitchen line in
+                your kitchen, the opening line in front of the home. Tap a scene&apos;s photo to pick another, or
+                choose <strong>No photo</strong> for a made-up place. Your scene is made from the photo, so it
+                looks like it, though small details can differ. Vertical or horizontal, up to 2 minutes (290 words), and it uses one video
                 from your plan, like Full AI Avatar. It&apos;s usually ready in <strong>5 to 15 minutes</strong>.
               </span>
               <span className="block mt-1.5">
