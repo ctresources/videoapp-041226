@@ -14,6 +14,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { searchBackgroundMusic } from "@/lib/api/heygen";
 import { NextRequest, NextResponse } from "next/server";
+import { libraryTrack } from "@/lib/utils/music-library";
 
 export const maxDuration = 60;
 
@@ -23,13 +24,15 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const q = req.nextUrl.searchParams.get("q")?.trim();
-  if (!q) return NextResponse.json({ error: "q required" }, { status: 400 });
+  // Or a track from our own library by id (2026-12-12), served the same way.
+  const lib = libraryTrack(`lib:${req.nextUrl.searchParams.get("id") ?? ""}`);
+  if (!q && !lib) return NextResponse.json({ error: "q required" }, { status: 400 });
 
   try {
-    const track = (await searchBackgroundMusic(q, 1))[0];
-    if (!track) return NextResponse.json({ error: "No matching track found" }, { status: 404 });
+    const audioUrl = lib ? lib.url : (await searchBackgroundMusic(q!, 1))[0]?.audio_url;
+    if (!audioUrl) return NextResponse.json({ error: "No matching track found" }, { status: 404 });
 
-    const upstream = await fetch(track.audio_url, { signal: AbortSignal.timeout(20000) });
+    const upstream = await fetch(audioUrl, { signal: AbortSignal.timeout(20000) });
     if (!upstream.ok || !upstream.body) {
       return NextResponse.json({ error: `Track fetch failed (${upstream.status})` }, { status: 502 });
     }

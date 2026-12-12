@@ -8,6 +8,8 @@ import { BrandedComposite, type BrandInfo, type MusicLevel } from "@/lib/utils/b
 import { uploadCameraRecording, videoTypeForSize } from "@/lib/utils/camera-upload";
 import { createClient } from "@/lib/supabase/client";
 import { MUSIC_PRESETS } from "@/lib/utils/music-presets";
+import { libraryTrack } from "@/lib/utils/music-library";
+import { MusicPicker } from "@/components/video/music-picker";
 import { pickRecordingMimeType, recordedType } from "@/lib/utils/recording-format";
 import { resolveCta } from "@/lib/utils/default-cta";
 import { WPM } from "@/lib/utils/video-length";
@@ -146,6 +148,9 @@ export function ClipBrander({ photos = [], title, brief, onAddPhotos, photosUplo
       })
     : "";
   const musicUrl = (() => {
+    // Our library (2026-12-12), through our own origin like the presets.
+    const lib = libraryTrack(musicId);
+    if (lib) return `/api/music/track?id=${encodeURIComponent(lib.id)}`;
     const q = MUSIC_PRESETS.find((m) => m.id === musicId)?.query;
     return q ? `/api/music/track?q=${encodeURIComponent(q)}` : null;
   })();
@@ -708,23 +713,11 @@ export function ClipBrander({ photos = [], title, brief, onAddPhotos, photosUplo
 
           <div>
             <p className="text-[11px] font-semibold text-spark-ink-muted mb-1.5">Music bed</p>
-            <div className="flex flex-wrap gap-1.5">
-              {MUSIC_PRESETS.filter((m) => m.id !== "custom").map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMusicId(m.id)}
-                  aria-pressed={musicId === m.id}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    musicId === m.id
-                      ? "border-spark-amber bg-spark-amber-tint text-spark-ink"
-                      : "border-spark-rule bg-white text-spark-ink-muted hover:border-spark-rule-dim"
-                  }`}
-                >
-                  {m.emoji} {m.label}
-                </button>
-              ))}
-            </div>
+            <MusicPicker
+              selectedId={musicId}
+              onPick={(t) => setMusicId(`lib:${t.id}`)}
+              onNone={() => setMusicId("none")}
+            />
 
             {/* Only worth showing once there is a bed to set the level of. */}
             {musicUrl && (

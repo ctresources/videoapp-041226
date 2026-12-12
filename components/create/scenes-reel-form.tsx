@@ -7,6 +7,8 @@ import { AlertCircle, Film, Loader2, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import { MUSIC_PRESETS } from "@/lib/utils/music-presets";
+import { libraryTrack } from "@/lib/utils/music-library";
+import { MusicPicker } from "@/components/video/music-picker";
 import { WPM } from "@/lib/utils/video-length";
 import { VoicePickMicInSlot, type PickField } from "@/components/ui/voice-pick-mic";
 
@@ -84,7 +86,8 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
   const [state, setState] = useState(initialState ?? "");
   const [title, setTitle] = useState("");
   const [format, setFormat] = useState<string>(vertical ? "reel_9x16" : "youtube_16x9");
-  const [musicId, setMusicId] = useState("inspiring");
+  // Our library since 2026-12-12; older preset ids still resolve.
+  const [musicId, setMusicId] = useState("lib:golden-hour");
   const [captions, setCaptions] = useState(true);
   const [endCard, setEndCard] = useState(true);
   const [endCardHeadline, setEndCardHeadline] = useState("Let's talk about your move");
@@ -120,7 +123,8 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
   const seconds = Math.round((words / WPM) * 60);
   const tooLong = words > MAX_WORDS;
   const ready = words >= 8 && !tooLong && !rendering && !writing;
-  const musicQuery = MUSIC_PRESETS.find((m) => m.id === musicId)?.query ?? null;
+  const musicTrackUrl = libraryTrack(musicId)?.url;
+  const musicQuery = musicTrackUrl ? null : MUSIC_PRESETS.find((m) => m.id === musicId)?.query ?? null;
 
   /** A script written from the topic, at a length that fits. Free: nothing is made yet. */
   async function writeScript() {
@@ -173,6 +177,7 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
           format,
           script: script.trim(),
           musicQuery,
+          ...(musicTrackUrl ? { musicUrl: musicTrackUrl } : {}),
           captions,
           endCard,
           endCardHeadline,
@@ -402,21 +407,11 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
       {/* ── Music ── */}
       <div>
         <p className={label}>Music</p>
-        <div className="flex flex-wrap gap-1.5">
-          {MUSIC_PRESETS.filter((m) => m.id !== "custom").map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setMusicId(m.id)}
-              aria-pressed={musicId === m.id}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                musicId === m.id ? "border-spark-amber bg-spark-amber-tint text-spark-ink" : "border-spark-rule bg-white text-spark-ink-muted hover:border-spark-rule-dim"
-              }`}
-            >
-              {m.emoji} {m.label}
-            </button>
-          ))}
-        </div>
+        <MusicPicker
+          selectedId={musicId}
+          onPick={(t) => setMusicId(`lib:${t.id}`)}
+          onNone={() => setMusicId("none")}
+        />
       </div>
 
       {/* Said before the button, because it is what they are agreeing to. */}

@@ -10,6 +10,8 @@ import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import { uploadVideoPhoto, assertPhotoUploadAllowed, currentUserId } from "@/lib/utils/upload-photo";
 import { MUSIC_PRESETS } from "@/lib/utils/music-presets";
+import { libraryTrack } from "@/lib/utils/music-library";
+import { MusicPicker } from "@/components/video/music-picker";
 import { WPM } from "@/lib/utils/video-length";
 
 const MAX_PHOTOS = 12;
@@ -120,7 +122,8 @@ export function PhotoReelForm({
    */
   const [hasVoiceClone, setHasVoiceClone] = useState<boolean | null>(null);
   const [script, setScript] = useState("");
-  const [musicId, setMusicId] = useState("inspiring");
+  // Our library since 2026-12-12; older preset ids still resolve.
+  const [musicId, setMusicId] = useState("lib:golden-hour");
   /**
    * On by default wherever there is speech, and impossible where there isn't.
    *
@@ -345,7 +348,8 @@ export function PhotoReelForm({
     setRecording(false);
   }
 
-  const musicQuery = MUSIC_PRESETS.find((m) => m.id === musicId)?.query ?? null;
+  const musicTrackUrl = libraryTrack(musicId)?.url;
+  const musicQuery = musicTrackUrl ? null : MUSIC_PRESETS.find((m) => m.id === musicId)?.query ?? null;
   const scriptWords = script.trim() ? script.trim().split(/\s+/).length : 0;
   // A script's length decides the reel's length, not the picker — so the
   // picker is hidden on that route rather than left there lying.
@@ -389,6 +393,7 @@ export function PhotoReelForm({
           script: voice === "script" ? script.trim() : undefined,
           voiceoverPath: voice === "record" ? voiceoverPath : undefined,
           musicQuery,
+          ...(musicTrackUrl ? { musicUrl: musicTrackUrl } : {}),
           captions: voice !== "music" && captions,
           endCard,
           endCardHeadline,
@@ -964,23 +969,11 @@ export function PhotoReelForm({
       {/* ── Music ── */}
       <div>
         <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Music</p>
-        <div className="flex flex-wrap gap-1.5">
-          {MUSIC_PRESETS.filter((m) => m.id !== "custom").map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setMusicId(m.id)}
-              aria-pressed={musicId === m.id}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                musicId === m.id
-                  ? "border-spark-amber bg-spark-amber-tint text-spark-ink"
-                  : "border-spark-rule bg-white text-spark-ink-muted hover:border-spark-rule-dim"
-              }`}
-            >
-              {m.emoji} {m.label}
-            </button>
-          ))}
-        </div>
+        <MusicPicker
+          selectedId={musicId}
+          onPick={(t) => setMusicId(`lib:${t.id}`)}
+          onNone={() => setMusicId("none")}
+        />
       </div>
 
       {/* The number that actually decides how this looks. Shown before the

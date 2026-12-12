@@ -15,7 +15,8 @@ export function MusicPicker(props: {
   selectedId: string;
   onPick: (track: LibraryTrack) => void;
   onNone: () => void;
-  onUpload: () => void;
+  /** Left out where the screen takes no uploaded music. */
+  onUpload?: () => void;
   uploading?: boolean;
   /** An uploaded track is chosen. */
   customChosen?: boolean;
@@ -120,14 +121,14 @@ export function MusicPicker(props: {
         >
           🔇 No music
         </button>
-        <button
+        {props.onUpload && <button
           type="button"
           onClick={props.onUpload}
           disabled={props.uploading}
           className={`rounded-lg px-2.5 py-1.5 text-[12px] disabled:opacity-50 ${props.customChosen ? "border-[1.5px] border-spark-amber bg-spark-amber-tint font-medium text-spark-ink" : "border border-spark-rule bg-white text-spark-ink-soft"}`}
         >
           {props.uploading ? "Uploading…" : props.customChosen ? "✓ My music" : "⬆️ Upload my music"}
-        </button>
+        </button>}
       </div>
     </div>
   );
