@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: two Facebook Pages on one account</title>
+<style>
+  :root {
+    --ink: #1F1A14; --muted: #6B6156; --faint: #9A8F82;
+    --rule: #E8E1D6; --rule-dim: #D6CCBC; --amber: #C47A12; --amber-deep: #A3660F;
+    --tint: #FBF1E2; --bg: #FAF7F2; --green: #2F7D4A; --fb: #1877F2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .wrap { max-width: 1000px; margin: 24px auto 60px; padding: 0 16px; }
+  .note { font-size: 14px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+  .note b { color: var(--ink); }
+  .step { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: .14em; color: var(--muted); margin: 28px 0 8px; text-transform: uppercase; }
+  .page { background: #fff; border: 1px solid var(--rule); border-radius: 18px; padding: 22px 24px; }
+  h2 { font-size: 18px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .fbi { width: 24px; height: 24px; background: var(--fb); border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; }
+  .ok { font-size: 12px; font-weight: 600; color: var(--green); background: #EAF5EE; border-radius: 99px; padding: 2px 9px; }
+  .sub2 { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .chan { display: flex; align-items: center; gap: 12px; border: 1px solid var(--rule); border-radius: 12px; padding: 11px 14px; margin-top: 10px; }
+  .chan.off { opacity: .55; }
+  .tick { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--rule-dim); flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; }
+  .tick.on { background: var(--amber); border-color: var(--amber); }
+  .av { width: 38px; height: 38px; border-radius: 99px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+  .a1 { background: linear-gradient(135deg, #F5A524, #C47A12); }
+  .a2 { background: linear-gradient(135deg, #5B7FA6, #2E4A6B); }
+  .a3 { background: linear-gradient(135deg, #9AA79A, #5E6B5E); }
+  .chan .name { font-size: 15px; font-weight: 600; }
+  .grow { flex: 1; min-width: 0; }
+  .pill { font-size: 12px; font-weight: 700; color: var(--amber-deep); background: var(--tint); border-radius: 99px; padding: 3px 10px; }
+  .link { font-size: 13px; color: var(--faint); }
+
+  .modal { max-width: 520px; }
+  .row { display: flex; align-items: center; gap: 11px; border: 1px solid var(--rule); border-radius: 11px; padding: 10px 12px; margin-top: 8px; font-size: 14.5px; }
+  .row.on { border: 1.5px solid var(--amber); background: var(--tint); }
+  .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--rule-dim); flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; }
+  .row.on .box { background: var(--amber); border-color: var(--amber); }
+  .icon { width: 22px; text-align: center; }
+  .row .ch { color: var(--faint); font-size: 13px; }
+  .btn { margin-top: 14px; width: 100%; border: 0; border-radius: 11px; background: var(--amber); color: #fff; font-size: 15px; font-weight: 700; padding: 11px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; margin-top: 10px; flex-wrap: wrap; }
+  .seg span { padding: 8px 14px; font-size: 14px; color: var(--muted); border-left: 1px solid var(--rule); }
+  .seg span:first-child { border-left: 0; }
+  .seg .on { background: var(--tint); color: var(--ink); font-weight: 600; }
+  .lbl { font-size: 13px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note"><b>Two Facebook Pages on one account.</b> No new connection: Facebook already shows every Page you manage. Tick the ones to use, pick a default, then choose one or both when you publish. Admin accounts only.</p>
+
+  <!-- 1. Settings -->
+  <p class="step">1 · Settings → Social → Facebook</p>
+  <div class="page">
+    <h2><span class="fbi">f</span> Facebook <span class="ok">✓ 2 Pages</span></h2>
+    <p class="sub2">Pages to post to</p>
+    <div class="chan">
+      <span class="tick on">✓</span>
+      <div class="av a1">S</div>
+      <div class="grow"><div class="name">SparkReels</div></div>
+      <span class="pill">Default</span>
+    </div>
+    <div class="chan">
+      <span class="tick on">✓</span>
+      <div class="av a2">CT</div>
+      <div class="grow"><div class="name">Carmella Thompson Real Estate</div></div>
+      <span class="link">Make default</span>
+    </div>
+    <div class="chan off">
+      <span class="tick"></span>
+      <div class="av a3">O</div>
+      <div class="grow"><div class="name">Other Page you manage</div></div>
+    </div>
+  </div>
+
+  <!-- 2. Publish -->
+  <p class="step">2 · Publish → Where to post</p>
+  <div class="page modal">
+    <h2 style="font-size:16px">Post to</h2>
+    <div class="row on"><span class="box">✓</span><span class="icon">▶️</span><span class="grow">YouTube <span class="ch">· SparkReels</span></span></div>
+    <div class="row on"><span class="box">✓</span><span class="icon">📘</span><span class="grow">Facebook <span class="ch">· SparkReels</span></span></div>
+    <div class="row"><span class="box"></span><span class="icon">📘</span><span class="grow">Facebook <span class="ch">· Carmella Thompson Real Estate</span></span></div>
+    <div class="row on"><span class="box">✓</span><span class="icon">📸</span><span class="grow">Instagram</span></div>
+    <button class="btn">Publish to 3 platforms</button>
+  </div>
+
+  <!-- 3. AutoSparks -->
+  <p class="step">3 · AutoSparks → each week's video card</p>
+  <div class="page modal">
+    <h2 style="font-size:16px">Facebook Page</h2>
+    <div class="seg"><span class="on">SparkReels</span><span>Carmella Thompson Real Estate</span><span>Both</span></div>
+    <p class="lbl">Starts on your default.</p>
+  </div>
+</div>
+</body>
+</html>
