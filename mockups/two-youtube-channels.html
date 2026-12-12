@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: two YouTube channels on one account</title>
+<style>
+  :root {
+    --ink: #1F1A14; --muted: #6B6156; --faint: #9A8F82;
+    --rule: #E8E1D6; --rule-dim: #D6CCBC; --amber: #C47A12; --amber-deep: #A3660F;
+    --tint: #FBF1E2; --bg: #FAF7F2; --green: #2F7D4A; --red: #E0322B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .wrap { max-width: 1000px; margin: 24px auto 60px; padding: 0 16px; }
+  .note { font-size: 14px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+  .note b { color: var(--ink); }
+  .step { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: .14em; color: var(--muted); margin: 28px 0 8px; text-transform: uppercase; }
+  .page { background: #fff; border: 1px solid var(--rule); border-radius: 18px; padding: 22px 24px; }
+  h2 { font-size: 18px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .yt { width: 28px; height: 20px; background: var(--red); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; }
+  .ok { font-size: 12px; font-weight: 600; color: var(--green); background: #EAF5EE; border-radius: 99px; padding: 2px 9px; }
+  .chan { display: flex; align-items: center; gap: 12px; border: 1px solid var(--rule); border-radius: 12px; padding: 11px 14px; margin-top: 10px; }
+  .av { width: 38px; height: 38px; border-radius: 99px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+  .a1 { background: linear-gradient(135deg, #F5A524, #C47A12); }
+  .a2 { background: linear-gradient(135deg, #5B7FA6, #2E4A6B); }
+  .chan .name { font-size: 15px; font-weight: 600; }
+  .chan .sub { font-size: 12.5px; color: var(--faint); }
+  .grow { flex: 1; min-width: 0; }
+  .pill { font-size: 12px; font-weight: 700; color: var(--amber-deep); background: var(--tint); border-radius: 99px; padding: 3px 10px; }
+  .link { font-size: 13px; color: var(--faint); }
+  .add { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; border: 1.5px dashed var(--rule-dim); border-radius: 11px; padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--amber-deep); }
+
+  .modal { max-width: 520px; }
+  .row { display: flex; align-items: center; gap: 11px; border: 1px solid var(--rule); border-radius: 11px; padding: 10px 12px; margin-top: 8px; font-size: 14.5px; }
+  .row.on { border: 1.5px solid var(--amber); background: var(--tint); }
+  .box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--rule-dim); flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; }
+  .row.on .box { background: var(--amber); border-color: var(--amber); }
+  .icon { width: 22px; text-align: center; }
+  .row .ch { color: var(--faint); font-size: 13px; }
+  .btn { margin-top: 14px; width: 100%; border: 0; border-radius: 11px; background: var(--amber); color: #fff; font-size: 15px; font-weight: 700; padding: 11px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+  .seg span { padding: 8px 14px; font-size: 14px; color: var(--muted); border-left: 1px solid var(--rule); }
+  .seg span:first-child { border-left: 0; }
+  .seg .on { background: var(--tint); color: var(--ink); font-weight: 600; }
+  .lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note"><b>Two YouTube channels on one account.</b> Connect a second channel in Settings, then tick one channel or both when you publish. AutoSparks uses the channel you set as its default. It uses the same Google permission the app already has.</p>
+
+  <!-- 1. Settings -->
+  <p class="step">1 · Settings → Social → YouTube</p>
+  <div class="page">
+    <h2><span class="yt">▶</span> YouTube <span class="ok">✓ 2 channels</span></h2>
+    <div class="chan">
+      <div class="av a1">S</div>
+      <div class="grow"><div class="name">SparkReels</div><div class="sub">Connected</div></div>
+      <span class="pill">Default</span>
+      <span class="link">Disconnect</span>
+    </div>
+    <div class="chan">
+      <div class="av a2">CT</div>
+      <div class="grow"><div class="name">Carmella Thompson Real Estate</div><div class="sub">Connected</div></div>
+      <span class="link">Make default</span>
+      <span class="link">Disconnect</span>
+    </div>
+    <div class="add">＋ Add another channel</div>
+  </div>
+
+  <!-- 2. Publish -->
+  <p class="step">2 · Publish → Where to post</p>
+  <div class="page modal">
+    <h2 style="font-size:16px">Post to</h2>
+    <div class="row on"><span class="box">✓</span><span class="icon">▶️</span><span class="grow">YouTube <span class="ch">· SparkReels</span></span></div>
+    <div class="row"><span class="box"></span><span class="icon">▶️</span><span class="grow">YouTube <span class="ch">· Carmella Thompson Real Estate</span></span></div>
+    <div class="row on"><span class="box">✓</span><span class="icon">📘</span><span class="grow">Facebook</span></div>
+    <div class="row on"><span class="box">✓</span><span class="icon">📸</span><span class="grow">Instagram</span></div>
+    <button class="btn">Publish to 3 platforms</button>
+  </div>
+
+  <!-- 3. AutoSparks -->
+  <p class="step">3 · AutoSparks → each week's video card</p>
+  <div class="page modal">
+    <h2 style="font-size:16px">YouTube channel</h2>
+    <div class="seg"><span class="on">SparkReels</span><span>Carmella Thompson Real Estate</span><span>Both</span></div>
+    <p class="lbl">Starts on your default.</p>
+  </div>
+</div>
+</body>
+</html>
