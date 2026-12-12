@@ -14,7 +14,7 @@ import { lineIsWaiting } from "@/lib/video/render-queue";
 import { twinApprovedAtHeyGen } from "@/lib/api/heygen";
 import { announceVideoReady } from "@/lib/video/ready-notice";
 import {
-  CINEMATIC_MAX_SCENES, MAX_LINE_WORDS, cleanPlace, makeCinematicShots, planScenePlaces, speechEnd, splitSceneLines,
+  CINEMATIC_MAX_SCENES, MAX_LINE_WORDS, cleanPlace, makeCinematicShots, matchScenePhotos, planScenePlaces, speechEnd, splitSceneLines,
   type CinematicScene,
 } from "@/lib/video/cinematic-avatar";
 import type { WordTimestamp } from "@/lib/api/whisper";
@@ -52,7 +52,7 @@ const SHOTS_BUDGET_MS = 480_000;
 /** The scenes for a script: a line each, and a place for each line. Plans only. */
 export async function planCinematicScenes(
   user: { id: string },
-  input: { script?: unknown; town?: unknown },
+  input: { script?: unknown; town?: unknown; photos?: unknown },
 ): Promise<Result> {
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("subscription_tier, role, plan_perks").eq("id", user.id).single();
@@ -64,13 +64,26 @@ export async function planCinematicScenes(
   const lines = splitSceneLines(script);
   if (lines.length === 0) return { status: 400, body: { error: "Write the script first." } };
   const town = typeof input.town === "string" ? input.town.slice(0, 80) : null;
-  const places = await planScenePlaces(lines, town);
-  return { status: 200, body: { scenes: lines.map((line, i) => ({ line, place: places[i] })) } };
+  // The agent's own photos, a scene each where one fits (2026-12-12).
+  const photos = (Array.isArray(input.photos) ? input.photos : [])
+    .filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u) && u.length < 2000)
+    .slice(0, 20);
+  const [places, matched] = await Promise.all([planScenePlaces(lines, town), matchScenePhotos(lines, photos)]);
+  return {
+    status: 200,
+    body: {
+      scenes: lines.map((line, i) => ({
+        line,
+        place: matched[i].photo ? (matched[i].place ?? places[i]) : places[i],
+        photo: matched[i].photo,
+      })),
+    },
+  };
 }
 
 export type CinematicStartInput = {
   projectId?: string;
-  scenes?: { line?: unknown; place?: unknown }[];
+  scenes?: { line?: unknown; place?: unknown; photo?: unknown }[];
   format?: string;
   captions?: boolean;
   musicUrl?: string | null;
@@ -132,6 +145,7 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
       // Street short forms said in full, as every voice does (2026-12-12).
       line: typeof s?.line === "string" ? spokenAddressWords(s.line.replace(/\s+/g, " ").trim()) : "",
       place: cleanPlace(s?.place) || "Bright, simple room",
+      photo: typeof s?.photo === "string" && /^https:\/\//.test(s.photo) && s.photo.length < 2000 ? s.photo : null,
     }))
     .filter((s) => s.line);
   const count = (t: string) => t.split(/\s+/).filter(Boolean).length;

@@ -421,7 +421,9 @@ export default function ProjectEditorPage() {
    * from the spoken script, and re-planned when the script changes.
    */
   const [cinematic, setCinematic] = useState(false);
-  const [cineScenes, setCineScenes] = useState<{ line: string; place: string }[]>([]);
+  const [cineScenes, setCineScenes] = useState<{ line: string; place: string; photo?: string | null }[]>([]);
+  /** Which scene's photo picker is open (2026-12-12). */
+  const [cinePhotoPick, setCinePhotoPick] = useState<number | null>(null);
   const [cinePlannedFor, setCinePlannedFor] = useState("");
   const [cinePlanning, setCinePlanning] = useState(false);
   const [cineShowAll, setCineShowAll] = useState(false);
@@ -1825,18 +1827,24 @@ export default function ProjectEditorPage() {
   /** Cinematic AI Avatar: paid plans, a Digital Twin, and 2 minutes at most. */
   const cineBlocked = !twinFullOk || baseTwinIds.length === 0 || tooLongForShort;
   const cinematicOn = cinematic && !selfRecord && !cineBlocked;
-  const cineReady = cineScenes.length > 0 && cinePlannedFor === scenesSpoken && !cinePlanning;
+  /**
+   * What the scenes were planned from: the spoken script and, since
+   * 2026-12-12, the photos, so adding or removing one plans them again.
+   */
+  const cinePhotoUrls = uploadedPhotos.map((ph) => ph.url).filter((u) => /^https:\/\//.test(u));
+  const cinePlanKey = `${scenesSpoken}\n#photos:${cinePhotoUrls.join("|")}`;
+  const cineReady = cineScenes.length > 0 && cinePlannedFor === cinePlanKey && !cinePlanning;
 
   /** Plans the Cinematic AI Avatar scenes for this spoken script. */
-  const planCinematic = useCallback(async (text: string) => {
+  const planCinematic = useCallback(async (text: string, photos: string[], key: string) => {
     setCinePlanning(true);
     try {
       const r = await fetch("/api/video/cinematic-avatar/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ script: text, town: project?.location_city ?? undefined }),
+        body: JSON.stringify({ script: text, town: project?.location_city ?? undefined, photos }),
       });
-      const d = (await r.json().catch(() => ({}))) as { scenes?: { line: string; place: string }[]; error?: string };
+      const d = (await r.json().catch(() => ({}))) as { scenes?: { line: string; place: string; photo?: string | null }[]; error?: string };
       if (!r.ok || !Array.isArray(d.scenes)) throw new Error(d.error || "Couldn't plan your scenes.");
       setCineScenes(d.scenes);
       setCineShowAll(false);
@@ -1845,15 +1853,18 @@ export default function ProjectEditorPage() {
       toast.error(err instanceof Error ? err.message : "Couldn't plan your scenes.");
     } finally {
       // Set either way, so a failure waits for Plan again rather than retrying.
-      setCinePlannedFor(text);
+      setCinePlannedFor(key);
+      setCinePhotoPick(null);
       setCinePlanning(false);
     }
   }, [project?.location_city]);
   useEffect(() => {
-    if (!cinematic || cinePlanning || !scenesSpoken.trim() || cinePlannedFor === scenesSpoken) return;
-    const t = setTimeout(() => { void planCinematic(scenesSpoken); }, 800);
+    if (!cinematic || cinePlanning || !scenesSpoken.trim() || cinePlannedFor === cinePlanKey) return;
+    const t = setTimeout(() => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey); }, 800);
     return () => clearTimeout(t);
-  }, [cinematic, cinePlanning, scenesSpoken, cinePlannedFor, planCinematic]);
+    // cinePhotoUrls is read through cinePlanKey, which holds every url.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cinematic, cinePlanning, scenesSpoken, cinePlannedFor, cinePlanKey, planCinematic]);
 
   /**
    * A script that already signs off with the agent's name starts with the
@@ -1941,7 +1952,7 @@ export default function ProjectEditorPage() {
         okText: `${cineScenes.length} planned`,
         badText: cinePlanning ? "Planning…" : "Not planned yet",
         blocks: true,
-        fix: cinePlanning ? undefined : { label: "Plan again", onClick: () => { void planCinematic(scenesSpoken); } },
+        fix: cinePlanning ? undefined : { label: "Plan again", onClick: () => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey); } },
       });
       if (twinConsentNeeded) {
         items.push({
@@ -2357,9 +2368,141 @@ export default function ProjectEditorPage() {
     );
   }
 
+  /**
+   * Add Photos. Under the format for every video, and above the scenes for
+   * Cinematic AI Avatar, whose scenes are set in them (2026-12-12, the
+   * owner's approved mockup, mockups/cinematic-photos.html).
+   */
+  function renderPhotoUpload() {
+    return (
+      <>
+        {/* Photo Upload */}
+        <div className="flex items-center justify-between mb-2">
+          {cinematicOn ? (
+            <p className="spark-eyebrow text-[9px] tracking-[0.12em]">YOUR PHOTOS</p>
+          ) : (
+            <p className="text-xs font-medium text-slate-500">Add Photos <span className="font-normal text-slate-400">(optional · up to {UPLOAD_PHOTO_LIMIT})</span></p>
+          )}
+          <div className="flex items-center gap-2.5">
+            {/* Only worth offering once there is a script to follow and
+                more than one photo to put in an order. */}
+            {uploadedPhotos.length > 1 && editedScript.trim() && !cinematicOn && (
+              <button
+                type="button"
+                onClick={matchPhotosToScript}
+                disabled={matchingPhotos}
+                className="text-[11px] font-semibold text-spark-amber hover:text-spark-blue disabled:opacity-50"
+              >
+                {matchingPhotos ? "Matching…" : "Match photos to script"}
+              </button>
+            )}
+            {uploadedPhotos.length > 0 && <span className="text-xs text-slate-400">{uploadedPhotos.length}/{UPLOAD_PHOTO_LIMIT}</span>}
+          </div>
+        </div>
+        {/* The lower cap belongs to the Video Agent, which renders everything
+            EXCEPT pasted scripts and long-form (see useDirectVideo in
+            app/api/video/create-blog/route.ts). It is not tied to the avatar
+            toggle: Voice Only and Avatar + Voice both run on the agent for an
+            AI-written script, and only decide whether a face is on screen.
+            This used to key off renderMode and tell the user to switch to
+            Avatar + Voice — which changed nothing, and hid this warning while
+            the extra photos were still being dropped.
+
+            Both numbers come from render-limits.ts. Hardcoding them here is
+            what let the UI offer twelve while the render quietly took five. */}
+        {uploadedPhotos.length > photoLimit && !cinematicOn && (
+          <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-2">
+            Only your first <strong>{photoLimit}</strong> photos will be used. The other{" "}
+            {uploadedPhotos.length - photoLimit} won&apos;t appear. Full AI Avatar takes{" "}
+            {AGENT_PHOTO_LIMIT}. AI Avatar in Circle, pasted scripts and long-form videos
+            use up to {DIRECT_PHOTO_LIMIT}.
+          </p>
+        )}
+        {uploadedPhotos.length > 1 && !cinematicOn && (
+          <p className="text-[10.5px] text-slate-400 mb-1.5">
+            Drag to reorder{uploadedPhotos.length > photoLimit ? `. The first ${photoLimit} are the ones used` : ""}.
+            Use the arrows if dragging is awkward.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2 mb-5">
+          {/* Keyed by url, not index: an index key makes React reuse the
+              same DOM node for a different photo after a move, so the
+              images appear not to have swapped at all.
+
+              The X moved from a full-size overlay to a corner button —
+              covering the whole tile meant every drag started on the
+              delete control. */}
+          {uploadedPhotos.map((photo, i) => {
+            const unused = !cinematicOn && i >= photoLimit;
+            return (
+              <div
+                key={photo.url}
+                draggable
+                onDragStart={() => setDragIndex(i)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragIndex !== null) movePhoto(dragIndex, i);
+                  setDragIndex(null);
+                }}
+                onDragEnd={() => setDragIndex(null)}
+                className={`relative w-16 h-16 rounded-xl overflow-hidden border shrink-0 group cursor-grab active:cursor-grabbing ${
+                  dragIndex === i ? "border-spark-amber opacity-60" : "border-slate-200"
+                } ${unused ? "opacity-40" : ""}`}
+                title={unused ? `Position ${i + 1}. Past the first ${photoLimit}, so not used` : `Position ${i + 1}`}
+              >
+                <img src={photo.preview} alt={photo.name} className="w-full h-full object-cover pointer-events-none" />
+                <span className="absolute bottom-0 left-0 px-1 text-[9px] font-semibold text-white bg-black/55 rounded-tr">
+                  {i + 1}
+                </span>
+                <div className="absolute inset-x-0 top-0 flex justify-between opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => movePhoto(i, i - 1)}
+                    disabled={i === 0}
+                    aria-label={`Move photo ${i + 1} earlier`}
+                    className="px-1 text-[11px] leading-none text-white bg-black/55 rounded-br disabled:opacity-30"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onClick={() => movePhoto(i, i + 1)}
+                    disabled={i === uploadedPhotos.length - 1}
+                    aria-label={`Move photo ${i + 1} later`}
+                    className="px-1 text-[11px] leading-none text-white bg-black/55 rounded-bl disabled:opacity-30"
+                  >
+                    ›
+                  </button>
+                </div>
+                <button
+                  onClick={() => removePhoto(i)}
+                  aria-label={`Remove photo ${i + 1}`}
+                  className="absolute bottom-0 right-0 px-1 text-white bg-black/55 rounded-tl opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <X size={11} />
+                </button>
+              </div>
+            );
+          })}
+          {uploadedPhotos.length < UPLOAD_PHOTO_LIMIT && (
+            <label className={`w-16 h-16 rounded-xl border-2 border-dashed flex items-center justify-center cursor-pointer transition-colors shrink-0 ${photoUploading ? "border-primary-300 bg-primary-50" : "border-slate-200 hover:border-primary-300"}`}>
+              {photoUploading ? <Loader2 size={18} className="text-primary-500 animate-spin" /> : <Plus size={18} className="text-slate-400" />}
+              <input type="file" accept="image/*" multiple className="sr-only" disabled={photoUploading} onChange={(e) => { if (e.target.files?.length) handlePhotosUpload(e.target.files); }} />
+            </label>
+          )}
+          {uploadedPhotos.length === 0 && !photoUploading && (
+            <p className="text-[11px] text-slate-400 self-center ml-1">{cinematicOn ? "Add photos to set scenes in them." : <>Click + to add photos. They&apos;ll be used as primary b-roll.</>}</p>
+          )}
+        </div>
+      </>
+    );
+  }
+
   /** Your scenes, under the tiles when Cinematic AI Avatar is chosen (the approved mockup). */
   function renderCinematicScenes() {
     const shown = cineShowAll ? cineScenes : cineScenes.slice(0, 4);
+    const withPhotos = cinePhotoUrls.length > 0;
+    const previewOf = new Map(uploadedPhotos.map((ph) => [ph.url, ph.preview] as const));
+    const photoScenes = cineScenes.filter((s) => s.photo).length;
     const words = cineScenes.reduce((n, s) => n + s.line.split(/\s+/).filter(Boolean).length, 0);
     const minutes = words / 145;
     const length = minutes < 1 ? `about ${Math.max(10, Math.round((minutes * 60) / 5) * 5)} sec` : `about ${Math.round(minutes * 2) / 2} min`;
@@ -2369,13 +2512,13 @@ export default function ProjectEditorPage() {
           <p className="text-[13px] font-semibold text-spark-ink">
             Your scenes
             {cineScenes.length > 0 && !cinePlanning && (
-              <span className="ml-2 text-[12px] font-normal text-spark-ink-faint">{cineScenes.length} scenes · {length}</span>
+              <span className="ml-2 text-[12px] font-normal text-spark-ink-faint">{cineScenes.length} scenes{photoScenes > 0 ? ` · ${photoScenes} with your photos` : ""} · {length}</span>
             )}
           </p>
           <button
             type="button"
             disabled={cinePlanning}
-            onClick={() => { void planCinematic(scenesSpoken); }}
+            onClick={() => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey); }}
             className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-spark-rule bg-white px-2.5 py-1.5 text-[12px] font-semibold text-spark-ink-muted hover:border-spark-rule-dim disabled:opacity-60"
           >
             {cinePlanning ? <Loader2 size={12} className="animate-spin" /> : "↻"} Plan again
@@ -2387,7 +2530,7 @@ export default function ProjectEditorPage() {
           </p>
         )}
         {shown.map((s, i) => (
-          <div key={i} className="grid grid-cols-[26px_1fr] items-center gap-x-3 gap-y-2 border-t border-spark-rule px-3 py-2.5 first-of-type:border-t-0 sm:grid-cols-[26px_1fr_200px]">
+          <div key={i} className={`grid grid-cols-[26px_1fr] items-center gap-x-3 gap-y-2 border-t border-spark-rule px-3 py-2.5 first-of-type:border-t-0 ${withPhotos ? "sm:grid-cols-[26px_1fr_64px_200px]" : "sm:grid-cols-[26px_1fr_200px]"}`}>
             <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-spark-amber-tint text-[12px] font-bold text-[#A3660F]">{i + 1}</span>
             {/* The line is what this scene says: it can be typed over or the
                 scene taken out (2026-12-12, the owner's ask). */}
@@ -2412,7 +2555,53 @@ export default function ProjectEditorPage() {
                 <X size={13} aria-hidden="true" />
               </button>
             </div>
-            <label className="col-start-2 flex items-center gap-1.5 rounded-lg border border-spark-rule bg-white px-2 py-1.5 sm:col-start-3">
+            {/* The scene's photo (2026-12-12, the approved mockup): tap to
+                choose another or none, which is a made-up place. */}
+            {withPhotos && (
+              <div className="relative col-start-2 sm:col-start-3">
+                <button
+                  type="button"
+                  onClick={() => setCinePhotoPick(cinePhotoPick === i ? null : i)}
+                  aria-label={s.photo ? `Change the photo for scene ${i + 1}` : `Add a photo to scene ${i + 1}`}
+                  className={s.photo
+                    ? "block h-[44px] w-[64px] overflow-hidden rounded-lg border border-spark-rule"
+                    : "flex h-[44px] w-[64px] items-center justify-center rounded-lg border-[1.5px] border-dashed border-spark-rule-dim text-[11px] font-semibold text-[#A3660F]"}
+                >
+                  {s.photo ? <img src={previewOf.get(s.photo) ?? s.photo} alt="" className="h-full w-full object-cover" /> : "+ Photo"}
+                </button>
+                {cinePhotoPick === i && (
+                  <div className="absolute left-0 top-[50px] z-20 w-[300px] rounded-xl border border-spark-rule-dim bg-white p-2.5 shadow-lg sm:left-auto sm:right-0">
+                    <p className="mb-2 text-[12px] font-semibold text-spark-ink">Photo for scene {i + 1}</p>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {cinePhotoUrls.map((u) => (
+                        <button
+                          key={u}
+                          type="button"
+                          onClick={() => {
+                            setCineScenes((all) => all.map((x, n) => (n === i ? { ...x, photo: u } : x)));
+                            setCinePhotoPick(null);
+                          }}
+                          className={`h-[44px] overflow-hidden rounded-md ${s.photo === u ? "ring-2 ring-spark-amber ring-offset-1" : ""}`}
+                        >
+                          <img src={previewOf.get(u) ?? u} alt="" className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCineScenes((all) => all.map((x, n) => (n === i ? { ...x, photo: null } : x)));
+                        setCinePhotoPick(null);
+                      }}
+                      className="mt-2 text-[12px] font-semibold text-[#A3660F]"
+                    >
+                      No photo, a made-up place
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            <label className={`col-start-2 flex items-center gap-1.5 rounded-lg border border-spark-rule px-2 py-1.5 ${withPhotos ? "sm:col-start-4" : "sm:col-start-3"} ${s.photo ? "bg-[#FCFAF7]" : "bg-white"}`}>
               <MapPin size={13} className="shrink-0 text-[#A3660F]" aria-hidden="true" />
               <input
                 value={s.place}
@@ -2422,7 +2611,7 @@ export default function ProjectEditorPage() {
                   const place = e.target.value;
                   setCineScenes((all) => all.map((x, k) => (k === i ? { ...x, place } : x)));
                 }}
-                className="w-full bg-transparent text-[12.5px] text-spark-ink outline-none"
+                className={`w-full bg-transparent text-[12.5px] outline-none ${s.photo ? "text-spark-ink-faint" : "text-spark-ink"}`}
               />
             </label>
           </div>
@@ -4156,6 +4345,7 @@ export default function ProjectEditorPage() {
                   offered, on the tab most likely to hold a script someone
                   wrote to read aloud. */}
               {renderModeSelector()}
+              {cinematicOn && <div className="mt-4">{renderPhotoUpload()}</div>}
               {cinematicOn && renderCinematicScenes()}
               {isPaste && !selfRecord && !fullTooLong && (
                 <p className="mt-1.5 text-[10.5px] leading-[1.45] text-spark-ink-faint">
@@ -4359,122 +4549,8 @@ export default function ProjectEditorPage() {
                 the wrapper above already describes. */}
             {renderFormatSelector()}
 
-            {/* Not for Cinematic AI Avatar, whose scenes are made, not given. */}
-            {!cinematicOn && (<>
-            {/* Photo Upload */}
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-medium text-slate-500">Add Photos <span className="font-normal text-slate-400">(optional · up to {UPLOAD_PHOTO_LIMIT})</span></p>
-              <div className="flex items-center gap-2.5">
-                {/* Only worth offering once there is a script to follow and
-                    more than one photo to put in an order. */}
-                {uploadedPhotos.length > 1 && editedScript.trim() && (
-                  <button
-                    type="button"
-                    onClick={matchPhotosToScript}
-                    disabled={matchingPhotos}
-                    className="text-[11px] font-semibold text-spark-amber hover:text-spark-blue disabled:opacity-50"
-                  >
-                    {matchingPhotos ? "Matching…" : "Match photos to script"}
-                  </button>
-                )}
-                {uploadedPhotos.length > 0 && <span className="text-xs text-slate-400">{uploadedPhotos.length}/{UPLOAD_PHOTO_LIMIT}</span>}
-              </div>
-            </div>
-            {/* The lower cap belongs to the Video Agent, which renders everything
-                EXCEPT pasted scripts and long-form (see useDirectVideo in
-                app/api/video/create-blog/route.ts). It is not tied to the avatar
-                toggle: Voice Only and Avatar + Voice both run on the agent for an
-                AI-written script, and only decide whether a face is on screen.
-                This used to key off renderMode and tell the user to switch to
-                Avatar + Voice — which changed nothing, and hid this warning while
-                the extra photos were still being dropped.
-
-                Both numbers come from render-limits.ts. Hardcoding them here is
-                what let the UI offer twelve while the render quietly took five. */}
-            {uploadedPhotos.length > photoLimit && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-2">
-                Only your first <strong>{photoLimit}</strong> photos will be used. The other{" "}
-                {uploadedPhotos.length - photoLimit} won&apos;t appear. Full AI Avatar takes{" "}
-                {AGENT_PHOTO_LIMIT}. AI Avatar in Circle, pasted scripts and long-form videos
-                use up to {DIRECT_PHOTO_LIMIT}.
-              </p>
-            )}
-            {uploadedPhotos.length > 1 && (
-              <p className="text-[10.5px] text-slate-400 mb-1.5">
-                Drag to reorder{uploadedPhotos.length > photoLimit ? `. The first ${photoLimit} are the ones used` : ""}.
-                Use the arrows if dragging is awkward.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2 mb-5">
-              {/* Keyed by url, not index: an index key makes React reuse the
-                  same DOM node for a different photo after a move, so the
-                  images appear not to have swapped at all.
-
-                  The X moved from a full-size overlay to a corner button —
-                  covering the whole tile meant every drag started on the
-                  delete control. */}
-              {uploadedPhotos.map((photo, i) => {
-                const unused = i >= photoLimit;
-                return (
-                  <div
-                    key={photo.url}
-                    draggable
-                    onDragStart={() => setDragIndex(i)}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      if (dragIndex !== null) movePhoto(dragIndex, i);
-                      setDragIndex(null);
-                    }}
-                    onDragEnd={() => setDragIndex(null)}
-                    className={`relative w-16 h-16 rounded-xl overflow-hidden border shrink-0 group cursor-grab active:cursor-grabbing ${
-                      dragIndex === i ? "border-spark-amber opacity-60" : "border-slate-200"
-                    } ${unused ? "opacity-40" : ""}`}
-                    title={unused ? `Position ${i + 1}. Past the first ${photoLimit}, so not used` : `Position ${i + 1}`}
-                  >
-                    <img src={photo.preview} alt={photo.name} className="w-full h-full object-cover pointer-events-none" />
-                    <span className="absolute bottom-0 left-0 px-1 text-[9px] font-semibold text-white bg-black/55 rounded-tr">
-                      {i + 1}
-                    </span>
-                    <div className="absolute inset-x-0 top-0 flex justify-between opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={() => movePhoto(i, i - 1)}
-                        disabled={i === 0}
-                        aria-label={`Move photo ${i + 1} earlier`}
-                        className="px-1 text-[11px] leading-none text-white bg-black/55 rounded-br disabled:opacity-30"
-                      >
-                        ‹
-                      </button>
-                      <button
-                        onClick={() => movePhoto(i, i + 1)}
-                        disabled={i === uploadedPhotos.length - 1}
-                        aria-label={`Move photo ${i + 1} later`}
-                        className="px-1 text-[11px] leading-none text-white bg-black/55 rounded-bl disabled:opacity-30"
-                      >
-                        ›
-                      </button>
-                    </div>
-                    <button
-                      onClick={() => removePhoto(i)}
-                      aria-label={`Remove photo ${i + 1}`}
-                      className="absolute bottom-0 right-0 px-1 text-white bg-black/55 rounded-tl opacity-0 group-hover:opacity-100 transition-opacity"
-                    >
-                      <X size={11} />
-                    </button>
-                  </div>
-                );
-              })}
-              {uploadedPhotos.length < UPLOAD_PHOTO_LIMIT && (
-                <label className={`w-16 h-16 rounded-xl border-2 border-dashed flex items-center justify-center cursor-pointer transition-colors shrink-0 ${photoUploading ? "border-primary-300 bg-primary-50" : "border-slate-200 hover:border-primary-300"}`}>
-                  {photoUploading ? <Loader2 size={18} className="text-primary-500 animate-spin" /> : <Plus size={18} className="text-slate-400" />}
-                  <input type="file" accept="image/*" multiple className="sr-only" disabled={photoUploading} onChange={(e) => { if (e.target.files?.length) handlePhotosUpload(e.target.files); }} />
-                </label>
-              )}
-              {uploadedPhotos.length === 0 && !photoUploading && (
-                <p className="text-[11px] text-slate-400 self-center ml-1">Click + to add photos. They&apos;ll be used as primary b-roll.</p>
-              )}
-            </div>
-            </>)}
+            {/* Cinematic AI Avatar shows them above its scenes instead (2026-12-12). */}
+            {!cinematicOn && renderPhotoUpload()}
 
             {/* Captions — a switch rather than a checkbox, per 2a. It is on by
                 default and rarely changed, so it reads better as a setting than

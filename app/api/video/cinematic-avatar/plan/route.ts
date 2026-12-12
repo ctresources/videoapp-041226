@@ -18,7 +18,8 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = (await req.json().catch(() => ({}))) as { script?: unknown; town?: unknown };
+  // photos (2026-12-12): the agent's own, a scene each where one fits.
+  const body = (await req.json().catch(() => ({}))) as { script?: unknown; town?: unknown; photos?: unknown };
   const r = await planCinematicScenes({ id: user.id }, body);
   return NextResponse.json(r.body, { status: r.status });
 }

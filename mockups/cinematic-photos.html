@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Cinematic AI Avatar with your photos</title>
+<style>
+  :root {
+    --ink: #1F1A14; --muted: #6B6156; --faint: #9A8F82;
+    --rule: #E8E1D6; --rule-dim: #D6CCBC; --amber: #C47A12; --amber-deep: #A3660F;
+    --tint: #FBF1E2; --bg: #FAF7F2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  .page { max-width: 1000px; margin: 28px auto 60px; background: #fff; border: 1px solid var(--rule); border-radius: 18px; padding: 26px 26px 30px; }
+  .note { max-width: 1000px; margin: 20px auto 0; font-size: 14px; color: var(--muted); }
+  .note b { color: var(--ink); }
+  h1 { font-size: 21px; margin: 0; }
+  .sub { font-size: 14px; color: var(--faint); margin: 4px 0 22px; }
+  .eyebrow { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: .14em; color: var(--muted); margin: 0 0 9px; text-transform: uppercase; }
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .tile { border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; min-height: 76px; font-size: 15px; }
+  .tile.on { border: 2px solid var(--amber); background: var(--tint); }
+  .badge { display: inline-block; margin-top: 6px; background: var(--amber); color: #fff; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 2px 9px; }
+
+  /* Photos */
+  .section { margin-top: 24px; }
+  .photos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ph { width: 92px; height: 64px; border-radius: 9px; position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 5px 7px; color: #fff; font-size: 11.5px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .ph.small { width: 76px; height: 52px; font-size: 10.5px; }
+  .front   { background: linear-gradient(160deg, #8FB4D9 0%, #B8C9A4 55%, #6E8B5A 100%); }
+  .kitchen { background: linear-gradient(160deg, #EDE4D6 0%, #C9B79C 60%, #8C7A62 100%); }
+  .living  { background: linear-gradient(160deg, #F3E7D3 0%, #D7BE98 55%, #A98A63 100%); }
+  .bed     { background: linear-gradient(160deg, #DDE3EA 0%, #B9C3CF 60%, #7F8A99 100%); }
+  .bath    { background: linear-gradient(160deg, #E9F0F2 0%, #BFD3D8 60%, #85A4AC 100%); }
+  .garage  { background: linear-gradient(160deg, #D9D6D0 0%, #ADA79D 60%, #76705F 100%); }
+  .pond    { background: linear-gradient(160deg, #A9CBE0 0%, #8DB59A 55%, #4E7A5C 100%); }
+  .club    { background: linear-gradient(160deg, #E7DCCB 0%, #C5A984 60%, #8E7151 100%); }
+  .addph { width: 92px; height: 64px; border-radius: 9px; border: 1.5px dashed var(--rule-dim); display: flex; align-items: center; justify-content: center; color: var(--amber-deep); font-size: 13px; font-weight: 600; }
+  .from { font-size: 13px; color: var(--faint); margin-left: 6px; }
+
+  /* Scenes */
+  .card { margin-top: 12px; border: 1px solid var(--rule); border-radius: 14px; background: #fff; }
+  .head { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--rule); }
+  .head p { margin: 0; font-size: 16px; font-weight: 600; }
+  .head span { font-weight: 400; font-size: 14px; color: var(--faint); margin-left: 8px; }
+  .btn { border: 1px solid var(--rule); border-radius: 9px; background: #fff; padding: 7px 12px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .row { display: grid; grid-template-columns: 30px 1fr 84px 210px; gap: 14px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--rule); position: relative; }
+  .row:first-of-type { border-top: 0; }
+  .num { width: 30px; height: 30px; border-radius: 99px; background: var(--tint); color: var(--amber-deep); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .line { display: flex; gap: 6px; align-items: flex-start; }
+  .line div { flex: 1; font-size: 15px; line-height: 1.45; border: 1px solid transparent; border-radius: 7px; padding: 2px 5px; }
+  .line div:hover { border-color: var(--rule); }
+  .x { color: var(--faint); font-size: 16px; line-height: 1; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .x:hover { background: var(--tint); color: var(--amber-deep); }
+  .thumb { position: relative; cursor: pointer; }
+  .thumb .swap { position: absolute; right: 4px; top: 4px; background: rgba(255,255,255,.92); color: var(--ink); border-radius: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 5px; text-shadow: none; }
+  .nophoto { width: 76px; height: 52px; border-radius: 9px; border: 1.5px dashed var(--rule-dim); display: flex; align-items: center; justify-content: center; color: var(--amber-deep); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .place { display: flex; align-items: center; gap: 7px; border: 1px solid var(--rule); border-radius: 9px; padding: 8px 10px; font-size: 15px; color: var(--ink); }
+  .place.dim { color: var(--faint); background: #FCFAF7; }
+  .pin { color: var(--amber-deep); font-size: 13px; }
+  .more { display: block; width: 100%; border: 0; border-top: 1px solid var(--rule); background: #fff; border-radius: 0 0 14px 14px; padding: 12px; color: var(--amber-deep); font-weight: 600; font-size: 15px; }
+
+  /* Picker popover (open on scene 3) */
+  .pop { position: absolute; z-index: 5; right: 226px; top: 58px; width: 372px; background: #fff; border: 1px solid var(--rule-dim); border-radius: 12px; box-shadow: 0 12px 30px rgba(31,26,20,.14); padding: 12px; }
+  .pop p { margin: 0 0 9px; font-size: 13.5px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .grid .ph { width: 100%; height: 52px; font-size: 10.5px; }
+  .grid .ph.sel { outline: 3px solid var(--amber); outline-offset: 1px; }
+  .pop .clear { margin-top: 10px; font-size: 13.5px; color: var(--amber-deep); font-weight: 600; }
+
+  .labels { max-width: 1000px; margin: 12px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .labels div { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; color: var(--muted); }
+  .labels b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<p class="note"><b>Mockup:</b> Cinematic AI Avatar with your own photos. Listing photos come in on their own; each scene gets the photo that fits its line.</p>
+
+<div class="page">
+  <h1>Video setup</h1>
+  <p class="sub">A few choices, then generate</p>
+
+  <p class="eyebrow">Who's on screen</p>
+  <div class="tiles">
+    <div class="tile">AI Avatar in Circle</div>
+    <div class="tile">Full AI Avatar</div>
+    <div class="tile on">Cinematic AI Avatar<br><span class="badge">NEW</span></div>
+    <div class="tile">Voice over only</div>
+    <div class="tile">You on camera</div>
+  </div>
+
+  <div class="section">
+    <p class="eyebrow">Your photos</p>
+    <div class="photos">
+      <div class="ph front">Front</div>
+      <div class="ph kitchen">Kitchen</div>
+      <div class="ph living">Living room</div>
+      <div class="ph bed">Bedroom</div>
+      <div class="ph bath">Bath</div>
+      <div class="ph garage">Garage</div>
+      <div class="ph pond">Pond</div>
+      <div class="ph club">Clubhouse</div>
+      <div class="addph">+ Add</div>
+      <span class="from">From the listing</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <p>Your scenes<span>7 scenes · 6 with your photos · about 50 sec</span></p>
+      <button class="btn">↻ Plan again</button>
+    </div>
+
+    <div class="row">
+      <span class="num">1</span>
+      <div class="line"><div>I'm excited to share my newest listing in the 55-plus community of Arbours at Morgan Creek, offered at $425,000.</div><span class="x">×</span></div>
+      <div class="thumb"><div class="ph small front">Front</div><span class="swap">Swap</span></div>
+      <div class="place dim"><span class="pin">⌖</span>Front walkway</div>
+    </div>
+
+    <div class="row">
+      <span class="num">2</span>
+      <div class="line"><div>This home has two bedrooms, two and a half bathrooms, and a two-car garage.</div><span class="x">×</span></div>
+      <div class="thumb"><div class="ph small bed">Bedroom</div></div>
+      <div class="place dim"><span class="pin">⌖</span>Primary bedroom</div>
+    </div>
+
+    <div class="row">
+      <span class="num">3</span>
+      <div class="line"><div>If you've been looking for first floor living, I'd love to tell you more about this listing.</div><span class="x">×</span></div>
+      <div class="thumb"><div class="ph small living">Living room</div></div>
+      <div class="place dim"><span class="pin">⌖</span>Bright living room</div>
+      <div class="pop">
+        <p>Photo for scene 3</p>
+        <div class="grid">
+          <div class="ph front">Front</div>
+          <div class="ph kitchen">Kitchen</div>
+          <div class="ph living sel">Living room</div>
+          <div class="ph bed">Bedroom</div>
+          <div class="ph bath">Bath</div>
+          <div class="ph garage">Garage</div>
+          <div class="ph pond">Pond</div>
+          <div class="ph club">Clubhouse</div>
+        </div>
+        <div class="clear">No photo, a made-up place</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="num">4</span>
+      <div class="line"><div>The community has a clubhouse and walking paths around the pond.</div><span class="x">×</span></div>
+      <div class="thumb"><div class="ph small pond">Pond</div></div>
+      <div class="place dim"><span class="pin">⌖</span>Path by the pond</div>
+    </div>
+
+    <div class="row">
+      <span class="num">5</span>
+      <div class="line"><div>I'm here to answer your questions and help you decide whether it belongs on your list to see.</div><span class="x">×</span></div>
+      <div class="thumb"><div class="ph small kitchen">Kitchen</div></div>
+      <div class="place dim"><span class="pin">⌖</span>Kitchen island</div>
+    </div>
+
+    <div class="row">
+      <span class="num">6</span>
+      <div class="line"><div>I'm Carmella Thompson with eXp Realty.</div><span class="x">×</span></div>
+      <div class="nophoto">+ Photo</div>
+      <div class="place"><span class="pin">⌖</span>Real estate office lobby</div>
+    </div>
+
+    <button class="more">Show fewer</button>
+  </div>
+</div>
+
+<div class="labels">
+  <div><b>Photo per scene</b>Picked to match the line. Tap to swap or clear.</div>
+  <div><b>Place box</b>Grey when a photo sets the scene; still editable.</div>
+  <div><b>No photo</b>Made-up place, as today.</div>
+</div>
+
+</body>
+</html>

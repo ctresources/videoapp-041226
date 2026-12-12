@@ -1,6 +1,7 @@
 import { chatJson } from "@/lib/api/perplexity-chat";
 import { openaiChatJson } from "@/lib/api/openai-chat";
 import { makeCinematicAvatarClip } from "@/lib/api/agent-opener";
+import { labelPhotoRooms, scriptRoomOrder } from "@/lib/utils/photo-rooms";
 
 /**
  * Cinematic AI Avatar (2026-11-24, the owner's ask and approved mockup:
@@ -29,7 +30,12 @@ export const MAX_LINE_WORDS = 32;
 export const CINEMATIC_MAX_SCENES = 24;
 export const PLACE_MAX_CHARS = 60;
 
-export interface CinematicScene { line: string; place: string }
+export interface CinematicScene {
+  line: string;
+  place: string;
+  /** One of the agent's own photos the scene is set in (2026-12-12); none for a made-up place. */
+  photo?: string | null;
+}
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
 
@@ -180,9 +186,18 @@ const FRAMES_INDOORS = [
 const FRAME_WALKING = "walking slowly toward the camera, which moves backwards in front of them, framed from the waist up";
 
 /** The whole prompt for one scene. */
-export function scenePrompt(line: string, place: string, index: number): string {
+export function scenePrompt(line: string, place: string, index: number, withPhoto = false): string {
   const frame = OUTDOORS.test(place) && index % 2 === 1 ? FRAME_WALKING : FRAMES_INDOORS[index % FRAMES_INDOORS.length];
   const said = line.replace(/["“”]/g, "").trim();
+  // Set in the agent's own photo (2026-12-12), as the listing opener is.
+  if (withPhoto) {
+    return [
+      `The person from the avatar reference, the real estate agent, is in the place shown in the reference photo (${cleanPlace(place) || "the home"}). They are ${frame}.`,
+      `They look straight into the camera and say: "${said}" After that line they stop talking and simply smile at the camera in silence.`,
+      "The room or setting, its walls, floors, furniture, windows, colors and light look exactly as in the reference photo.",
+      "Natural, realistic and cinematic. Quiet ambience, no music. They say only that line, in English. No other people speak. No text, no signs and no logos.",
+    ].join(" ");
+  }
   return [
     `The person from the avatar reference, the real estate agent, is in this setting: ${cleanPlace(place) || "a bright, simple room"}, in the United States. They are ${frame}.`,
     `They look straight into the camera and say: "${said}" After that line they stop talking and simply smile at the camera in silence.`,
@@ -215,7 +230,8 @@ export async function makeCinematicShots(
         if (left < 40_000) break;
         const shot = await makeCinematicAvatarClip({
           lookId,
-          prompt: scenePrompt(scenes[i].line, scenes[i].place, i),
+          prompt: scenePrompt(scenes[i].line, scenes[i].place, i, !!scenes[i].photo),
+          photoUrl: scenes[i].photo ?? null,
           aspect,
           seconds: secondsForLine(scenes[i].line),
           timeoutMs: Math.min(150_000, left),
@@ -236,5 +252,84 @@ export async function makeCinematicShots(
     }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, scenes.length)) }, worker));
+  return out;
+}
+
+/** What a scene set in a photo of each room is called in the place box. */
+const ROOM_PLACE: Record<string, string> = {
+  exterior: "Front of the home",
+  living: "Living room",
+  kitchen: "Kitchen",
+  dining: "Dining room",
+  primary_bedroom: "Primary bedroom",
+  bedroom: "Bedroom",
+  bathroom: "Bathroom",
+  basement: "Lower level",
+  office: "Home office",
+  laundry: "Laundry room",
+  garage: "Garage",
+  yard: "Backyard",
+  pool: "Pool",
+  view: "The view",
+  community: "The community",
+};
+
+/** Rooms close enough that one stands in for the other. */
+const ROOM_ALSO: Record<string, string[]> = {
+  bedroom: ["primary_bedroom"],
+  primary_bedroom: ["bedroom"],
+  living: ["dining"],
+  dining: ["living", "kitchen"],
+  yard: ["exterior", "pool"],
+  view: ["yard", "exterior"],
+  community: ["yard", "exterior"],
+};
+
+/** The sign-off: the agent's own name, or the ask to call, follow or subscribe. */
+const CLOSING_ASK = /\b(call|text|message|contact|reach out|subscribe|follow|description below|link below|dm me)\b/i;
+/** "I'm Carmella Thompson": capitals matter, or "I'm excited to…" counts. */
+const CLOSING_NAME = /\bI['’]m [A-Z][a-z]+ [A-Z]/;
+const CLOSING_LINE = { test: (s: string) => CLOSING_ASK.test(s) || CLOSING_NAME.test(s) };
+
+/**
+ * Cinematic AI Avatar with the agent's own photos (2026-12-12, the owner's
+ * approved mockup, mockups/cinematic-photos.html). Each line gets the photo
+ * that fits it, labelled by the same labeller as "Match photos to script":
+ *   1. a line that names a room gets a photo of that room;
+ *   2. the first line opens on the front of the home, when there is one;
+ *   3. the photos left over go to the other lines in order, but not to the
+ *      sign-off, which keeps a made-up place (an office, a café).
+ * A photo is used once. Without the labeller, photos are dealt in order.
+ */
+export async function matchScenePhotos(
+  lines: string[],
+  urls: string[],
+): Promise<{ photo: string | null; place: string | null }[]> {
+  const out: { photo: string | null; place: string | null }[] = lines.map(() => ({ photo: null, place: null }));
+  if (!urls.length || !lines.length) return out;
+  let labels: string[] = urls.map(() => "");
+  try {
+    labels = await labelPhotoRooms(urls);
+  } catch (err) {
+    console.warn("[cinematic] photo labels failed:", err instanceof Error ? err.message : err);
+  }
+  const used = new Set<number>();
+  const give = (n: number, fits: (k: number) => boolean) => {
+    const k = urls.findIndex((_, i) => !used.has(i) && fits(i));
+    if (k < 0) return false;
+    used.add(k);
+    out[n] = { photo: urls[k], place: ROOM_PLACE[labels[k]] ?? null };
+    return true;
+  };
+  lines.forEach((line, n) => {
+    const room = scriptRoomOrder(line)[0];
+    if (!room) return;
+    if (!give(n, (k) => labels[k] === room)) give(n, (k) => (ROOM_ALSO[room] ?? []).includes(labels[k]));
+  });
+  if (!out[0].photo && !CLOSING_LINE.test(lines[0])) give(0, (k) => labels[k] === "exterior");
+  lines.forEach((line, n) => {
+    if (out[n].photo || CLOSING_LINE.test(line)) return;
+    give(n, () => true);
+  });
   return out;
 }
