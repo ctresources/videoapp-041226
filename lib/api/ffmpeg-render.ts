@@ -14,6 +14,7 @@ import { tmpdir } from "os";
 import { randomUUID } from "crypto";
 import { generateASS, type WordTimestamp } from "./whisper";
 import { ffmpegFitFilter, fitImageBuffer, probeVideoSize } from "@/lib/utils/fit-frame";
+import type { RenderLook } from "@/lib/video/video-look";
 
 // Point fluent-ffmpeg to the installed binary
 ffmpeg.setFfmpegPath(ffmpegPath.path);
@@ -709,6 +710,18 @@ async function buildAndRun(
 
 // ─── Photo Slideshow ──────────────────────────────────────────────────────────
 
+/**
+ * The colour looks (2026-12-12). Gentle on purpose: these are someone's
+ * listing photos, and a heavy grade makes a white kitchen look wrong.
+ * colorbalance and eq are both in the bundled FFmpeg 4.2.
+ */
+const COLOUR_GRADES: Record<string, string> = {
+  warm: "colorbalance=rs=0.05:gs=0.01:bs=-0.05:rm=0.04:bm=-0.04,eq=saturation=1.06",
+  bright: "eq=brightness=0.035:contrast=1.04:saturation=1.1",
+  moody: "eq=brightness=-0.035:contrast=1.1:saturation=0.85,colorbalance=bs=0.03:bm=0.02",
+  none: "",
+};
+
 export interface SlideshowParams {
   title: string;
   audioBuffer: Buffer;
@@ -770,6 +783,12 @@ export interface SlideshowParams {
    * of them; what is given up is a little sharpness in the type.
    */
   compact?: boolean;
+  /**
+   * The look picked or described (2026-12-12, lib/video/video-look.ts):
+   * the camera on each photo, fade or straight cut, and a colour grade.
+   * Absent: slow zoom, soft fade, colour as it is, as always.
+   */
+  look?: RenderLook;
   /**
    * A closing card over the last few seconds — the ask, once the pictures have
    * done their work. Omitted entirely when absent, rather than drawn empty.
@@ -1188,14 +1207,31 @@ async function buildSlideshowAndRun(
       }
       continue;
     }
-    const zoomExpr = i % 2 === 0
-      ? `'min(zoom+0.0004,1.15)'`                                       // zoom in
-      : `'if(lte(zoom,1.0),1.15,max(1.0,zoom-0.0004))'`;               // zoom out
+    const frames = Math.ceil(segLen(i) * 30);
+    const camera = params.look?.camera ?? "zoom";
+    if (camera === "still") {
+      // No move at all (2026-12-12): the photo fitted and held.
+      filterParts.push(
+        `[${i}:v]scale=${width}:${height}:force_original_aspect_ratio=increase,` +
+        `crop=${width}:${height},setsar=1,fps=30,` +
+        `trim=duration=${segLen(i).toFixed(3)},setpts=PTS-STARTPTS[photo${i}]`,
+      );
+      continue;
+    }
+    // A slow pan (2026-12-12): held at the zoom's far end and moved across,
+    // left to right then right to left, so neighbours don't move alike.
+    const zoomExpr = camera === "pan" ? `'1.15'`
+      : i % 2 === 0
+        ? `'min(zoom+0.0004,1.15)'`                                     // zoom in
+        : `'if(lte(zoom,1.0),1.15,max(1.0,zoom-0.0004))'`;             // zoom out
+    const xExpr = camera === "pan"
+      ? (i % 2 === 0 ? `'(iw-iw/zoom)*on/${frames}'` : `'(iw-iw/zoom)*(1-on/${frames})'`)
+      : `'iw/2-(iw/zoom/2)'`;
     filterParts.push(
       `[${i}:v]scale=${kbW}:${kbH}:force_original_aspect_ratio=increase,` +
       `crop=${kbW}:${kbH},` +
-      `zoompan=z=${zoomExpr}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':` +
-      `d=${Math.ceil(segLen(i) * 30)}:s=${width}x${height}:fps=30[photo${i}]`,
+      `zoompan=z=${zoomExpr}:x=${xExpr}:y='ih/2-(ih/zoom/2)':` +
+      `d=${frames}:s=${width}x${height}:fps=30[photo${i}]`,
     );
   }
 
@@ -1226,7 +1262,8 @@ async function buildSlideshowAndRun(
     const start = segStart(i);
     // Photo 0 is already on the black ground, so it needs no fade — the reel
     // opens on the picture rather than dissolving up out of nothing.
-    const alphaFade = i === 0 ? "" : `fade=t=in:st=0:d=${FADE_DUR}:alpha=1,`;
+    // A straight cut (2026-12-12) skips the fade: the next shot simply covers it.
+    const alphaFade = i === 0 || params.look?.between === "cut" ? "" : `fade=t=in:st=0:d=${FADE_DUR}:alpha=1,`;
     filterParts.push(
       `[photo${i}]format=yuva420p,${alphaFade}setpts=PTS-STARTPTS+${start.toFixed(3)}/TB[ph${i}]`,
     );
@@ -1259,7 +1296,9 @@ async function buildSlideshowAndRun(
   }
   // Back to a plain plane before anything is drawn on top: the overlays leave
   // an alpha channel behind, and drawbox/drawtext on yuva reads differently.
-  filterParts.push(`[slideshow]format=yuv420p[slideshowflat]`);
+  // The colour picked (2026-12-12), over every shot, before any words go on.
+  const grade = COLOUR_GRADES[params.look?.colour ?? "none"] ?? "";
+  filterParts.push(`[slideshow]format=yuv420p${grade ? `,${grade}` : ""}[slideshowflat]`);
   const slideshowLabel = "slideshowflat";
 
   /**

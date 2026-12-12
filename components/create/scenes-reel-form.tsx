@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 import { MUSIC_PRESETS } from "@/lib/utils/music-presets";
 import { libraryTrack } from "@/lib/utils/music-library";
 import { MusicPicker } from "@/components/video/music-picker";
+import { LookChips, StyleBox } from "@/components/create/video-look";
+import { DEFAULT_LOOK, type VideoLook } from "@/lib/video/video-look";
 import { WPM } from "@/lib/utils/video-length";
 import { VoicePickMicInSlot, type PickField } from "@/components/ui/voice-pick-mic";
 
@@ -57,7 +59,11 @@ const SHAPES = [
  * Topic box at the top of that page, the same box the mic writes into. With
  * no `topic` passed it keeps a topic field of its own.
  */
-export function ScenesReelForm({ city: initialCity, state: initialState, topic: topicFromPage, writeSignal, onWriting, vertical = false, footer }: {
+export function ScenesReelForm({ city: initialCity, state: initialState, topic: topicFromPage, writeSignal, onWriting, vertical = false, footer, initialScript, initialTitle, initialLook }: {
+  /** From Make one like this (2026-12-12): its script and its look. */
+  initialScript?: string;
+  initialTitle?: string;
+  initialLook?: VideoLook;
   /**
    * The bottom bar, with Back and this form's next button, at the owner's
    * ask (2026-10-15): every Create page has one. Given by Spark Studio.
@@ -80,11 +86,15 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
   // format tiles say. It was a minute until vertical scripts were raised to 90
   // everywhere; the owner asked for the two to agree.
   const [lengthSeconds, setLengthSeconds] = useState<number>(vertical ? 90 : 180);
-  const [script, setScript] = useState("");
+  const [script, setScript] = useState(initialScript ?? "");
   const [writing, setWriting] = useState(false);
   const [city, setCity] = useState(initialCity ?? "");
   const [state, setState] = useState(initialState ?? "");
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle ?? "");
+  /** The look (2026-12-12): real or animated, cuts, fade or cut, colour. */
+  const [look, setLook] = useState<VideoLook>(() => ({
+    ...DEFAULT_LOOK, ...initialLook, footage: initialLook?.footage === "animated" ? "animated" : "video",
+  }));
   const [format, setFormat] = useState<string>(vertical ? "reel_9x16" : "youtube_16x9");
   // Our library since 2026-12-12; older preset ids still resolve.
   const [musicId, setMusicId] = useState("lib:golden-hour");
@@ -173,6 +183,7 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           scenes: true,
+          look,
           title: title.trim() || topic.trim().slice(0, 100) || "Scenes Reel",
           format,
           script: script.trim(),
@@ -402,6 +413,13 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
             className={`ml-5.5 ${field}`}
           />
         )}
+      </div>
+
+      {/* ── The look (2026-12-12, mockups/video-style-direction.html) ── */}
+      <div className="flex flex-col gap-2.5 rounded-lg border border-spark-rule px-2.5 py-2.5">
+        <StyleBox look={look} onLook={(l) => setLook({ ...l, footage: l.footage === "animated" ? "animated" : "video" })} compact />
+        <LookChips look={look} onChange={setLook} compact
+          only={{ footage: ["video", "animated"], cuts: ["fast", "medium", "slow"], between: ["fade", "cut"], colour: ["warm", "bright", "moody", "none"] }} />
       </div>
 
       {/* ── Music ── */}

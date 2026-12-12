@@ -55,6 +55,7 @@ import { SPARKREELS_CHIPS, SPARKREELS_TRY } from "@/lib/sparkreels-chips";
 import { SparkreelsIdeas } from "@/components/create/sparkreels-ideas";
 import { StepFooter } from "@/components/create/step-footer";
 import { LikeVideoPanel } from "@/components/create/like-video-panel";
+import type { LookMaker, VideoLook } from "@/lib/video/video-look";
 import { photoBatchMessage, uploadVideoPhotos } from "@/lib/utils/upload-photo";
 import { toStateAbbr } from "@/lib/utils/us-states";
 import { BASE_AUDIENCES, MAX_AUDIENCE_LENGTH } from "@/lib/utils/audiences";
@@ -356,6 +357,10 @@ function CreatePageInner() {
    * straight out of the photos. They share a tab because they share an input.
    */
   const [listingMode, setListingMode] = useState<"listing" | "reel" | "scenes">("listing");
+  /** Make one like this, made as a reel (2026-12-12): its script and look for that form. */
+  const [likeHandoff, setLikeHandoff] = useState<{
+    maker: LookMaker; script: string; title: string; look: VideoLook; vertical: boolean; n: number;
+  } | null>(null);
   /**
    * The listing's photos and address, lifted out of ListingVideoForm so the
    * Photo reel under the same tab can start from them. Held here rather than
@@ -4520,6 +4525,13 @@ function CreatePageInner() {
             state={locState.trim()}
             brief={briefFields()}
             initialTopic={locCustomTopic.trim()}
+            // Made as a reel (2026-12-12): that maker opens with the script and look.
+            onMakeAs={(maker, h) => {
+              setLikeHandoff({ ...h, maker, n: Date.now() });
+              setInputMode("listing");
+              setListingMode(maker === "photo" ? "reel" : "scenes");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         </div>
       )}
@@ -5130,6 +5142,7 @@ function CreatePageInner() {
             {listingMode === "scenes" && !blogOnly && (
               <div id="scenes-reel" className="scroll-mt-24">
                 <ScenesReelForm
+                  key={likeHandoff?.maker === "scenes" ? likeHandoff.n : "scenes"}
                   city={locCity || undefined}
                   state={locState || undefined}
                   topic={locCustomTopic}
@@ -5138,17 +5151,25 @@ function CreatePageInner() {
                   footer={{ onBack: backToStart }}
                   // Follows the page's format, which starts on Horizontal
                   // (2026-11-12, was vertical until a format was picked).
-                  vertical={locPlatform === "reel"}
+                  vertical={likeHandoff?.maker === "scenes" ? likeHandoff.vertical : locPlatform === "reel"}
+                  {...(likeHandoff?.maker === "scenes" && {
+                    initialScript: likeHandoff.script, initialTitle: likeHandoff.title, initialLook: likeHandoff.look,
+                  })}
                 />
               </div>
             )}
             {listingMode === "reel" && !blogOnly && (
               <PhotoReelForm
+                key={likeHandoff?.maker === "photo" ? likeHandoff.n : "reel"}
                 city={locCity || undefined}
                 state={locState || undefined}
                 initialPhotos={listingPhotos}
                 initialAddress={listingAddress}
                 footer={{ onBack: backToStart }}
+                {...(likeHandoff?.maker === "photo" && {
+                  initialScript: likeHandoff.script, initialTitle: likeHandoff.title, initialLook: likeHandoff.look,
+                  initialVertical: likeHandoff.vertical,
+                })}
               />
             )}
             {/* "Read it myself on camera" crosses to the camera tab rather

@@ -141,6 +141,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     style: read.style,
     picks: read.picks,
+    look: read.look,
     script: written?.script ?? "",
     title: written?.title ?? "",
     left: left === null ? null : left - 1,

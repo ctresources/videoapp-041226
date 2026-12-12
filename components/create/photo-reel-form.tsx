@@ -12,6 +12,8 @@ import { uploadVideoPhoto, assertPhotoUploadAllowed, currentUserId } from "@/lib
 import { MUSIC_PRESETS } from "@/lib/utils/music-presets";
 import { libraryTrack } from "@/lib/utils/music-library";
 import { MusicPicker } from "@/components/video/music-picker";
+import { LookChips, StyleBox } from "@/components/create/video-look";
+import { DEFAULT_LOOK, type VideoLook } from "@/lib/video/video-look";
 import { WPM } from "@/lib/utils/video-length";
 
 const MAX_PHOTOS = 12;
@@ -70,12 +72,21 @@ export function PhotoReelForm({
    */
   initialPhotos,
   initialAddress,
+  initialScript,
+  initialTitle,
+  initialLook,
+  initialVertical,
   footer,
 }: {
+  initialVertical?: boolean;
   city?: string;
   state?: string;
   initialPhotos?: string[];
   initialAddress?: string;
+  /** From Make one like this (2026-12-12): its script, read in the agent's voice, and its look. */
+  initialScript?: string;
+  initialTitle?: string;
+  initialLook?: VideoLook;
   /** The bottom bar, with Back and this form's button (2026-10-15). */
   footer?: { onBack: () => void };
 }) {
@@ -109,10 +120,12 @@ export function PhotoReelForm({
    */
   const [city, setCity] = useState(initialCity ?? "");
   const [state, setState] = useState(initialState ?? "");
-  const [title, setTitle] = useState("");
-  const [format, setFormat] = useState<string>("youtube_16x9");
+  const [title, setTitle] = useState(initialTitle ?? "");
+  const [format, setFormat] = useState<string>(initialVertical ? "reel_9x16" : "youtube_16x9");
   const [seconds, setSeconds] = useState<number>(30);
-  const [voice, setVoice] = useState<Voice>("music");
+  const [voice, setVoice] = useState<Voice>(initialScript?.trim() ? "script" : "music");
+  /** The look (2026-12-12): camera, fade or cut, colour. "Moving shots" is Cinematic. */
+  const [look, setLook] = useState<VideoLook>(initialLook ?? DEFAULT_LOOK);
   /**
    * Whether a typed script will be read in the agent's own voice.
    *
@@ -121,7 +134,7 @@ export function PhotoReelForm({
    * deliver. null until the profile has been read.
    */
   const [hasVoiceClone, setHasVoiceClone] = useState<boolean | null>(null);
-  const [script, setScript] = useState("");
+  const [script, setScript] = useState(initialScript ?? "");
   // Our library since 2026-12-12; older preset ids still resolve.
   const [musicId, setMusicId] = useState("lib:golden-hour");
   /**
@@ -137,7 +150,18 @@ export function PhotoReelForm({
   const [endCard, setEndCard] = useState(true);
   const [endCardHeadline, setEndCardHeadline] = useState("See it in person");
   const [address, setAddress] = useState(initialAddress ?? "");
-  const [motion, setMotion] = useState<Motion>("classic");
+  const [motion, setMotion] = useState<Motion>(initialLook?.camera === "moving" ? "cinematic" : "classic");
+  /** The look and the Motion choice agree: Moving shots is Cinematic. */
+  const changeLook = (next: VideoLook) => {
+    setLook(next);
+    if (next.camera === "moving") setMotion("cinematic");
+    else if (look.camera === "moving") setMotion("classic");
+  };
+  const changeMotion = (m: Motion) => {
+    setMotion(m);
+    if (m === "cinematic") setLook((l) => ({ ...l, camera: "moving" }));
+    else setLook((l) => (l.camera === "moving" ? { ...l, camera: "zoom" } : l));
+  };
   // Open with the agent in front of the home: full body by default (2026-10-24).
   const [opener, setOpener] = useState<"full" | "chest" | "off">("full");
   const [rendering, setRendering] = useState(false);
@@ -388,6 +412,7 @@ export function PhotoReelForm({
           format,
           seconds,
           motion,
+          look,
           // The agent in front of the home as the first moment (2026-10-24).
           ...(opener !== "off" && format !== "short_1x1" && { opener }),
           script: voice === "script" ? script.trim() : undefined,
@@ -500,7 +525,7 @@ export function PhotoReelForm({
         label="Choose this reel's settings by voice"
         onPicks={(p) => {
           if (typeof p.shape === "string") setFormat(p.shape);
-          if (p.motion === "classic" || p.motion === "cinematic") setMotion(p.motion);
+          if (p.motion === "classic" || p.motion === "cinematic") changeMotion(p.motion);
           if (p.voiceover === "music" || p.voiceover === "script" || p.voiceover === "record") setVoice(p.voiceover);
           if (typeof p.length === "string" && (LENGTHS as readonly number[]).includes(Number(p.length))) setSeconds(Number(p.length));
           if (typeof p.music === "string") setMusicId(p.music);
@@ -715,6 +740,13 @@ export function PhotoReelForm({
         </div>
       )}
 
+      {/* ── The look (2026-12-12, mockups/video-style-direction.html) ── */}
+      <div className="flex flex-col gap-2.5 rounded-lg border border-spark-rule px-2.5 py-2.5">
+        <StyleBox look={look} onLook={changeLook} compact />
+        <LookChips look={look} onChange={changeLook} compact
+          only={{ camera: ["zoom", "pan", "still", "moving"], between: ["fade", "cut"], colour: ["warm", "bright", "moody", "none"] }} />
+      </div>
+
       {/* ── Motion ── */}
       <div>
         <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Motion</p>
@@ -726,7 +758,7 @@ export function PhotoReelForm({
             <button
               key={m.id}
               type="button"
-              onClick={() => setMotion(m.id)}
+              onClick={() => changeMotion(m.id)}
               aria-pressed={motion === m.id}
               className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
                 motion === m.id

@@ -31,6 +31,7 @@ import { CINEMATIC_DISCLOSURE, SCENES_DISCLOSURE } from "@/lib/utils/ai-made";
 import { formatPhone } from "@/lib/utils/format-phone";
 import { makeSceneClips, planScenes, planScenesForBeats, SCENES_MAX, SCENES_MAX_SECONDS, SCENES_MIN, type SceneAspect } from "@/lib/api/scene-clips";
 import { beatsFromWords } from "@/lib/utils/script-beats";
+import { renderLookOf, sanitizeLook } from "@/lib/video/video-look";
 import { speakLongInVoice } from "@/lib/api/long-speech";
 import type { WordTimestamp } from "@/lib/api/whisper";
 import { transcribeToWords } from "@/lib/utils/srt";
@@ -122,9 +123,14 @@ export async function POST(req: NextRequest) {
     address?: string;
     city?: string;
     state?: string;
+    /** The look picked or described (2026-12-12, lib/video/video-look.ts). */
+    look?: unknown;
   };
 
   const scenes = body.scenes === true;
+  const look = body.look ? sanitizeLook(body.look) : null;
+  // How long each scene stays on, by the look's cuts: [shortest beat, longest].
+  const beatSecs = look?.cuts === "fast" ? [3, 6] : look?.cuts === "slow" ? [6, 14] : [4, 10];
   const requestStarted = Date.now();
   const photoUrls = scenes ? [] : (body.photoUrls ?? []).filter(Boolean).slice(0, MAX_PHOTOS);
   if (!scenes && photoUrls.length === 0) {
@@ -409,12 +415,13 @@ export async function POST(req: NextRequest) {
        * picture of what it is about, and that picture comes on when the
        * sentence starts. People may appear, from behind or at a distance.
        */
-      const beats = timingWords.length > 0 ? beatsFromWords(timingWords, 4, SCENES_MAX, 10) : [];
+      const beats = timingWords.length > 0 ? beatsFromWords(timingWords, beatSecs[0], SCENES_MAX, beatSecs[1]) : [];
+      const drawn = look?.footage === "animated";
       const matched = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { userId: user.id }) : [];
       if (matched.length === beats.length && matched.length >= SCENES_MIN) {
         scenesAsked = beats.length;
         const lengths = beats.map((b, i) => (i === beats.length - 1 ? seconds : beats[i + 1].start) - b.start);
-        const made = await makeSceneClips(matched, lengths, aspect, giveUpAt, "distant-people");
+        const made = await makeSceneClips(matched, lengths, aspect, giveUpAt, "distant-people", undefined, { drawn });
         const kept = made.map((c, i) => ({ c, i })).filter((x): x is { c: NonNullable<typeof x.c>; i: number } => !!x.c);
         if (kept.length < Math.max(SCENES_MIN, Math.ceil(beats.length / 2))) return notEnough();
         clips = kept.map(({ c }) => ({ ...c, similarity: 1 }));
@@ -424,9 +431,9 @@ export async function POST(req: NextRequest) {
         moving = kept.length;
       } else {
         // No timings to cut to, or no plan: the scenes share the time evenly.
-        scenesAsked = Math.min(SCENES_MAX, Math.max(SCENES_MIN, Math.round(seconds / 7)));
+        scenesAsked = Math.min(SCENES_MAX, Math.max(SCENES_MIN, Math.round(seconds / ((beatSecs[0] + beatSecs[1]) / 2))));
         const plan = await planScenes(spokenScript, scenesAsked);
-        const made = (await makeSceneClips(plan, seconds / scenesAsked, aspect, giveUpAt))
+        const made = (await makeSceneClips(plan, seconds / scenesAsked, aspect, giveUpAt, undefined, undefined, { drawn }))
           .filter((c): c is NonNullable<typeof c> => !!c);
         if (made.length < SCENES_MIN) return notEnough();
         // The renderer takes a clip per segment, in place of a photo. There is no
@@ -529,6 +536,7 @@ export async function POST(req: NextRequest) {
         ...(scenes && { reverseAlternate: false }),
         ...(segmentStarts && { segmentStarts }),
         ...(compactRender && { compact: true }),
+        ...(look && { look: renderLookOf(look) }),
         // Trimmed to the photos that survived the cap, so a caption cannot end
         // up on the photo after the one it was written for.
         photoCaptions: (scenes ? [] : body.photoCaptions ?? [])

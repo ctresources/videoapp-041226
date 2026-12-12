@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadWithProgress } from "@/lib/utils/upload-with-progress";
 import { MUSIC_PRESETS } from "@/lib/utils/music-presets";
 import type { LikePicks, LikeStyle, OnScreen } from "@/lib/video/like-video";
+import { DEFAULT_LOOK, bestMaker, sanitizeLook, type LookMaker, type VideoLook } from "@/lib/video/video-look";
+import { BestMadeAs, LookChips, StyleBox } from "@/components/create/video-look";
 
 /**
  * Make one like this (2026-11-16, the owner's plan in
@@ -58,7 +60,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", onUse }: {
+export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", onUse, onMakeAs }: {
   mode: "render" | "camera";
   city: string;
   state: string;
@@ -66,6 +68,11 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
   initialTopic?: string;
   /** Camera tab: the finished script, for the teleprompter. */
   onUse?: (script: string) => void;
+  /**
+   * Made as a Photo reel or Scenes reel instead (2026-12-12): the page opens
+   * that maker with this script and look.
+   */
+  onMakeAs?: (maker: LookMaker, handoff: { script: string; title: string; look: VideoLook; vertical: boolean }) => void;
 }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -87,6 +94,9 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
   const [title, setTitle] = useState("");
   const [rewriting, setRewriting] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** Its look, and what to make it as (2026-12-12, mockups/video-style-direction.html). */
+  const [look, setLook] = useState<VideoLook>(DEFAULT_LOOK);
+  const [makeAs, setMakeAs] = useState<"avatar" | LookMaker>("avatar");
 
   useEffect(() => {
     fetch("/api/ai/like-video").then((r) => (r.ok ? r.json() : null)).then((d) => {
@@ -168,6 +178,10 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
       if (!res.ok) throw new Error(d.error || "Couldn't watch that video.");
       setStyle(d.style);
       setPicks(d.picks);
+      const read = sanitizeLook(d.look);
+      setLook(read);
+      // Nobody on screen in theirs: start on the reel that can make its look.
+      setMakeAs(d.picks?.onScreen === "voice" && onMakeAs ? bestMaker(read) : "avatar");
       setScript(d.script || "");
       setTitle(d.title || "");
       if (typeof d.left === "number") setLeft(d.left);
@@ -202,6 +216,10 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
   async function sparkIt() {
     if (!script.trim() || !picks) return;
     if (mode === "camera") { onUse?.(script.trim()); return; }
+    if (makeAs !== "avatar" && onMakeAs) {
+      onMakeAs(makeAs, { script: script.trim(), title, look, vertical: picks.shape === "reel" });
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/ai/paste-script", {
@@ -365,17 +383,47 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
         </div>
       </div>
 
+      {/* ── The look it found, and your own words (2026-12-12) ── */}
+      {mode === "render" && onMakeAs && (
+        <div className="mt-4 rounded-[14px] border-[1.5px] border-spark-rule bg-white p-4">
+          <h4 className="mb-3 text-[16px] font-bold text-spark-ink">The look</h4>
+          <LookChips look={look} onChange={setLook} />
+          {makeAs !== "avatar" && <BestMadeAs maker={makeAs} onChange={setMakeAs} />}
+          <div className="mt-4 border-t border-spark-rule pt-4">
+            <StyleBox look={look} onLook={(l) => {
+              setLook(l);
+              if (makeAs !== "avatar") setMakeAs(bestMaker(l));
+            }} />
+          </div>
+        </div>
+      )}
+
       <div className="mt-4 rounded-[14px] border-[1.5px] border-spark-rule bg-white p-4">
         {mode === "render" && picks && (
           <div className="mb-4 flex flex-col gap-2.5">
+            {onMakeAs && (
+              <div className="flex flex-wrap gap-2">
+                <Chip on={makeAs === "avatar"} onClick={() => setMakeAs("avatar")}>Avatar or camera video</Chip>
+                <Chip on={makeAs === "photo"} onClick={() => setMakeAs("photo")}>
+                  Photo reel{bestMaker(look) === "photo" ? " · Best" : ""}
+                </Chip>
+                <Chip on={makeAs === "scenes"} onClick={() => setMakeAs("scenes")}>
+                  Scenes reel{bestMaker(look) === "scenes" ? " · Best" : ""}
+                </Chip>
+              </div>
+            )}
+            {makeAs === "avatar" && (
             <div className="flex flex-wrap gap-2">
               {ON_SCREEN.map((o) => (
                 <Chip key={o.key} on={picks.onScreen === o.key} onClick={() => setPick("onScreen", o.key)}>{o.label}</Chip>
               ))}
             </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <Chip on={picks.shape === "reel"} onClick={() => setPick("shape", "reel")}>Vertical 9:16</Chip>
               <Chip on={picks.shape === "youtube"} onClick={() => setPick("shape", "youtube")}>Horizontal 16:9</Chip>
+              {/* A reel sets its own captions and music on the next screen. */}
+              {makeAs === "avatar" && <>
               <span className="mx-1 w-px self-stretch bg-spark-rule" />
               <Chip on={picks.captions} onClick={() => setPick("captions", !picks.captions)}>
                 Captions {picks.captions ? "on" : "off"}
@@ -390,6 +438,7 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
                   <option key={m.id} value={m.id}>{m.id === "none" ? "No music" : `${m.label} music`}</option>
                 ))}
               </select>
+              </>}
             </div>
           </div>
         )}

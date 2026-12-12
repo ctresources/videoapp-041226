@@ -4,6 +4,7 @@ import { scriptBriefGuidance } from "@/lib/api/perplexity-prompts";
 import { FAIR_HOUSING_SHORT } from "@/lib/utils/fair-housing";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { MUSIC_PRESETS } from "@/lib/utils/music-presets";
+import { sanitizeLook, type VideoLook } from "@/lib/video/video-look";
 
 /**
  * Make one like this (2026-11-16, the owner's ask; plan in
@@ -67,7 +68,7 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice
  * `video` is the file bytes, or a YouTube watch URL. Null if it couldn't be read.
  */
 export async function readVideoStyle(video: { buf: Buffer; mime: string } | { youtube: string }):
-  Promise<{ style: LikeStyle; picks: LikePicks } | null> {
+  Promise<{ style: LikeStyle; picks: LikePicks; look: VideoLook } | null> {
   let fileName = "";
   try {
     let part: GeminiPart;
@@ -99,7 +100,12 @@ Return ONLY JSON:
  "shape": "vertical" or "horizontal",
  "presenter": "talking_head" (a person talking to camera fills the frame most of the time), "corner" (a person small in a corner or circle over footage), "voice_over" (no person, a voice over footage or photos), or "selfie" (a person filming themselves on a phone, handheld),
  "has_captions": true or false,
- "music_mood": the closest of [${MOODS}] by id, or "none" if there is no music}
+ "music_mood": the closest of [${MOODS}] by id, or "none" if there is no music,
+ "look_footage": "photos" (mostly still photographs), "video" (mostly real filmed footage), or "animated" (drawn, illustrated or animated pictures),
+ "look_camera": "zoom" (slow zooms in or out), "pan" (slow sideways moves), "moving" (moving camera shots, walking or gliding through places), or "still" (the shots don't move),
+ "look_cuts": "fast" (a new shot every 1-3 seconds), "medium" (every 4-6), or "slow" (7 or more),
+ "look_between": "fade" (shots dissolve into each other) or "cut" (straight cuts),
+ "look_colour": "warm", "bright", "moody", or "none" (natural colour)}
 
 Plain words. Never quote more than a few words of what is said.`,
         },
@@ -138,7 +144,12 @@ Plain words. Never quote more than a few words of what is said.`,
       captions: out.has_captions !== false,
       music: MUSIC_PRESETS.some((m) => m.id === mood && m.query) ? mood : "none",
     };
-    return { style, picks };
+    // Its look (2026-12-12): read with the rest, no second watch.
+    const look = sanitizeLook({
+      footage: out.look_footage, camera: out.look_camera, cuts: out.look_cuts,
+      between: out.look_between, colour: out.look_colour,
+    });
+    return { style, picks, look };
   } catch (e) {
     console.error("[like-video] read failed:", e instanceof Error ? e.message : e);
     return null;

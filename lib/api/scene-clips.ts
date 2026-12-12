@@ -224,12 +224,19 @@ function shootingPlan(scenes: string[]): Shoot[] {
 }
 
 /** The whole prompt for one clip. */
-function promptFor(s: Shoot, look: SceneLook): string {
+function promptFor(s: Shoot, look: SceneLook, drawn = false): string {
   const limits = look === "no-people" ? LOOK
     : s.faces ? (look === "behind-speaker" ? LOOK_FACES + SPEAKER_CORNER : LOOK_FACES)
     : look === "behind-speaker" ? LOOK_BEHIND_SPEAKER : LOOK_DISTANT_PEOPLE;
+  // Animated (2026-12-12, "Describe the style"): the same shot, drawn.
+  if (drawn) {
+    return `${s.description} ${s.place} ${DRAWN} ${SHOTS[s.shot]} ${LIGHTS[s.light]} ${limits.replace(/real textures and materials/i, "clean simple textures")}`;
+  }
   return `${s.description} ${s.place} Shot on an ARRI Alexa Mini LF, ${SHOTS[s.shot]} ${LIGHTS[s.light]} ${s.style} ${limits}`;
 }
+
+/** The animated look: illustrated, like a modern animated film. Never a photograph. */
+const DRAWN = "Illustrated in a warm animated-film style, like a frame from a modern animated feature: soft rounded shapes, clean colours, gentle painted light. Not a photograph.";
 
 /**
  * The same look, for a background that has to show what is being talked
@@ -479,9 +486,11 @@ const stillsOn = () => process.env.SCENES_FROM_STILLS !== "off";
 const STILL_CONCURRENCY = 6;
 const STILL_EDGE = 1536;
 
-async function sceneStill(prompt: string, aspect: SceneAspect): Promise<Buffer | null> {
+async function sceneStill(prompt: string, aspect: SceneAspect, drawn = false): Promise<Buffer | null> {
   const out = await geminiImage({
-    prompt: `A single photograph: one real still frame from this video shot. Sharp, well exposed, photographic, no text anywhere.\n\n${prompt}`,
+    prompt: drawn
+      ? `A single illustrated frame from an animated film. Clean, bright, no text anywhere.\n\n${prompt}`
+      : `A single photograph: one real still frame from this video shot. Sharp, well exposed, photographic, no text anywhere.\n\n${prompt}`,
     aspectRatio: aspect,
     model: NANO_BANANA_3,
     label: "scene-still",
@@ -570,6 +579,8 @@ export async function makeSceneClips(
    * (lib/video/render-queue), so scenes leave HeyGen's slots for them.
    */
   concurrency: number = CONCURRENCY,
+  /** Drawn in an animated-film style (2026-12-12, the video's look). */
+  opts: { drawn?: boolean } = {},
 ): Promise<(SceneClip | null)[]> {
   const clamp = (v: number) => Math.min(CLIP_MAX_SECONDS, Math.max(CLIP_MIN_SECONDS, Math.ceil(v)));
   const lengths = scenes.map((_, i) => clamp(Array.isArray(secondsEach) ? (secondsEach[i] ?? CLIP_MIN_SECONDS) : secondsEach));
@@ -579,7 +590,7 @@ export async function makeSceneClips(
   // which framing a scene gets does not depend on the order they come back.
   const shoots = shootingPlan(scenes);
   console.log(`[scenes] shots: ${shoots.map((x) => `${x.shot}/${x.light}`).join(", ")}`);
-  const prompts = shoots.map((s) => promptFor(s, look));
+  const prompts = shoots.map((s) => promptFor(s, look, opts.drawn));
 
   // Every scene's picture started at once (a few at a time), so the pictures
   // are being made while the first clips are.
@@ -593,7 +604,7 @@ export async function makeSceneClips(
     for (; nextStill < scenes.length; nextStill++) {
       const i = nextStill;
       stills[i] = take()
-        .then(() => sceneStill(prompts[i], aspect))
+        .then(() => sceneStill(prompts[i], aspect, opts.drawn))
         .catch((e) => { console.warn(`[scenes] still ${i + 1}: ${e instanceof Error ? e.message : e}`); return null; })
         .finally(give);
     }
