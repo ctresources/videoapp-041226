@@ -339,6 +339,12 @@ export default function ProjectEditorPage() {
   const [editorStep, setEditorStep] = useState<2 | 3 | 4 | 5>(2);
   /** Whether the step named in the URL has already been honoured — see below. */
   const landingStepApplied = useRef(false);
+  // Spark Studio's look over the whole page while this is open (2026-12-12).
+  useEffect(() => {
+    const main = document.querySelector("main");
+    main?.classList.add("studio-skin");
+    return () => main?.classList.remove("studio-skin");
+  }, []);
   // Set once a render has been accepted, so the last steps can link straight
   // to the video rather than the whole My Content list.
   const [renderedVideoId, setRenderedVideoId] = useState<string | null>(null);
@@ -4990,7 +4996,7 @@ export default function ProjectEditorPage() {
               {!(script.blog_intro || script.blog_body) && (
                 <div className="flex flex-wrap items-center gap-2">
                   <BlogSocialButton projectId={project.id} />
-                  <SendToWebsiteButton projectId={project.id} />
+                  <SendToWebsiteButton projectId={project.id} openWhen={searchParams.get("web") === "1" && renderComplete} />
                 </div>
               )}
             </div>
@@ -5753,7 +5759,7 @@ export default function ProjectEditorPage() {
                       {/* With the article's other options (2026-11-05, the
                           owner's ask), not up by the Share Kit heading. */}
                       <BlogSocialButton projectId={project.id} />
-                      <SendToWebsiteButton projectId={project.id} />
+                      <SendToWebsiteButton projectId={project.id} openWhen={searchParams.get("web") === "1" && renderComplete} />
                     </>
                   )}
                   <button

@@ -117,6 +117,27 @@
   }
 }
 
+/* Spark Studio's skin (2026-12-12, Grok's design): the Create screens the
+   steps hand over to (blog, listings, camera, a reel) and the project page
+   take the studio's look. Looks only: every control is the same control. */
+.studio-skin { background: #fbf3e4; min-height: 100%; }
+.studio-skin .spark-cta-gradient,
+.studio-skin .spark-cta {
+  background: linear-gradient(135deg, #D4A24C, #BA7517);
+  color: #151517 !important;
+  font-weight: 700;
+  border-radius: 9999px;
+  box-shadow: 0 6px 18px rgba(186, 117, 23, .3);
+}
+.studio-skin .spark-cta:hover { background: linear-gradient(135deg, #DDB062, #A3660F); }
+.studio-skin .shadow-brand.rounded-2xl {
+  background: #fffdf8;
+  border-color: #ecdcbd;
+  border-radius: 22px;
+  box-shadow: none;
+}
+.studio-skin h1.font-display { color: #151517; }
+
 /* Spark Studio's voice wave (2026-12-12, Grok's design). */
 @keyframes studio-wave {
   0%, 100% { transform: scaleY(.2); }

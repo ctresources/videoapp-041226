@@ -1,4 +1,5 @@
 import { featureTopics, isSparkreelsMode } from "@/lib/sparkreels-mode";
+import { STUDIO_IDEAS, ideaText, shuffleIdeas } from "@/lib/studio/ideas";
 import { hasAdminPerks } from "@/lib/utils/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { perplexityChat } from "@/lib/api/perplexity";
@@ -138,6 +139,19 @@ export async function repeatsADraft(admin: Admin, userId: string, draftId: strin
 
 interface TopicIdea { topic: string; reason: string; kind: "video" | "blog" }
 
+/** `count` idea types from the library, each from a different topic area, in a random order. */
+function weeklyIdeaKinds(count: number, town: string): string[] {
+  // Not the listing ideas: a draft never names a specific property.
+  const cats = shuffleIdeas(STUDIO_IDEAS.length).map((i) => i.cat).filter((c, n, a) => c !== "listings" && a.indexOf(c) === n);
+  const out: string[] = [];
+  for (let n = 0; n < count; n++) {
+    const cat = cats[n % cats.length];
+    const [idea] = shuffleIdeas(1, [], STUDIO_IDEAS.filter((i) => i.cat === cat && i.how === "topic"));
+    if (idea) out.push(`${idea.title}: ${ideaText(idea.desc, town)}`);
+  }
+  return out;
+}
+
 /**
  * The topics, from the market, the season, what buyers ask AI, and anything
  * the agent asked for. Never repeats a recent title.
@@ -151,9 +165,13 @@ async function pickTopics(opts: {
   videos: number;
 }): Promise<TopicIdea[]> {
   const place = opts.city && opts.state ? `${opts.city}, ${opts.state}` : "the agent's area";
+  // Shuffled through Spark Studio's idea library, one topic area each
+  // (2026-12-12, the owner's ask): the first idea, which is the video, was
+  // always "the local market right now".
+  const kinds = weeklyIdeaKinds(opts.count, opts.city);
   const ask = opts.request?.trim()
     ? `The agent asked for: "${opts.request.trim().slice(0, 300)}". Every idea must follow that request.`
-    : `Mix them: one about the local market right now, one seasonal for ${opts.monthName}, one answering a question buyers or sellers in ${place} ask AI assistants.`;
+    : `Make each one fit its idea type, in this order:\n${kinds.map((k, n) => `${n + 1}. ${k}`).join("\n")}\nMake it timely for ${opts.monthName} where it fits.`;
   const content = opts.features ? await perplexityChat([
     {
       role: "system",

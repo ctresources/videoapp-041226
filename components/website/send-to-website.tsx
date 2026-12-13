@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ClipboardCopy, Copy, Globe, Loader2, MessageSquare, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { haloNewMessage, haloSmsHref, haloUpdateMessage } from "@/lib/website/send";
@@ -45,8 +45,16 @@ async function copy(text: string, what: string) {
 }
 
 /** The button. Put it anywhere a Spark has a project. */
-export function SendToWebsiteButton({ projectId, className }: { projectId: string; className?: string }) {
+export function SendToWebsiteButton({ projectId, className, openWhen }: {
+  projectId: string; className?: string;
+  /** Opens by itself once this turns true: Website picked on Spark Studio's Where step (2026-12-12). */
+  openWhen?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (openWhen && !opened.current) { opened.current = true; setOpen(true); }
+  }, [openWhen]);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}

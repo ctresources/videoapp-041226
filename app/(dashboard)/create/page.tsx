@@ -62,6 +62,8 @@ import {
 } from "@/components/studio/studio-ui";
 import { StudioStart, type StartTile } from "@/components/studio/studio-start";
 import { StudioReview, listToTags, saveReviewText, type ReviewText } from "@/components/studio/studio-review";
+import { IdeasForWeek, IdeasLibrary } from "@/components/studio/studio-ideas";
+import { STUDIO_IDEAS, ideaText, shuffleIdeas, type StudioIdea } from "@/lib/studio/ideas";
 
 const EMPTY_REVIEW: ReviewText = { title: "", hook: "", script: "", caption: "", tags: "" };
 import { photoBatchMessage, uploadVideoPhotos } from "@/lib/utils/upload-photo";
@@ -416,13 +418,16 @@ function CreatePageInner() {
    * over this page's own state and handlers. "off" is the page as it was, for
    * every route the steps don't cover (blog, listings, camera, a reel).
    */
-  const [studio, setStudio] = useState<"start" | "speak" | StudioStep | "off">("start");
+  const [studio, setStudio] = useState<"start" | "speak" | "ideas" | StudioStep | "off">("start");
   const studioRef = useRef(studio);
   studioRef.current = studio;
   /** Who is on screen, as the You step asks it. The avatar's two kinds are videoKind. */
   const [studioWho, setStudioWho] = useState<"camera" | "avatar" | "voice">("avatar");
   const [studioPlatforms, setStudioPlatforms] = useState<StudioPlatform[]>(["instagram"]);
   const [studioCustomize, setStudioCustomize] = useState(false);
+  /** Website (Halo or BoldTrail): Send to Website opens once the video is made. */
+  const [studioWebsite, setStudioWebsite] = useState(false);
+  const pasteWebRef = useRef(false);
   const [reviewText, setReviewText] = useState<ReviewText>(EMPTY_REVIEW);
   const [reviewOriginal, setReviewOriginal] = useState<ReviewText>(EMPTY_REVIEW);
   /** The brief the draft on Review was written from, so going back and on again only rewrites when it changed. */
@@ -437,6 +442,7 @@ function CreatePageInner() {
         const ok = saved.filter((p): p is StudioPlatform => STUDIO_PLATFORMS.some((s) => s.id === p));
         if (ok.length) setStudioPlatforms(ok);
       }
+      setStudioWebsite(localStorage.getItem("sr_studio_website") === "1");
     } catch { /* storage unavailable */ }
   }, []);
   // A new draft is what Review edits, from its first words.
@@ -2056,7 +2062,7 @@ function CreatePageInner() {
       });
       const data = await safeJson(res);
       if (!res.ok) throw new Error((data.error as string) || `Failed (${res.status})`);
-      router.push(`/create/${(data.project as { id: string }).id}?source=paste`);
+      router.push(`/create/${(data.project as { id: string }).id}?source=paste${pasteWebRef.current ? "&web=1" : ""}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -2270,7 +2276,7 @@ function CreatePageInner() {
    * is rewritten from the chosen script: waited for when the blog is what
    * they asked for, in the background when it is the video.
    */
-  async function makeFromChat(kind: "video" | "blog", changed: boolean, opts?: { setup?: boolean }) {
+  async function makeFromChat(kind: "video" | "blog", changed: boolean, opts?: { setup?: boolean; web?: boolean }) {
     if (!topicChat || chatMaking) return;
     const { projectId, hadBlog } = topicChat;
     const rewrite = () => fetch("/api/ai/blog", {
@@ -2302,7 +2308,7 @@ function CreatePageInner() {
     if (kind === "video") {
       if (changed && hadBlog) void rewrite();
       // From Spark Studio's Review the script is read already: on to the look.
-      router.push(`/create/${projectId}?source=location${opts?.setup ? "&step=3" : ""}`);
+      router.push(`/create/${projectId}?source=location${opts?.setup ? "&step=3" : ""}${opts?.web ? "&web=1" : ""}`);
       return;
     }
     setChatMaking(true);
@@ -3213,7 +3219,7 @@ function CreatePageInner() {
                 ideas opening the full list below (2026-10-31, the owner's
                 mockup). They were under the card before. Not while the topic
                 chat is open: it has its own quick changes. */}
-            {!tabPage && !chat && (
+            {!tabPage && !chat && !opts?.studio && (
               <div className={`mt-2.5 flex flex-wrap gap-1.5 ${topicOffClass}`} {...topicOffProps}>
                 {quickIdeas.map((idea) => (
                   <button
@@ -3935,7 +3941,7 @@ function CreatePageInner() {
 
   /** Next, step by step. Camera and Just my voice leave for their own pages here. */
   function studioNext() {
-    if (studio === "topic" || studio === "speak") {
+    if (studio === "topic" || studio === "speak" || studio === "ideas") {
       if (!locCustomTopic.trim()) { toast.error("Say or pick what the video is about."); return; }
       setStudio("you");
       return;
@@ -3981,18 +3987,31 @@ function CreatePageInner() {
     });
   }
 
+  /** An idea from the library: into the topic box, or to Listings & photos for the ones made from photos. */
+  function pickStudioIdea(idea: StudioIdea, advance: boolean) {
+    if (idea.how === "listing") { pickCreateCard("listing"); return; }
+    const text = ideaText(idea.topic, ideaTown);
+    setInputMode("script");
+    setLastSparkTab("script");
+    setLocCustomTopic(text);
+    setBriefWords(text);
+    setTopicTemplateRaw(null);
+    setSparkSeed((x) => ({ text, n: x.n + 1 }));
+    if (advance) setStudio("you");
+  }
+
   /**
-   * Do it for me: an idea it hasn't used lately, the agent's saved choices,
-   * straight to Review. The full idea library comes with Part 2.
+   * Do it for me: an idea from the library it hasn't used in the last 20,
+   * the agent's saved choices, straight to Review. Not always the market
+   * update (the owner's ask, 2026-12-12).
    */
   function doItForMe() {
     if (locGenerating) return;
     let recent: string[] = [];
     try { recent = JSON.parse(localStorage.getItem("sr_forme_recent") ?? "[]") as string[]; } catch { /* none */ }
-    const fresh = quickIdeas.filter((i) => !recent.includes(i));
-    const pool = fresh.length ? fresh : quickIdeas;
-    const idea = pool[Math.floor(Math.random() * pool.length)];
-    try { localStorage.setItem("sr_forme_recent", JSON.stringify([idea, ...recent.filter((r) => r !== idea)].slice(0, Math.max(1, quickIdeas.length - 1)))); } catch { /* storage unavailable */ }
+    const [pick] = shuffleIdeas(1, recent, STUDIO_IDEAS.filter((i) => i.how === "topic"));
+    const idea = ideaText(pick.topic, ideaTown);
+    try { localStorage.setItem("sr_forme_recent", JSON.stringify([pick.id, ...recent.filter((r) => r !== pick.id)].slice(0, 20))); } catch { /* storage unavailable */ }
     setInputMode("script");
     setLastSparkTab("script");
     setLocCustomTopic(idea);
@@ -4004,20 +4023,20 @@ function CreatePageInner() {
   }
 
   async function studioSpark() {
-    if (inputMode === "paste") { await handlePasteScript(); return; }
+    if (inputMode === "paste") { pasteWebRef.current = studioWebsite; await handlePasteScript(); pasteWebRef.current = false; return; }
     if (!topicChat || studioSparking) return;
     setStudioSparking(true);
     try {
       if (!(await saveReviewText(topicChat.projectId, reviewText))) return;
-      await makeFromChat("video", reviewText.script.trim() !== reviewOriginal.script.trim(), { setup: true });
+      await makeFromChat("video", reviewText.script.trim() !== reviewOriginal.script.trim(), { setup: true, web: studioWebsite });
     } finally {
       setStudioSparking(false);
     }
   }
 
   function renderStudio() {
-    const stepNo = { topic: 1, speak: 1, you: 2, script: 3, where: 4, review: 5 } as Record<string, number>;
-    const at = studio === "speak" ? "topic" : (studio as StudioStep);
+    const stepNo = { topic: 1, speak: 1, ideas: 1, you: 2, script: 3, where: 4, review: 5 } as Record<string, number>;
+    const at = studio === "speak" || studio === "ideas" ? "topic" : (studio as StudioStep);
     const preview = (
       <StudioPreview
         title={studioTitle}
@@ -4072,8 +4091,27 @@ function CreatePageInner() {
                         {renderComposer({ studio: true })}
                       </StudioCard>
                     )}
-                    {showIdeas && <div className="flex flex-col gap-3">{renderIdeasInner()}</div>}
+                    <StudioCard>
+                      <IdeasForWeek town={ideaTown} selectedText={locCustomTopic}
+                        onPick={(i) => pickStudioIdea(i, false)} onBrowse={() => setStudio("ideas")} />
+                    </StudioCard>
                   </div>
+                )}
+
+                {studio === "ideas" && (
+                  <IdeasLibrary
+                    town={ideaTown}
+                    onPick={(i) => pickStudioIdea(i, true)}
+                    onBack={() => setStudio("topic")}
+                    more={<>
+                      {!showIdeas && (
+                        <button type="button" onClick={() => setShowIdeas(true)} className="self-start text-[15px] font-bold text-[#BA7517] hover:underline">
+                          More ideas for {ideaTown || "your town"} →
+                        </button>
+                      )}
+                      {renderIdeasInner()}
+                    </>}
+                  />
                 )}
 
                 {studio === "you" && (
@@ -4119,7 +4157,7 @@ function CreatePageInner() {
 
                 {studio === "where" && (
                   <StudioCard title="Where will it post?" lead="Pick every place it goes.">
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                       {STUDIO_PLATFORMS.map((p) => {
                         const on = studioPlatforms.includes(p.id);
                         return (
@@ -4133,6 +4171,15 @@ function CreatePageInner() {
                           </button>
                         );
                       })}
+                      <button type="button" aria-pressed={studioWebsite}
+                        onClick={() => { const on = !studioWebsite; setStudioWebsite(on); try { localStorage.setItem("sr_studio_website", on ? "1" : "0"); } catch { /* storage unavailable */ } }}
+                        className={`relative flex flex-col items-center gap-2 rounded-[16px] border-2 px-2 py-4 text-[14px] font-bold text-[#151517] ${
+                          studioWebsite ? "border-[#BA7517] bg-[#fff4dc] shadow-[0_0_0_3px_rgba(212,162,76,.35)]" : "border-[#ecdcbd] bg-[#fffdf8] hover:border-[#D4A24C]"
+                        }`}>
+                        <Globe size={30} className="text-[#BA7517]" />
+                        Website
+                        <span className="-mt-1.5 text-[11.5px] font-semibold text-[#6b6254]">Halo or BoldTrail</span>
+                      </button>
                     </div>
 
                     <p className="mb-2 mt-6 text-[13px] font-bold text-[#6b6254]">Shape</p>
@@ -4194,7 +4241,7 @@ function CreatePageInner() {
                         { label: "Topic", value: studioTitle || "—", step: "topic" },
                         { label: "You", value: studioWhoLabel, step: "you" },
                         { label: "Script", value: studioScriptLabel, step: "script" },
-                        { label: "Where", value: `${studioPlatforms.map((p) => STUDIO_PLATFORMS.find((s) => s.id === p)?.label).join(", ") || "Nowhere yet"} · ${studioShapeLabel}`, step: "where" },
+                        { label: "Where", value: `${[...studioPlatforms.map((p) => STUDIO_PLATFORMS.find((s) => s.id === p)?.label), ...(studioWebsite ? ["Website"] : [])].join(", ") || "Nowhere yet"} · ${studioShapeLabel}`, step: "where" },
                       ]}
                       onEdit={(s) => setStudio(s)}
                       projectId={inputMode === "paste" ? null : topicChat?.projectId ?? null}
@@ -4218,12 +4265,13 @@ function CreatePageInner() {
               {studio !== "review" && !(studio === "script" && inputMode === "like") && (
                 <StudioActionBar
                   onBack={() => setStudio(
-                    studio === "speak" || studio === "topic" ? "start"
+                    studio === "ideas" ? "topic"
+                      : studio === "speak" || studio === "topic" ? "start"
                       : studio === "you" ? "topic" : studio === "script" ? "you" : "script",
                   )}
                   info={`Step ${stepNo[studio] ?? 1} of 5`}
                   onNext={studioNext}
-                  nextDisabled={(studio === "topic" || studio === "speak") && !locCustomTopic.trim()}
+                  nextDisabled={(studio === "topic" || studio === "speak" || studio === "ideas") && !locCustomTopic.trim()}
                   busy={locGenerating}
                   nextLabel={studio === "you" && studioWho === "camera" ? <>Open the camera <ArrowRight size={17} /></>
                     : studio === "you" && studioWho === "voice" ? <>Write my scenes <ArrowRight size={17} /></>
@@ -4259,6 +4307,7 @@ function CreatePageInner() {
     // step footer's width. The route opts out of the shared page padding, so
     // without this the content ran edge to edge — flush against the sidebar on
     // desktop and touching both screen edges on a phone.
+    <div className="studio-skin">
     <div className={`mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6 ${twoCols ? "lg:max-w-none lg:px-6" : ""} ${anyActionBar ? "pb-28" : "pb-6"}`}>
 
       {/* Settings banner — shown until profile is saved. Sparklee says it
@@ -6184,6 +6233,7 @@ function CreatePageInner() {
       )}
       </div>
 
+    </div>
     </div>
   );
 }
