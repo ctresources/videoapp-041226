@@ -6125,6 +6125,8 @@ function CreatePageInner() {
               brief={briefFields()}
               // Only for a script written from the attached page (2026-12-07).
               sourceUrl={cameraSource === "uploads" && cameraGeneratedScript ? linkFor(cameraLink, cameraPdfText) : undefined}
+              // The idea it's for, while the topic is still its words: its cards go on the take.
+              studioIdea={studioIdea && studioIdea.text === locCustomTopic.trim() ? studioIdea.id : undefined}
               onPhaseChange={setCameraPhase}
               onSaved={sellerReturn ? (s) => setSellerTakeId(s.videoId) : undefined}
               city={locCity || undefined}

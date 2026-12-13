@@ -99,6 +99,8 @@ export interface RecoveryRecord {
   purpose?: string;
   /** The link the script was written from (2026-12-07). */
   sourceUrl?: string;
+  /** The library idea it was recorded for (2026-12-13). */
+  idea?: string;
 }
 
 /** What is stored: the blob lives beside the rest rather than inside it. */

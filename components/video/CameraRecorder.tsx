@@ -133,7 +133,7 @@ function formatTime(s: number) {
   return `${m}:${sec}`;
 }
 
-export function CameraRecorder({ initialScreen = false, brief, city, state, initialScript, initialUnbranded = false, freestyle = false, scriptSourceAbove = false, noRewrite = false, initialShape, scriptLength, onScriptLengthChange, photos = [], behindClip = null, onBehindClipChange, scenesRequest = 0, scenesPhotoUrls = [], onScenesBusy, onScriptWords, setupHidden = false, behindYou, brollOff = false, onPhaseChange, onSaved, micTools = true, qaMode = false, simple = false, sourceUrl }: {
+export function CameraRecorder({ initialScreen = false, brief, city, state, initialScript, initialUnbranded = false, freestyle = false, scriptSourceAbove = false, noRewrite = false, initialShape, scriptLength, onScriptLengthChange, photos = [], behindClip = null, onBehindClipChange, scenesRequest = 0, scenesPhotoUrls = [], onScenesBusy, onScriptWords, setupHidden = false, behindYou, brollOff = false, onPhaseChange, onSaved, micTools = true, qaMode = false, simple = false, sourceUrl, studioIdea }: {
   city?: string; state?: string; initialScript?: string;
   /** Start with Record your screen on: chosen under the Camera/Teleprompter card on Create. */
   initialScreen?: boolean;
@@ -141,6 +141,8 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
   brief?: { audience?: string; tone?: string; purpose?: string };
   /** The link the script was written from (2026-12-07): saved for the description. */
   sourceUrl?: string;
+  /** The library idea the take is for (2026-12-13): its cards or chart go on after saving. */
+  studioIdea?: string;
   /**
    * No script at all — you talk, we keep what you said.
    *
@@ -1494,6 +1496,7 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
       purpose: brief?.purpose,
       // Only with a script read off the teleprompter; freestyle reads nothing.
       sourceUrl: promptScript.trim() ? sourceUrl : undefined,
+      idea: studioIdea,
     };
   }
 
@@ -1576,6 +1579,7 @@ export function CameraRecorder({ initialScreen = false, brief, city, state, init
         tone: record.tone,
         purpose: record.purpose,
         sourceUrl: record.sourceUrl,
+        idea: record.idea,
         // Same id on every attempt, so a retry of a save that already worked
         // returns that video rather than making another one.
         idempotencyKey: record.id,

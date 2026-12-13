@@ -38,6 +38,8 @@ import { geminiKey } from "@/lib/api/gemini";
 import { makeTakeTips } from "@/lib/video/take-tips";
 import { resolveSourceLink } from "@/lib/api/source-link";
 import { withSourceLinkDescription } from "@/lib/utils/source-link";
+import { cardOfIdea } from "@/lib/studio/cards";
+import { addCameraCards } from "@/lib/studio/camera-cards";
 
 // 300 since take tips (2026-11-15): they run after the reply, inside this budget.
 export const maxDuration = 300;
@@ -88,6 +90,8 @@ export async function POST(req: NextRequest) {
   let cameraPhotos: string[] = [];
   /** The link the script was written from (2026-12-07), as sent; checked below. */
   let sourceUrl = "";
+  /** The library idea it was recorded for, when that idea has cards or a chart (2026-12-13). */
+  let studioIdea: string | null = null;
 
   const contentType = req.headers.get("content-type") || "";
 
@@ -110,8 +114,10 @@ export async function POST(req: NextRequest) {
       tone?: string;
       purpose?: string;
       sourceUrl?: string;
+      idea?: string;
     };
     sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl : "";
+    studioIdea = typeof body.idea === "string" && cardOfIdea(body.idea) ? body.idea : null;
     brief = {
       audience: body.audience?.trim().slice(0, 120) || "",
       tone: body.tone?.trim().slice(0, 40) || "",
@@ -280,6 +286,7 @@ export async function POST(req: NextRequest) {
         source: isScreen ? "screen" : "teleprompter",
         ...(aiScenes && { motion: "scenes" }),
         ...(cameraPhotos.length > 0 && { camera_photos: cameraPhotos }),
+        ...(studioIdea && !isScreen && { studio_idea: studioIdea }),
       },
       idempotency_key: idempotencyKey,
     })
@@ -497,6 +504,12 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       console.error("[save-camera-recording] link write failed (non-fatal):", err);
     }
+  }
+
+  // The idea's cards or chart (2026-12-13), after the reply: transcribed for
+  // the timing, laid over the take, and the video pointed at the new file.
+  if (studioIdea && !isScreen) {
+    waitUntil(addCameraCards(admin, videoId, publicUrl, storagePath, aiScenes || cameraPhotos.length > 0));
   }
 
   // Take tips (2026-11-15): Gemini watches the take after the reply has gone.

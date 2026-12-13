@@ -33,8 +33,8 @@ ffmpeg.setFfmpegPath(ffmpegPath.path);
 const opentype = ((opentypeNs as unknown as { default?: typeof opentypeNs }).default ?? opentypeNs);
 
 // ── Grok's tokens ─────────────────────────────────────────────────────────────
-const GOLD = "#D4A24C";
-const AMBER = "#BA7517";
+const DEFAULT_GOLD = "#D4A24C";
+const DEFAULT_AMBER = "#BA7517";
 const INK = "#151517";
 const CARD = "#fffdf8";
 const LINE = "#ecdcbd";
@@ -278,11 +278,42 @@ function wrap(t: string, maxW: number, size: number, font: Font, lines = 2): str
   return [...out.slice(0, lines - 1), out.slice(lines - 1).join(" ")];
 }
 
-/** A tick inside a gold circle. */
-function tick(cx: number, cy: number, r: number): string {
-  return `<circle cx="${esc(cx)}" cy="${esc(cy)}" r="${esc(r)}" fill="${GOLD}"/>` +
+// ── Brand colour (2026-12-13, the owner's yes) ──────────────────────────────
+/**
+ * The accent the cards are drawn in: the agent's first real brand colour (not
+ * near-white or near-black), deepened if too pale to show on the cream card;
+ * Grok's gold when they have none. The card itself stays cream with dark text.
+ */
+interface Theme { gold: string; amber: string; light: string; on: string; onInk: string }
+const rgbOf = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hexOf = (c: number[]) => "#" + c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("");
+const mix = (h: string, to: number, t: number) => hexOf(rgbOf(h).map((v) => v + (to - v) * t));
+function lum(h: string): number {
+  const [r, g, b] = rgbOf(h).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const GOLD_THEME: Theme = { gold: DEFAULT_GOLD, amber: DEFAULT_AMBER, light: "#e2b862", on: INK, onInk: DEFAULT_GOLD };
+
+export function cardTheme(brand: (string | null)[] | null | undefined): Theme {
+  let c = (brand ?? []).find((x) => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) && lum(x) > 0.02 && lum(x) < 0.85) ?? null;
+  if (!c) return GOLD_THEME;
+  c = c.toLowerCase();
+  for (let i = 0; i < 6 && contrast(c, CARD) < 1.9; i++) c = mix(c, 0, 0.15);
+  return {
+    gold: c,
+    amber: mix(c, 0, 0.22),
+    light: mix(c, 255, 0.18),
+    on: contrast(c, "#ffffff") > contrast(c, INK) ? "#ffffff" : INK,
+    onInk: contrast(c, INK) >= 3 ? c : CARD,
+  };
+}
+
+/** A tick inside an accent circle. */
+function tick(cx: number, cy: number, r: number, th: Theme): string {
+  return `<circle cx="${esc(cx)}" cy="${esc(cy)}" r="${esc(r)}" fill="${th.gold}"/>` +
     `<path d="M${esc(cx - r * 0.45)} ${esc(cy + r * 0.02)} L${esc(cx - r * 0.1)} ${esc(cy + r * 0.38)} L${esc(cx + r * 0.5)} ${esc(cy - r * 0.35)}" ` +
-    `fill="none" stroke="${INK}" stroke-width="${esc(r * 0.28)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    `fill="none" stroke="${th.on}" stroke-width="${esc(r * 0.28)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 /**
@@ -290,7 +321,7 @@ function tick(cx: number, cy: number, r: number): string {
  * `width` pixels, on a cream card with Grok's line and a soft shadow.
  * `body` returns the inside and the card's height in design units.
  */
-async function cardPng(width: number, body: (u: number) => { svg: string; h: number; w?: number }, dest: string): Promise<{ w: number; h: number }> {
+async function cardPng(width: number, body: (u: number) => { svg: string; h: number; w?: number }, dest: string, th: Theme): Promise<{ w: number; h: number }> {
   const u = width / 420;
   const { svg, h, w = 420 } = body(u);
   const m = 18; // room for the shadow
@@ -299,7 +330,7 @@ async function cardPng(width: number, body: (u: number) => { svg: string; h: num
   const doc =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${w + m * 2} ${h + m * 2}">` +
     `<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.28"/></filter>` +
-    `<linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#e2b862"/><stop offset="0.5" stop-color="${GOLD}"/><stop offset="1" stop-color="${AMBER}"/></linearGradient></defs>` +
+    `<linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${th.light}"/><stop offset="0.5" stop-color="${th.gold}"/><stop offset="1" stop-color="${th.amber}"/></linearGradient></defs>` +
     `<rect x="${m}" y="${m}" width="${w}" height="${h}" rx="22" fill="${CARD}" fill-opacity="0.96" stroke="${LINE}" stroke-width="1.5" filter="url(#s)"/>` +
     `<g transform="translate(${m} ${m})">${svg}</g></svg>`;
   await sharp(Buffer.from(doc)).png().toFile(dest);
@@ -373,10 +404,10 @@ function needleAt(plan: { side: "buyer" | "balanced" | "seller" | null; months: 
   if (f === null || (plan.side && zone(f) !== plan.side)) f = plan.side === "buyer" ? 1 / 6 : plan.side === "seller" ? 5 / 6 : 0.5;
   return Math.min(0.95, Math.max(0.05, f));
 }
-const STACK = [GOLD, AMBER, INK, "#8f7b5c", "#c9b48d"];
-
-function framesFor(plan: Plan, s: Sentence[], end: number): Frame[] {
+function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
   const { bold, semi } = getFonts();
+  const GOLD = th.gold, AMBER = th.amber;
+  const STACK = [th.gold, th.amber, INK, mix(th.gold, 255, 0.45), "#c9b48d"];
   const startOf = (i: number) => s[i]?.start ?? 0;
   const endOf = (i: number) => s[i]?.end ?? end;
   const frames: Frame[] = [];
@@ -396,7 +427,7 @@ function framesFor(plan: Plan, s: Sentence[], end: number): Frame[] {
             let svg = words(plan.title, PAD, PAD + 26, fitSize(plan.title, 420 - PAD * 2, 28, bold, 18), bold, INK);
             shown.forEach((it, r) => {
               const cy = PAD + 58 + r * 42;
-              svg += tick(PAD + 14, cy, 14);
+              svg += tick(PAD + 14, cy, 14, th);
               svg += words(it.text, PAD + 40, cy + 8, fitSize(it.text, 420 - PAD * 2 - 40, 22, semi, 15), semi, INK);
             });
             return { svg, h: PAD + 44 + shown.length * 42 + PAD - 6 };
@@ -516,10 +547,10 @@ function framesFor(plan: Plan, s: Sentence[], end: number): Frame[] {
           const x = (420 - (wa + wb + orW)) / 2;
           const y = PAD, ph = 54;
           let svg = `<rect x="${esc(x)}" y="${y}" width="${esc(wa)}" height="${ph}" rx="27" fill="${GOLD}"/>`;
-          svg += words(plan.a, x + wa / 2, y + 34, size, bold, INK, "middle");
+          svg += words(plan.a, x + wa / 2, y + 34, size, bold, th.on, "middle");
           svg += words("or", x + wa + orW / 2, y + 33, 18, semi, MUTED, "middle");
           svg += `<rect x="${esc(x + wa + orW)}" y="${y}" width="${esc(wb)}" height="${ph}" rx="27" fill="${INK}"/>`;
-          svg += words(plan.b, x + wa + orW + wb / 2, y + 34, size, bold, GOLD, "middle");
+          svg += words(plan.b, x + wa + orW + wb / 2, y + 34, size, bold, th.onInk, "middle");
           return { svg, h: ph + PAD * 2 };
         },
       });
@@ -540,7 +571,7 @@ function framesFor(plan: Plan, s: Sentence[], end: number): Frame[] {
           const bw = bold.getAdvanceWidth(btn, bs) + 44;
           const by = PAD + 16 + lines.length * 34;
           svg += `<rect x="${esc(210 - bw / 2)}" y="${by}" width="${esc(bw)}" height="48" rx="24" fill="url(#g)"/>`;
-          svg += words(btn, 210, by + 31, bs, bold, INK, "middle");
+          svg += words(btn, 210, by + 31, bs, bold, th.on, "middle");
           return { svg, h: by + 48 + PAD };
         },
       });
@@ -803,11 +834,11 @@ function placement(W: number, H: number, backdrop: boolean): { cardW: number; x:
   return { cardW, x: (w) => Math.round(W - w - W * 0.03), y: Math.round(H * 0.07) };
 }
 
-async function overlay(video: Buffer, frames: Frame[], W: number, H: number, backdrop: boolean): Promise<Buffer> {
+async function overlay(video: Buffer, frames: Frame[], W: number, H: number, backdrop: boolean, th: Theme, aac = false): Promise<Buffer> {
   const dir = join(tmpdir(), `cards-${randomUUID()}`);
   await fs.mkdir(dir, { recursive: true });
   try {
-    const inPath = join(dir, "in.mp4");
+    const inPath = join(dir, aac ? "in.media" : "in.mp4");
     const outPath = join(dir, "out.mp4");
     await fs.writeFile(inPath, video);
     const place = placement(W, H, backdrop);
@@ -817,11 +848,11 @@ async function overlay(video: Buffer, frames: Frame[], W: number, H: number, bac
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
       const path = join(dir, `card-${i}.png`);
-      const size = await cardPng(place.cardW, (u) => f.draw(u, 1), path);
+      const size = await cardPng(place.cardW, (u) => f.draw(u, 1), path, th);
       const n = f.anim ? Math.min(Math.round(f.anim * 30), Math.floor((f.to - f.from) * 30) - 6) : 0;
       if (n >= 4) {
         await Promise.all(Array.from({ length: n }, (_, k) =>
-          cardPng(place.cardW, (u) => f.draw(u, k / n), join(dir, `card-${i}-${String(k).padStart(3, "0")}.png`))));
+          cardPng(place.cardW, (u) => f.draw(u, k / n), join(dir, `card-${i}-${String(k).padStart(3, "0")}.png`), th)));
         const still = f.from + n / 30;
         drawn.push({ path: join(dir, `card-${i}-%03d.png`), x: place.x(size.w), y: place.y, f: { ...f, to: still }, seq: true });
         drawn.push({ path, x: place.x(size.w), y: place.y, f: { ...f, from: still, fadeIn: false } });
@@ -851,7 +882,9 @@ async function overlay(video: Buffer, frames: Frame[], W: number, H: number, bac
         .outputOptions([
           "-map", "[outv]", "-map", "0:a?",
           "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p", "-threads", "0",
-          "-c:a", "copy",
+          // A camera take can be a browser WebM, whose sound MP4 won't hold as is.
+          ...(aac ? ["-c:a", "aac", "-b:a", "160k"] : ["-c:a", "copy"]),
+          "-movflags", "+faststart",
         ])
         .on("end", () => resolve())
         .on("error", (err, _o, stderr) => reject(new Error(`${err.message} ${String(stderr ?? "").slice(-400)}`)))
@@ -874,15 +907,21 @@ export async function addStudioCards(
   srt: string | null,
   dim: { width: number; height: number },
   backdrop: boolean,
+  /** A camera take: its sound is made AAC (it may be a WebM). */
+  camera = false,
 ): Promise<{ buf: Buffer; kind: CardKind; cards: number } | null> {
   const startedAt = Date.now();
   try {
-    const { data: v } = await admin.from("generated_videos").select("project_id, user_id").eq("id", videoId).maybeSingle();
-    const row = v as { project_id: string | null; user_id: string } | null;
-    if (!row?.project_id) return null;
-    const { data: p } = await admin.from("projects").select("ai_script").eq("id", row.project_id).maybeSingle();
-    const ideaId = ((p as { ai_script: Record<string, unknown> | null } | null)?.ai_script?.studio_idea ?? null) as string | null;
-    const kind = STUDIO_IDEAS.find((i) => i.id === ideaId)?.card;
+    const { data: v } = await admin.from("generated_videos").select("project_id, user_id, metadata").eq("id", videoId).maybeSingle();
+    const row = v as { project_id: string | null; user_id: string; metadata: Record<string, unknown> | null } | null;
+    if (!row) return null;
+    // A camera take carries its idea on the video; a made video on its draft.
+    let ideaId = typeof row.metadata?.studio_idea === "string" ? row.metadata.studio_idea : null;
+    if (!ideaId && row.project_id) {
+      const { data: p } = await admin.from("projects").select("ai_script").eq("id", row.project_id).maybeSingle();
+      ideaId = ((p as { ai_script: Record<string, unknown> | null } | null)?.ai_script?.studio_idea ?? null) as string | null;
+    }
+    const kind = cardOfIdea(ideaId);
     if (!kind) return null;
     if (!srt) {
       console.warn(`[studio-cards] ${videoId}: no captions to time the ${kind} card by; left off`);
@@ -892,8 +931,8 @@ export async function addStudioCards(
     if (sentences.length === 0) return null;
     const end = sentences[sentences.length - 1].end + 0.5;
 
-    const { data: prof } = await admin.from("profiles").select("full_name, company_name, phone, company_phone").eq("id", row.user_id).maybeSingle();
-    const pr = (prof ?? {}) as { full_name?: string | null; company_name?: string | null; phone?: string | null; company_phone?: string | null };
+    const { data: prof } = await admin.from("profiles").select("full_name, company_name, phone, company_phone, brand_colors").eq("id", row.user_id).maybeSingle();
+    const pr = (prof ?? {}) as { full_name?: string | null; company_name?: string | null; phone?: string | null; company_phone?: string | null; brand_colors?: string[] | null };
 
     let plan: Plan | null;
     if (kind === "name") {
@@ -906,9 +945,10 @@ export async function addStudioCards(
       console.warn(`[studio-cards] ${videoId}: nothing for a ${kind} card in this script; left off`);
       return null;
     }
-    const frames = framesFor(plan, sentences, end);
+    const th = cardTheme(pr.brand_colors);
+    const frames = framesFor(plan, sentences, end, th);
     if (frames.length === 0) return null;
-    const buf = await overlay(video, frames, dim.width, dim.height, backdrop);
+    const buf = await overlay(video, frames, dim.width, dim.height, backdrop, th, camera);
     console.log(`[studio-cards] ${videoId}: ${kind}, ${frames.length} card state(s), in ${Math.round((Date.now() - startedAt) / 1000)}s`);
     return { buf, kind, cards: frames.length };
   } catch (err) {
@@ -918,8 +958,14 @@ export async function addStudioCards(
 }
 
 /** For a local test: the frames a plan makes, drawn and laid over a video. */
-export async function testCards(video: Buffer, plan: Record<string, unknown>, srt: string, dim: { width: number; height: number }, backdrop: boolean): Promise<Buffer> {
+export async function testCards(video: Buffer, plan: Record<string, unknown>, srt: string, dim: { width: number; height: number }, backdrop: boolean, brand: string[] = [], aac = false): Promise<Buffer> {
   const sentences = beatsFromSrt(srt, 0, 500);
   const end = sentences[sentences.length - 1].end + 0.5;
-  return overlay(video, framesFor(plan as unknown as Plan, sentences, end), dim.width, dim.height, backdrop);
+  const th = cardTheme(brand);
+  return overlay(video, framesFor(plan as unknown as Plan, sentences, end, th), dim.width, dim.height, backdrop, th, aac);
+}
+
+/** The card a library idea carries, if any. */
+export function cardOfIdea(ideaId: string | null | undefined): CardKind | null {
+  return STUDIO_IDEAS.find((i) => i.id === ideaId)?.card ?? null;
 }
