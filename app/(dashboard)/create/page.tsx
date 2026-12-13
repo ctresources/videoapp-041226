@@ -64,6 +64,7 @@ import { StudioStart, type StartTile } from "@/components/studio/studio-start";
 import { StudioReview, listToTags, saveReviewText, type ReviewText } from "@/components/studio/studio-review";
 import { IdeasForWeek, IdeasLibrary } from "@/components/studio/studio-ideas";
 import { STUDIO_IDEAS, ideaText, shuffleIdeas, type StudioIdea } from "@/lib/studio/ideas";
+import { catImg } from "@/components/studio/studio-ideas";
 
 const EMPTY_REVIEW: ReviewText = { title: "", hook: "", script: "", caption: "", tags: "" };
 import { photoBatchMessage, uploadVideoPhotos } from "@/lib/utils/upload-photo";
@@ -565,6 +566,7 @@ function CreatePageInner() {
     location_city: string | null; location_state: string | null;
     default_cta: string | null; market_years: string | null;
     onboarding_done?: boolean | null;
+    avatar_url?: string | null; photo_tall_url?: string | null; photo_wide_url?: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -575,7 +577,7 @@ function CreatePageInner() {
         if (!user) return;
         const { data } = await supabase
           .from("profiles")
-          .select("full_name, company_name, location_city, location_state, default_cta, market_years, onboarding_done")
+          .select("full_name, company_name, location_city, location_state, default_cta, market_years, onboarding_done, avatar_url, photo_tall_url, photo_wide_url")
           .eq("id", user.id)
           .single();
         if (data) setCtaProfile(data as typeof ctaProfile);
@@ -3913,6 +3915,14 @@ function CreatePageInner() {
     : videoKind === "avatar" ? "My AI avatar · Full screen" : "My AI avatar · In a circle";
   const studioScriptLabel = inputMode === "paste" ? "My own script" : inputMode === "like" ? "Like a video I love" : "Sparklee writes it";
   const studioShapeLabel = studioVertical ? "Vertical 9:16" : "Horizontal 16:9";
+  // Pictures on the steps (2026-12-13): their own headshot, and one that fits the topic.
+  const studioPhoto = studioVertical
+    ? ctaProfile?.photo_tall_url || ctaProfile?.avatar_url || ctaProfile?.photo_wide_url || null
+    : ctaProfile?.photo_wide_url || ctaProfile?.avatar_url || ctaProfile?.photo_tall_url || null;
+  const pickedIdea = studioIdea && studioIdea.text === locCustomTopic.trim() ? STUDIO_IDEAS.find((i) => i.id === studioIdea.id) : undefined;
+  const studioScene = pickedIdea ? catImg(pickedIdea.cat) : "/studio/cat-market.webp";
+  const studioWhoImg = studioWho === "camera" ? "/studio/camera.webp" : studioWho === "voice" ? "/studio/voice.webp" : "/studio/avatar.webp";
+  const studioScriptImg = inputMode === "paste" ? "/studio/paste-own.webp" : inputMode === "like" ? "/studio/copy-video.webp" : "/studio/sparklee-writes.webp";
   const firstSentence = (s: string) => (s.trim().match(/^[^.!?]+[.!?]?/)?.[0] ?? "").trim();
   const reviewValue: ReviewText = inputMode === "paste"
     ? { title: pasteTitle, hook: pasteHook, script: pasteScript, caption: "", tags: "" }
@@ -4069,6 +4079,8 @@ function CreatePageInner() {
         vertical={studioVertical}
         platforms={studioPlatforms}
         shapeLabel={studioShapeLabel}
+        photo={studioPhoto}
+        scene={studioScene}
       />
     );
     const wantsVertical = !studioVertical && studioPlatforms.some((p) => p === "instagram" || p === "tiktok");
@@ -4111,9 +4123,16 @@ function CreatePageInner() {
                         <div className="rounded-[20px] bg-[#fffdf8] p-2">{renderComposer({ studio: true })}</div>
                       </div>
                     ) : (
-                      <StudioCard title="What's your video about?" lead="Type it, say it, or pick an idea.">
-                        {renderComposer({ studio: true })}
-                      </StudioCard>
+                      <section className="overflow-hidden rounded-[24px] border-2 border-[#ecdcbd] bg-[#fffdf8] sm:grid sm:grid-cols-[220px_minmax(0,1fr)]">
+                        <span className="relative block aspect-[16/9] w-full bg-[#f3e2bd] sm:aspect-auto sm:h-full">
+                          <Image src="/studio/speak-it.webp" alt="" fill sizes="(min-width: 640px) 220px, 100vw" className="object-cover" priority />
+                        </span>
+                        <div className="min-w-0 p-5 sm:p-[26px]">
+                          <h2 className="font-display text-[26px] font-bold leading-tight text-[#151517] sm:text-[30px]">What&apos;s your video about?</h2>
+                          <p className="mb-[18px] mt-1.5 text-[16px] text-[#6b6254]">Type it, say it, or pick an idea.</p>
+                          {renderComposer({ studio: true })}
+                        </div>
+                      </section>
                     )}
                     <StudioCard>
                       <IdeasForWeek town={ideaTown} selectedText={locCustomTopic}
@@ -4187,11 +4206,18 @@ function CreatePageInner() {
                         return (
                           <button key={p.id} type="button" aria-pressed={on}
                             onClick={() => setPlatforms(on ? studioPlatforms.filter((x) => x !== p.id) : [...studioPlatforms, p.id])}
-                            className={`relative flex flex-col items-center gap-2 rounded-[16px] border-2 px-2 py-4 text-[14px] font-bold text-[#151517] ${
+                            className={`relative flex flex-col items-center gap-2 rounded-[16px] border-2 px-2 py-3 text-[14px] font-bold text-[#151517] ${
                               on ? "border-[#BA7517] bg-[#fff4dc] shadow-[0_0_0_3px_rgba(212,162,76,.35)]" : "border-[#ecdcbd] bg-[#fffdf8] hover:border-[#D4A24C]"
                             }`}>
-                            <PlatformLogo id={p.id} size={30} />
-                            {p.label}
+                            {/* Its own shape: tall, wide or square. */}
+                            <span className="flex h-[60px] items-center">
+                              <span className={`relative block overflow-hidden rounded-[6px] bg-[#f3e2bd] ${
+                                p.id === "instagram" || p.id === "tiktok" ? "h-[58px] w-[33px]" : p.id === "linkedin" ? "h-[46px] w-[46px]" : "h-[38px] w-[66px]"
+                              }`}>
+                                <Image src={studioScene} alt="" fill sizes="66px" className="object-cover" />
+                              </span>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5"><PlatformLogo id={p.id} size={18} />{p.label}</span>
                           </button>
                         );
                       })}
@@ -4200,8 +4226,12 @@ function CreatePageInner() {
                         className={`relative flex flex-col items-center gap-2 rounded-[16px] border-2 px-2 py-4 text-[14px] font-bold text-[#151517] ${
                           studioWebsite ? "border-[#BA7517] bg-[#fff4dc] shadow-[0_0_0_3px_rgba(212,162,76,.35)]" : "border-[#ecdcbd] bg-[#fffdf8] hover:border-[#D4A24C]"
                         }`}>
-                        <Globe size={30} className="text-[#BA7517]" />
-                        Website
+                        <span className="flex h-[60px] items-center">
+                          <span className="relative block h-[38px] w-[66px] overflow-hidden rounded-[6px] bg-[#f3e2bd]">
+                            <Image src="/studio/website.webp" alt="" fill sizes="66px" className="object-cover" />
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5"><Globe size={18} className="text-[#BA7517]" />Website</span>
                         <span className="-mt-1.5 text-[11.5px] font-semibold text-[#6b6254]">Halo or BoldTrail</span>
                       </button>
                     </div>
@@ -4211,7 +4241,12 @@ function CreatePageInner() {
                       {([false, true] as const).map((v) => (
                         <ChoiceCard key={String(v)} selected={studioVertical === v} onClick={() => setShape(v)}
                           title={v ? "Vertical" : "Horizontal"} desc={v ? "Reels, Shorts, TikTok" : "YouTube, Facebook, websites"}
-                          media={<div className="flex h-full items-center justify-center"><span className={`rounded-[6px] border-[3px] border-[#151517] ${v ? "h-[54px] w-[30px]" : "h-[38px] w-[64px]"}`} /></div>} />
+                          media={<div className="flex h-full items-center justify-center">
+                            <span className={`relative overflow-hidden rounded-[8px] border-[3px] border-[#151517] bg-[#2a2a2e] ${v ? "h-[104px] w-[59px]" : "h-[66px] w-[118px]"}`}>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={(v ? ctaProfile?.photo_tall_url : ctaProfile?.photo_wide_url) || studioPhoto || "/studio/avatar.webp"} alt="" className="h-full w-full object-cover" />
+                            </span>
+                          </div>} />
                       ))}
                     </div>
                     {wantsVertical && (
@@ -4262,10 +4297,10 @@ function CreatePageInner() {
                     ) : (
                     <StudioReview
                       rows={[
-                        { label: "Topic", value: studioTitle || "—", step: "topic" },
-                        { label: "You", value: studioWhoLabel, step: "you" },
-                        { label: "Script", value: studioScriptLabel, step: "script" },
-                        { label: "Where", value: `${[...studioPlatforms.map((p) => STUDIO_PLATFORMS.find((s) => s.id === p)?.label), ...(studioWebsite ? ["Website"] : [])].join(", ") || "Nowhere yet"} · ${studioShapeLabel}`, step: "where" },
+                        { label: "Topic", value: studioTitle || "—", step: "topic", img: studioScene },
+                        { label: "You", value: studioWhoLabel, step: "you", img: studioWhoImg },
+                        { label: "Script", value: studioScriptLabel, step: "script", img: studioScriptImg },
+                        { label: "Where", value: `${[...studioPlatforms.map((p) => STUDIO_PLATFORMS.find((s) => s.id === p)?.label), ...(studioWebsite ? ["Website"] : [])].join(", ") || "Nowhere yet"} · ${studioShapeLabel}`, step: "where", img: "/studio/website.webp" },
                       ]}
                       onEdit={(s) => setStudio(s)}
                       projectId={inputMode === "paste" ? null : topicChat?.projectId ?? null}

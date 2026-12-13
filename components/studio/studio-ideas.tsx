@@ -12,6 +12,7 @@ import { StudioCard } from "./studio-ui";
  */
 
 const catLabel = (c: IdeaCat) => IDEA_CATS.find((x) => x.id === c)?.label ?? "";
+export const catImg = (c: IdeaCat) => IDEA_CATS.find((x) => x.id === c)?.img ?? "/studio/cat-market.webp";
 
 export function IdeasForWeek({ town, selectedText, onPick, onBrowse }: {
   town: string;
@@ -37,10 +38,13 @@ export function IdeasForWeek({ town, selectedText, onPick, onBrowse }: {
           const on = ideaText(idea.topic, town) === selectedText.trim();
           return (
             <button key={idea.id} type="button" onClick={() => onPick(idea)} aria-pressed={on}
-              className={`flex items-center justify-between gap-2 rounded-[14px] border-2 px-3.5 py-2.5 text-left ${
+              className={`flex items-center gap-3 rounded-[14px] border-2 p-2 pr-3.5 text-left ${
                 on ? "border-[#BA7517] bg-[#fff4dc]" : "border-[#ecdcbd] bg-[#fffdf8] hover:border-[#D4A24C]"
               }`}>
-              <span className="min-w-0">
+              <span className="relative h-[54px] w-[68px] flex-none overflow-hidden rounded-[10px] bg-[#f3e2bd]">
+                <Image src={catImg(idea.cat)} alt="" fill sizes="68px" className="object-cover" />
+              </span>
+              <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-bold text-[#151517]">{idea.title}</span>
                 <span className="block text-[12.5px] text-[#6b6254]">{catLabel(idea.cat)}</span>
               </span>

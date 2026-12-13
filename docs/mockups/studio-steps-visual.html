@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spark Studio steps: pictures on every step (mockup)</title>
+<style>
+  :root { --ink:#151517; --soft:#6b6254; --gold:#D4A24C; --amber:#BA7517; --rule:#ecdcbd; --card:#fffdf8; --tint:#fff4dc; --page:#f8f0e3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); font-family:Inter, "Segoe UI", Arial, sans-serif; color:var(--ink); }
+  .wrap { max-width:1180px; margin:0 auto; padding:28px 20px 80px; }
+  h1 { font-family:Georgia, serif; font-size:30px; margin:0 0 4px; }
+  .note { color:var(--soft); font-size:15px; margin:0 0 26px; }
+  .frame { background:#fbf5ea; border:2px dashed #d9c49c; border-radius:24px; padding:22px; margin-bottom:38px; }
+  .tag { display:inline-block; background:var(--ink); color:var(--gold); font-weight:800; font-size:13px; padding:5px 12px; border-radius:99px; margin-bottom:14px; }
+  /* stepper with little pictures */
+  .stepper { display:flex; gap:10px; margin-bottom:18px; }
+  .st { flex:1; display:flex; align-items:center; gap:9px; background:#fff; border:2px solid var(--rule); border-radius:14px; padding:6px 10px 6px 6px; font-weight:700; font-size:14px; color:var(--soft); }
+  .st img { width:38px; height:38px; border-radius:10px; object-fit:cover; }
+  .st.on { border-color:var(--amber); color:var(--ink); box-shadow:0 0 0 3px rgba(212,162,76,.3); }
+  .st.done { color:var(--ink); }
+  .st.done img { outline:3px solid var(--gold); }
+  .grid { display:grid; grid-template-columns:1fr 300px; gap:18px; align-items:start; }
+  .card { background:var(--card); border:1.5px solid var(--rule); border-radius:22px; padding:20px; }
+  .card h2 { font-family:Georgia, serif; font-size:26px; margin:0 0 14px; }
+  /* hero for Topic */
+  .hero { display:grid; grid-template-columns:240px 1fr; gap:0; border-radius:22px; overflow:hidden; background:var(--ink); }
+  .hero img { width:100%; height:100%; object-fit:cover; display:block; }
+  .hero .r { padding:22px; color:#f3e6cf; }
+  .hero h2 { color:var(--gold); margin:0 0 12px; font-family:Georgia, serif; font-size:28px; }
+  .mic { width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg,#c8922f,#2f6f7a); display:flex; align-items:center; justify-content:center; color:#fff; font-size:28px; margin-bottom:12px; }
+  .type { background:#fffdf8; border-radius:14px; padding:12px 14px; color:#9a8f7c; font-size:15px; }
+  .ideas { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px; }
+  .idea { display:flex; gap:10px; align-items:center; background:#fff; border:2px solid var(--rule); border-radius:14px; padding:7px; }
+  .idea img { width:64px; height:52px; border-radius:10px; object-fit:cover; }
+  .idea b { font-size:15px; display:block; }
+  .idea span { font-size:12.5px; color:var(--soft); }
+  /* big photo choice cards */
+  .choices { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .pc { position:relative; border-radius:18px; overflow:hidden; border:3px solid transparent; aspect-ratio:3/4; background:#000; }
+  .pc img { width:100%; height:100%; object-fit:cover; display:block; }
+  .pc .lab { position:absolute; left:0; right:0; bottom:0; padding:40px 14px 14px; background:linear-gradient(transparent, rgba(0,0,0,.72)); color:#fff; font-weight:800; font-size:19px; }
+  .pc.on { border-color:var(--gold); box-shadow:0 0 0 4px rgba(212,162,76,.35); }
+  .pc .ck { position:absolute; top:10px; right:10px; width:30px; height:30px; border-radius:50%; background:var(--gold); color:var(--ink); font-weight:900; display:flex; align-items:center; justify-content:center; }
+  .pills { display:flex; gap:6px; margin-top:8px; }
+  .pill { background:rgba(255,255,255,.92); color:var(--ink); border-radius:99px; font-size:12.5px; padding:4px 10px; font-weight:700; }
+  .pill.on { background:var(--gold); }
+  /* where */
+  .plats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .pl { background:#fff; border:2px solid var(--rule); border-radius:16px; padding:10px; text-align:center; font-weight:800; font-size:14px; }
+  .pl.on { border-color:var(--amber); background:var(--tint); box-shadow:0 0 0 3px rgba(212,162,76,.3); }
+  .pl .sh { margin:0 auto 8px; border-radius:6px; overflow:hidden; background:#ddd; }
+  .pl .sh img { width:100%; height:100%; object-fit:cover; display:block; }
+  .tall { width:42px; height:74px; } .wide { width:96px; height:54px; } .sq { width:62px; height:62px; }
+  .logo { display:inline-block; width:18px; height:18px; border-radius:5px; vertical-align:-4px; margin-right:5px; }
+  /* review */
+  .rows { border:1.5px solid var(--rule); border-radius:16px; overflow:hidden; background:#fff; }
+  .row { display:flex; align-items:center; gap:12px; padding:9px 12px; border-top:1px solid var(--rule); }
+  .row:first-child { border-top:0; }
+  .row img { width:52px; height:52px; border-radius:12px; object-fit:cover; }
+  .row b { flex:1; font-size:15.5px; }
+  .row a { color:var(--amber); font-weight:700; font-size:14px; }
+  .spark { margin:16px auto 0; display:block; border:0; border-radius:99px; padding:13px 34px; font-weight:800; font-size:17px; background:linear-gradient(135deg,var(--gold),var(--amber)); color:var(--ink); }
+  /* live preview */
+  .pv { background:var(--card); border:1.5px solid var(--rule); border-radius:22px; padding:16px; }
+  .pv h4 { margin:0 0 10px; font-size:12px; letter-spacing:.12em; color:var(--amber); }
+  .screen { position:relative; border:6px solid var(--ink); border-radius:16px; overflow:hidden; aspect-ratio:16/9; background:#000; }
+  .screen > img { width:100%; height:100%; object-fit:cover; display:block; }
+  .screen .face { position:absolute; left:8%; bottom:10%; width:30%; aspect-ratio:1; border-radius:50%; border:3px solid var(--gold); overflow:hidden; }
+  .screen .face img { width:100%; height:100%; object-fit:cover; }
+  .pv .t { font-family:Georgia, serif; font-weight:700; font-size:18px; margin:12px 0 8px; }
+  .chip { display:inline-block; background:var(--ink); color:var(--gold); font-size:12.5px; font-weight:700; border-radius:99px; padding:4px 10px; margin-right:5px; }
+  .chip.l { background:var(--tint); color:var(--ink); }
+  .was { font-size:13px; color:var(--soft); margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Spark Studio: a picture on every step</h1>
+  <p class="note">Mockup only. Same cream and gold. The words and buttons stay the same; pictures are added.</p>
+
+  <!-- ===== 1 TOPIC ===== -->
+  <div class="frame">
+    <span class="tag">1 · Topic</span>
+    <div class="stepper">
+      <div class="st on"><img src="../../public/studio/speak-it.webp">Topic</div>
+      <div class="st"><img src="../../public/studio/avatar.webp">You</div>
+      <div class="st"><img src="../../public/studio/sparklee-writes.webp">Script</div>
+      <div class="st"><img src="../../public/studio/website.webp">Where</div>
+      <div class="st"><img src="../../public/studio/quick-reels.webp">Review</div>
+    </div>
+    <div class="grid">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="hero">
+          <img src="../../public/studio/speak-it.webp" alt="">
+          <div class="r">
+            <h2>What's your video about?</h2>
+            <div class="mic">🎙</div>
+            <div class="type">Try: "Why agents need to show up in AI answers"</div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Ideas for this week</h2>
+          <div class="ideas">
+            <div class="idea"><img src="../../public/studio/cat-brand.webp"><div><b>This or That</b><span>Personal brand</span></div></div>
+            <div class="idea"><img src="../../public/studio/cat-leads.webp"><div><b>Why Your Home Didn't Sell</b><span>Lead generation</span></div></div>
+            <div class="idea"><img src="../../public/studio/cat-sellers.webp"><div><b>Seller Prep Checklist</b><span>Seller education</span></div></div>
+            <div class="idea"><img src="../../public/studio/cat-market.webp"><div><b>Monthly Market Update</b><span>Market updates</span></div></div>
+            <div class="idea"><img src="../../public/studio/cat-brand.webp"><div><b>Agent Life Bloopers</b><span>Personal brand</span></div></div>
+            <div class="idea"><img src="../../public/studio/cat-buyers.webp"><div><b>Buying a Home in 8 Steps</b><span>Buyer education</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pv">
+        <h4>LIVE PREVIEW</h4>
+        <div class="screen"><img src="../../public/studio/cat-market.webp"><div class="face"><img src="../../public/studio/avatar.webp"></div></div>
+        <div class="t">Your video</div>
+        <span class="chip">Horizontal 16:9</span><span class="chip l">Instagram</span>
+        <div class="was">Your own photo in the circle (was a grey figure)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2 YOU ===== -->
+  <div class="frame">
+    <span class="tag">2 · You</span>
+    <div class="stepper">
+      <div class="st done"><img src="../../public/studio/speak-it.webp">Topic</div>
+      <div class="st on"><img src="../../public/studio/avatar.webp">You</div>
+      <div class="st"><img src="../../public/studio/sparklee-writes.webp">Script</div>
+      <div class="st"><img src="../../public/studio/website.webp">Where</div>
+      <div class="st"><img src="../../public/studio/quick-reels.webp">Review</div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>How do you want to show up?</h2>
+        <div class="choices">
+          <div class="pc"><img src="../../public/studio/camera.webp"><div class="lab">Me on camera</div></div>
+          <div class="pc on"><img src="../../public/studio/avatar.webp"><div class="ck">✓</div><div class="lab">My AI avatar<div class="pills"><span class="pill on">In a circle</span><span class="pill">Full screen</span></div></div></div>
+          <div class="pc"><img src="../../public/studio/voice.webp"><div class="lab">Just my voice</div></div>
+        </div>
+      </div>
+      <div class="pv">
+        <h4>LIVE PREVIEW</h4>
+        <div class="screen"><img src="../../public/studio/cat-market.webp"><div class="face"><img src="../../public/studio/avatar.webp"></div></div>
+        <div class="t">Your video</div>
+        <span class="chip">Horizontal 16:9</span><span class="chip l">Instagram</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3 SCRIPT ===== -->
+  <div class="frame">
+    <span class="tag">3 · Script</span>
+    <div class="stepper">
+      <div class="st done"><img src="../../public/studio/speak-it.webp">Topic</div>
+      <div class="st done"><img src="../../public/studio/avatar.webp">You</div>
+      <div class="st on"><img src="../../public/studio/sparklee-writes.webp">Script</div>
+      <div class="st"><img src="../../public/studio/website.webp">Where</div>
+      <div class="st"><img src="../../public/studio/quick-reels.webp">Review</div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Who writes the script?</h2>
+        <div class="choices">
+          <div class="pc on"><img src="../../public/studio/sparklee-writes.webp"><div class="ck">✓</div><div class="lab">Sparklee writes it</div></div>
+          <div class="pc"><img src="../../public/studio/paste-own.webp"><div class="lab">Paste my own</div></div>
+          <div class="pc"><img src="../../public/studio/copy-video.webp"><div class="lab">Copy a video I love</div></div>
+        </div>
+      </div>
+      <div class="pv">
+        <h4>LIVE PREVIEW</h4>
+        <div class="screen"><img src="../../public/studio/cat-market.webp"><div class="face"><img src="../../public/studio/avatar.webp"></div></div>
+        <div class="t">Your video</div>
+        <span class="chip">Horizontal 16:9</span><span class="chip l">Instagram</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 4 WHERE ===== -->
+  <div class="frame">
+    <span class="tag">4 · Where</span>
+    <div class="stepper">
+      <div class="st done"><img src="../../public/studio/speak-it.webp">Topic</div>
+      <div class="st done"><img src="../../public/studio/avatar.webp">You</div>
+      <div class="st done"><img src="../../public/studio/sparklee-writes.webp">Script</div>
+      <div class="st on"><img src="../../public/studio/website.webp">Where</div>
+      <div class="st"><img src="../../public/studio/quick-reels.webp">Review</div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Where will it post?</h2>
+        <div class="plats">
+          <div class="pl on"><div class="sh tall"><img src="../../public/studio/cat-market.webp"></div><span class="logo" style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)"></span>Instagram</div>
+          <div class="pl"><div class="sh tall"><img src="../../public/studio/cat-market.webp"></div><span class="logo" style="background:#000"></span>TikTok</div>
+          <div class="pl on"><div class="sh wide"><img src="../../public/studio/cat-market.webp"></div><span class="logo" style="background:#ff0000"></span>YouTube</div>
+          <div class="pl"><div class="sh wide"><img src="../../public/studio/cat-market.webp"></div><span class="logo" style="background:#1877f2"></span>Facebook</div>
+          <div class="pl"><div class="sh sq"><img src="../../public/studio/cat-market.webp"></div><span class="logo" style="background:#0a66c2"></span>LinkedIn</div>
+          <div class="pl"><div class="sh wide"><img src="../../public/studio/cat-market.webp"></div><span class="logo" style="background:#e60023"></span>Pinterest</div>
+          <div class="pl"><div class="sh wide"><img src="../../public/studio/website.webp"></div><span class="logo" style="background:var(--amber)"></span>Website</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+          <div class="pl"><div class="sh tall" style="width:60px;height:106px"><img src="../../public/studio/avatar.webp"></div>Vertical</div>
+          <div class="pl on"><div class="sh wide" style="width:170px;height:96px"><img src="../../public/studio/avatar.webp"></div>Horizontal</div>
+        </div>
+      </div>
+      <div class="pv">
+        <h4>LIVE PREVIEW</h4>
+        <div class="screen"><img src="../../public/studio/cat-market.webp"><div class="face"><img src="../../public/studio/avatar.webp"></div></div>
+        <div class="t">Your video</div>
+        <span class="chip">Horizontal 16:9</span><span class="chip l">Instagram</span><span class="chip l">YouTube</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 5 REVIEW ===== -->
+  <div class="frame">
+    <span class="tag">5 · Review</span>
+    <div class="stepper">
+      <div class="st done"><img src="../../public/studio/speak-it.webp">Topic</div>
+      <div class="st done"><img src="../../public/studio/avatar.webp">You</div>
+      <div class="st done"><img src="../../public/studio/sparklee-writes.webp">Script</div>
+      <div class="st done"><img src="../../public/studio/website.webp">Where</div>
+      <div class="st on"><img src="../../public/studio/quick-reels.webp">Review</div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Ready to spark?</h2>
+        <div class="rows">
+          <div class="row"><img src="../../public/studio/cat-listings.webp"><b>Everything near my new listing: schools, shopping and commute</b><a>Edit</a></div>
+          <div class="row"><img src="../../public/studio/avatar.webp"><b>My AI avatar · In a circle</b><a>Edit</a></div>
+          <div class="row"><img src="../../public/studio/sparklee-writes.webp"><b>Sparklee writes it</b><a>Edit</a></div>
+          <div class="row"><img src="../../public/studio/website.webp"><b>Instagram · Horizontal 16:9</b><a>Edit</a></div>
+        </div>
+        <button class="spark">Spark it ✨</button>
+      </div>
+      <div class="pv">
+        <h4>LIVE PREVIEW</h4>
+        <div class="screen"><img src="../../public/studio/cat-listings.webp"><div class="face"><img src="../../public/studio/avatar.webp"></div></div>
+        <div class="t">Everything near my new listing</div>
+        <span class="chip">Horizontal 16:9</span><span class="chip l">Instagram</span>
+        <div class="was">Picture matches the topic; your photo in the circle</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

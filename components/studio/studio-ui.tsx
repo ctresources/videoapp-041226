@@ -18,12 +18,13 @@ export const STUDIO = {
 };
 
 export type StudioStep = "topic" | "you" | "script" | "where" | "review";
-export const STUDIO_STEPS: { id: StudioStep; label: string }[] = [
-  { id: "topic", label: "Topic" },
-  { id: "you", label: "You" },
-  { id: "script", label: "Script" },
-  { id: "where", label: "Where" },
-  { id: "review", label: "Review" },
+// A picture on every step (2026-12-13, docs/mockups/studio-steps-visual.html).
+export const STUDIO_STEPS: { id: StudioStep; label: string; img: string }[] = [
+  { id: "topic", label: "Topic", img: "/studio/speak-it.webp" },
+  { id: "you", label: "You", img: "/studio/avatar.webp" },
+  { id: "script", label: "Script", img: "/studio/sparklee-writes.webp" },
+  { id: "where", label: "Where", img: "/studio/website.webp" },
+  { id: "review", label: "Review", img: "/studio/quick-reels.webp" },
 ];
 
 export const goldGradient = "bg-[linear-gradient(135deg,#D4A24C,#BA7517)]";
@@ -31,30 +32,32 @@ export const goldGradient = "bg-[linear-gradient(135deg,#D4A24C,#BA7517)]";
 export function StudioStepper({ current, onJump }: { current: StudioStep; onJump: (s: StudioStep) => void }) {
   const at = STUDIO_STEPS.findIndex((s) => s.id === current);
   return (
-    <nav aria-label="Steps" className="mb-5 flex items-center gap-1.5">
+    <nav aria-label="Steps" className="mb-5 grid grid-cols-5 gap-2">
       {STUDIO_STEPS.map((s, i) => {
         const done = i < at;
         const now = i === at;
         return (
-          <div key={s.id} className={`flex items-center gap-1.5 ${i < STUDIO_STEPS.length - 1 ? "flex-1" : ""}`}>
-            <button
-              type="button"
-              disabled={!done}
-              onClick={() => onJump(s.id)}
-              aria-current={now ? "step" : undefined}
-              className="flex items-center gap-1.5 disabled:cursor-default"
-            >
-              <span className={`flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full text-[14px] font-bold ${
-                now ? `${goldGradient} text-[#151517]` : done ? "bg-[#151517] text-[#D4A24C]" : "bg-[#efe3c8] text-[#6b6254]"
-              }`}>
-                {done ? <Check size={15} strokeWidth={3} /> : i + 1}
-              </span>
-              <span className={`text-[13.5px] ${now ? "font-bold text-[#151517]" : "hidden font-medium text-[#6b6254] sm:inline"}`}>{s.label}</span>
-            </button>
-            {i < STUDIO_STEPS.length - 1 && (
-              <span className={`h-[3px] min-w-[8px] flex-1 rounded ${done ? "bg-[#D4A24C]" : "bg-[#efe3c8]"}`} />
-            )}
-          </div>
+          <button
+            key={s.id}
+            type="button"
+            disabled={!done}
+            onClick={() => onJump(s.id)}
+            aria-current={now ? "step" : undefined}
+            aria-label={s.label}
+            className={`flex items-center justify-center gap-2 rounded-[14px] border-2 bg-[#fffdf8] p-1.5 text-left disabled:cursor-default sm:justify-start sm:pr-3 ${
+              now ? "border-[#BA7517] shadow-[0_0_0_3px_rgba(212,162,76,.3)]" : done ? "border-[#D4A24C] hover:bg-[#fff4dc]" : "border-[#ecdcbd]"
+            }`}
+          >
+            <span className="relative h-[40px] w-[40px] flex-none overflow-hidden rounded-[10px] bg-[#f3e2bd]">
+              <Image src={s.img} alt="" fill sizes="40px" className={`object-cover ${!now && !done ? "opacity-60" : ""}`} />
+              {done && (
+                <span className="absolute inset-0 flex items-center justify-center bg-[rgba(21,21,23,.5)] text-[#D4A24C]">
+                  <Check size={18} strokeWidth={3} />
+                </span>
+              )}
+            </span>
+            <span className={`hidden truncate text-[14.5px] sm:inline ${now ? "font-bold text-[#151517]" : done ? "font-semibold text-[#151517]" : "font-medium text-[#6b6254]"}`}>{s.label}</span>
+          </button>
         );
       })}
     </nav>
@@ -83,7 +86,7 @@ export function StudioCard({ title, lead, children, className = "" }: { title?: 
   );
 }
 
-/** A big picture card: one choice of a few. */
+/** A big picture card: one choice of a few. The Start screen's look (2026-12-13). */
 export function ChoiceCard({ selected, img, imgAlt = "", media, title, desc, onClick, children, badge, disabled }: {
   selected?: boolean; img?: string; imgAlt?: string; media?: ReactNode; title: ReactNode; desc?: ReactNode;
   onClick: () => void; children?: ReactNode; badge?: ReactNode; disabled?: boolean;
@@ -96,24 +99,24 @@ export function ChoiceCard({ selected, img, imgAlt = "", media, title, desc, onC
       aria-disabled={disabled || undefined}
       onClick={() => { if (!disabled) onClick(); }}
       onKeyDown={(e) => { if (!disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onClick(); } }}
-      className={`relative block w-full cursor-pointer rounded-[18px] border-2 p-3 text-left text-[#151517] transition-all ${
+      className={`relative flex w-full cursor-pointer flex-col items-center overflow-hidden rounded-[24px] border-2 pb-5 text-center text-[#151517] transition-all ${
         selected
           ? "border-[#BA7517] bg-[#fff4dc] shadow-[0_0_0_3px_rgba(212,162,76,.35)]"
-          : "border-[#ecdcbd] bg-[#fffdf8] hover:-translate-y-0.5 hover:border-[#D4A24C] hover:shadow-[0_8px_20px_rgba(186,117,23,.18)]"
+          : "border-[#ecdcbd] bg-[#fffdf8] hover:-translate-y-[3px] hover:border-[#D4A24C] hover:shadow-[0_12px_26px_rgba(186,117,23,.22)]"
       } ${disabled ? "opacity-60" : ""}`}
     >
       {selected && (
-        <span className="absolute right-2.5 top-2.5 z-10 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#BA7517] text-white">
-          <Check size={15} strokeWidth={3} />
+        <span className="absolute right-3 top-3 z-10 flex h-[30px] w-[30px] items-center justify-center rounded-full bg-[#BA7517] text-white shadow">
+          <Check size={17} strokeWidth={3} />
         </span>
       )}
-      {badge && <span className="absolute left-2.5 top-2.5 z-10">{badge}</span>}
-      <div className="relative h-[150px] overflow-hidden rounded-[12px] bg-[#f3e2bd]">
-        {media ?? (img && <Image src={img} alt={imgAlt} fill sizes="(min-width: 1024px) 260px, 50vw" className="object-cover" />)}
+      {badge && <span className="absolute left-3 top-3 z-10">{badge}</span>}
+      <div className={`relative w-full overflow-hidden bg-[#f3e2bd] ${media ? "h-[130px]" : "aspect-[4/3]"}`}>
+        {media ?? (img && <Image src={img} alt={imgAlt} fill sizes="(min-width: 1024px) 280px, 100vw" className="object-cover" />)}
       </div>
-      <div className="mb-0.5 mt-2.5 text-[18px] font-bold">{title}</div>
-      {desc && <div className="text-[14px] leading-snug text-[#6b6254]">{desc}</div>}
-      {children}
+      <div className="mt-4 px-4 font-display text-[22px] font-bold leading-tight sm:text-[24px]">{title}</div>
+      {desc && <div className="mt-1.5 px-4 text-[14.5px] leading-[1.45] text-[#6b6254]">{desc}</div>}
+      {children && <div className="flex justify-center px-3">{children}</div>}
     </div>
   );
 }
@@ -228,9 +231,13 @@ export function PlatformLogo({ id, size = 20 }: { id: StudioPlatform; size?: num
 }
 
 /** A sample of the video being set up. Says it is a sample. */
-export function StudioPreview({ title, line, who, vertical, platforms, shapeLabel }: {
+export function StudioPreview({ title, line, who, vertical, platforms, shapeLabel, photo, scene }: {
   title: string; line: string; who: "circle" | "full" | "camera" | "voice"; vertical: boolean;
   platforms: StudioPlatform[]; shapeLabel: string;
+  /** Their own headshot, in place of the grey figure (2026-12-13). */
+  photo?: string | null;
+  /** A picture that fits the topic, behind them. */
+  scene?: string;
 }) {
   const badge = who === "camera" ? "On camera" : who === "voice" ? "Voice over" : "AI avatar";
   return (
@@ -238,12 +245,16 @@ export function StudioPreview({ title, line, who, vertical, platforms, shapeLabe
       <p className="mb-3 text-[12px] font-bold tracking-[0.08em] text-[#BA7517]">LIVE PREVIEW</p>
       <div className={`relative mx-auto overflow-hidden rounded-[20px] border-[5px] border-[#151517] bg-[#151517] shadow-[0_10px_26px_rgba(21,21,23,.3)] ${vertical ? "aspect-[9/16] w-[190px]" : "aspect-video w-full max-w-[320px]"}`}>
         <div className="absolute inset-0 bg-[linear-gradient(160deg,#e9c88a,#8a5a1c)]">
-          {(who === "full" || who === "camera") && (
-            <Person className="absolute bottom-0 left-1/2 -translate-x-1/2" scale={vertical ? 2.4 : 1.7} />
+          {scene && <Image src={scene} alt="" fill sizes="320px" className="object-cover" />}
+          {(who === "full" || who === "camera") && (photo
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            : <Person className="absolute bottom-0 left-1/2 -translate-x-1/2" scale={vertical ? 2.4 : 1.7} />
           )}
           {who === "circle" && (
-            <div className="absolute bottom-[56px] left-2.5 flex h-[60px] w-[60px] items-end justify-center overflow-hidden rounded-full border-[3px] border-[#D4A24C] bg-[#2a2a2e]">
-              <Person scale={1} />
+            <div className={`absolute bottom-[56px] left-2.5 flex items-end justify-center overflow-hidden rounded-full border-[3px] border-[#D4A24C] bg-[#2a2a2e] ${photo ? "h-[78px] w-[78px]" : "h-[60px] w-[60px]"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : <Person scale={1} />}
             </div>
           )}
           {who === "voice" && (

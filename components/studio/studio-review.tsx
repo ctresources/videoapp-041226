@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { Loader2, RotateCcw, Sparkles } from "lucide-react";
@@ -39,7 +40,7 @@ export async function saveReviewText(projectId: string, v: ReviewText, platforms
 const QUICK = ["Shorter", "More casual", "Stronger hook"];
 
 export function StudioReview({ rows, onEdit, projectId, writing, value, original, onChange, platforms, withPosts, onSpark, sparking }: {
-  rows: { label: string; value: string; step: StudioStep }[];
+  rows: { label: string; value: string; step: StudioStep; img?: string }[];
   onEdit: (s: StudioStep) => void;
   /** The draft, once written. Null for your own pasted script (saved on Spark it). */
   projectId: string | null;
@@ -86,8 +87,13 @@ export function StudioReview({ rows, onEdit, projectId, writing, value, original
     <StudioCard title="Ready to spark?" lead="Take a quick look. Tap Edit to change anything.">
       <div className="overflow-hidden rounded-[18px] border-2 border-[#ecdcbd] bg-[#fffaf0]">
         {rows.map((r, i) => (
-          <div key={r.label} className={`flex items-center gap-3 px-4 py-3.5 ${i ? "border-t border-[#ecdcbd]" : ""}`}>
-            <span className="w-[92px] flex-none text-[13px] font-bold text-[#6b6254]">{r.label}</span>
+          <div key={r.label} className={`flex items-center gap-3 px-3 py-2.5 ${i ? "border-t border-[#ecdcbd]" : ""}`}>
+            {r.img && (
+              <span className="relative h-[52px] w-[52px] flex-none overflow-hidden rounded-[12px] bg-[#f3e2bd]">
+                <Image src={r.img} alt="" fill sizes="52px" className="object-cover" />
+              </span>
+            )}
+            <span className="hidden w-[64px] flex-none text-[13px] font-bold text-[#6b6254] sm:block">{r.label}</span>
             <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#151517]">{r.value}</span>
             <button type="button" onClick={() => onEdit(r.step)} className="text-[14px] font-bold text-[#BA7517] underline">Edit</button>
           </div>
