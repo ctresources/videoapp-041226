@@ -14,6 +14,7 @@ import { makeCinematicClips, type CinematicClip } from "@/lib/api/cinematic-clip
 import { CINEMATIC_DISCLOSURE } from "@/lib/utils/ai-made";
 import { checkMode, checkVideo, recordCheck, remakeProblem, scriptFor, type CheckResult } from "@/lib/video/video-check";
 import { waitUntil } from "@vercel/functions";
+import { addStudioCards } from "@/lib/studio/cards";
 
 /** Adds "Photos animated with AI." to the video's YouTube description, once. */
 async function discloseAnimatedPhotos(admin: ReturnType<typeof createAdminClient>, videoId: string) {
@@ -433,6 +434,17 @@ export async function storeVideoDetailed(
     if (!brollApplied && !seeThrough && srtPath && opts.dimension) {
       const withSubs = await burnSubtitles(processed, srtPath, opts.dimension.width, opts.dimension.height);
       if (withSubs) { processed = withSubs; changed = true; }
+    }
+    // On-screen cards from a library idea (2026-12-13, lib/studio/cards.ts):
+    // over the finished picture and captions, timed by the captions, and
+    // before the opener, which would shift every time after it.
+    if (!seeThrough && opts.dimension) {
+      const carded = await addStudioCards(admin, videoId, processed, srt ?? opts.cachedSrt ?? null, opts.dimension, brollApplied);
+      if (carded) {
+        processed = carded.buf;
+        changed = true;
+        await mergeMetadata(admin, videoId, { studio_cards: { kind: carded.kind, states: carded.cards } });
+      }
     }
     // The agent in front of the home, first (2026-10-24): after the circle and
     // captions are made, so both stay in time with the speech, and before the

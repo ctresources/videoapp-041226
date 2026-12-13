@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>On-screen cards — Spark Studio part 3 (mockup)</title>
+<style>
+  :root { --gold:#D4A24C; --amber:#BA7517; --ink:#151517; --cream:#fbf3e4; --card:#fffdf8; --line:#ecdcbd; --muted:#6b6254; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--cream); color: var(--ink); margin: 0; padding: 32px; }
+  h1 { font-family: "Playfair Display", Georgia, serif; font-size: 30px; margin: 0 0 6px; }
+  h2 { font-family: "Playfair Display", Georgia, serif; font-size: 22px; margin: 34px 0 14px; }
+  .note { color: var(--muted); font-size: 16px; margin: 0; max-width: 900px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 300px); gap: 22px; }
+  .item p { margin: 8px 2px 0; font-size: 15px; color: var(--muted); }
+  .item b { color: var(--ink); }
+  /* The card, as it sits over the video */
+  .stage { height: 230px; border-radius: 18px; background: linear-gradient(160deg,#7d6a5b,#3b2f28); display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .c { background: rgba(255,253,248,.96); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px; width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .c h4 { font-family: "Playfair Display", Georgia, serif; font-size: 18px; margin: 0 0 8px; }
+  .row { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; padding: 4px 0; }
+  .tick { width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: var(--ink); font-size: 13px; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .empty { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); }
+  .dim { color: #b9ad97; }
+  .count { display: flex; align-items: center; gap: 14px; }
+  .count .n { font-family: "Playfair Display", Georgia, serif; font-size: 64px; line-height: 1; color: var(--amber); font-weight: 800; }
+  .count .t { font-size: 19px; font-weight: 700; }
+  .myth { position: relative; text-align: center; padding: 18px 10px; }
+  .myth .t { font-size: 20px; font-weight: 700; }
+  .myth .x { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #D7262B; font-size: 110px; font-weight: 900; opacity: .85; line-height: 1; }
+  .myth .tag { font-size: 12px; letter-spacing: .1em; font-weight: 800; color: #D7262B; }
+  .tl { display: flex; justify-content: space-between; position: relative; margin-top: 10px; }
+  .tl:before { content: ""; position: absolute; left: 10px; right: 10px; top: 9px; height: 3px; background: var(--line); }
+  .tl .fill { position: absolute; left: 10px; top: 9px; height: 3px; width: 55%; background: var(--gold); }
+  .tl .s { position: relative; text-align: center; font-size: 12px; font-weight: 700; width: 60px; }
+  .tl .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--gold); margin: 0 auto 6px; border: 3px solid var(--card); }
+  .tl .s.later .dot { background: var(--line); }
+  .tl .s.later { color: #b9ad97; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center; }
+  .vs .h { font-weight: 800; font-size: 15px; border-bottom: 2px solid var(--gold); padding-bottom: 4px; }
+  .vs .v { font-family: "Playfair Display", Georgia, serif; font-size: 22px; font-weight: 800; }
+  .vs .l { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .tot { display: flex; align-items: center; gap: 10px; justify-content: center; }
+  .pill { background: var(--gold); border-radius: 999px; padding: 12px 18px; font-weight: 800; font-size: 17px; }
+  .pill.b { background: var(--ink); color: var(--gold); }
+  .or { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-size: 18px; }
+  .cta { text-align: center; }
+  .cta .t { font-family: "Playfair Display", Georgia, serif; font-size: 21px; font-weight: 800; margin-bottom: 10px; }
+  .btn { display: inline-block; background: linear-gradient(90deg,#e2b862,#D4A24C,#BA7517); border-radius: 999px; padding: 10px 18px; font-weight: 800; }
+  .qr { display: flex; gap: 14px; align-items: center; }
+  .qrbox { width: 92px; height: 92px; border-radius: 10px; background:
+      repeating-linear-gradient(90deg,#151517 0 6px,#fff 6px 12px), #fff; background-blend-mode: multiply;
+      -webkit-mask: repeating-linear-gradient(0deg,#000 0 6px,rgba(0,0,0,.35) 6px 12px); border: 6px solid #fff; outline: 1px solid var(--line); }
+  .qr .t { font-weight: 800; font-size: 17px; }
+  .qr .u { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .lower { align-self: flex-end; width: auto; display: flex; gap: 10px; align-items: center; padding: 10px 16px; }
+  .lower .bar { width: 5px; align-self: stretch; background: var(--gold); border-radius: 3px; }
+  .lower .t { font-family: "Playfair Display", Georgia, serif; font-size: 20px; font-weight: 800; }
+  .lower .s { font-size: 12px; color: var(--muted); font-weight: 600; }
+  /* Placement */
+  .phones { display: flex; gap: 26px; flex-wrap: wrap; }
+  .phone { width: 210px; height: 373px; border-radius: 26px; overflow: hidden; position: relative; border: 7px solid var(--ink); background: linear-gradient(180deg,#b9a690,#6f5c4f); }
+  .wide { width: 373px; height: 210px; border-radius: 20px; overflow: hidden; position: relative; border: 7px solid var(--ink); background: linear-gradient(160deg,#a7c3cf,#58707a); }
+  .face { position: absolute; left: 50%; top: 27%; transform: translate(-50%,-50%); width: 92px; height: 120px; border-radius: 46px 46px 34px 34px; background: radial-gradient(circle at 50% 38%, #e9c3a0 0 34%, #3b2a22 35% 60%, #5a4a42 61%); }
+  .phone .mini { position: absolute; left: 12px; right: 12px; top: 49%; }
+  .mini .c { padding: 9px 11px; border-radius: 14px; }
+  .mini .row { font-size: 11px; padding: 2px 0; }
+  .mini .tick, .mini .empty { width: 14px; height: 14px; font-size: 9px; }
+  .mini h4 { font-size: 13px; margin-bottom: 4px; }
+  .capt { position: absolute; left: 10px; right: 10px; bottom: 34px; text-align: center; color: #fff; font-weight: 800; font-size: 13px; text-shadow: 0 1px 3px #000; }
+  .circle { position: absolute; left: 12px; bottom: 12px; width: 70px; height: 70px; border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 50% 40%, #e9c3a0 0 30%, #3b2a22 31% 55%, #5a4a42 56%); }
+  .wide .mini { position: absolute; right: 12px; top: 14px; width: 170px; }
+  .wide .capt { bottom: 12px; left: 100px; }
+  .cap2 { font-size: 14px; color: var(--muted); margin-top: 8px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>On-screen cards</h1>
+  <p class="note">They go on avatar videos made from these ideas. Each card comes up as that line is said, and items tick on one at a time. The words come from your script, with nothing added.</p>
+
+  <h2>The cards</h2>
+  <div class="grid">
+    <div class="item">
+      <div class="stage"><div class="c"><h4>Before you list</h4>
+        <div class="row"><span class="tick">✓</span>Deep clean</div>
+        <div class="row"><span class="tick">✓</span>Fix sticking doors</div>
+        <div class="row dim"><span class="empty"></span>Fresh neutral paint</div></div></div>
+      <p><b>Checklist</b> · Seller Prep Checklist</p>
+    </div>
+    <div class="item">
+      <div class="stage"><div class="c count"><span class="n">3</span><span class="t">Old kitchen cabinets</span></div></div>
+      <p><b>Countdown</b> · What Not to Fix</p>
+    </div>
+    <div class="item">
+      <div class="stage"><div class="c myth"><div class="tag">MYTH</div><div class="t">You need 20% down</div><div class="x">✕</div></div></div>
+      <p><b>Big X over the myth</b> · Myth Busters</p>
+    </div>
+    <div class="item">
+      <div class="stage"><div class="c"><h4>Contract to closing</h4>
+        <div class="tl"><div class="fill"></div>
+          <div class="s"><div class="dot"></div>Day 1</div><div class="s"><div class="dot"></div>Day 10</div>
+          <div class="s later"><div class="dot"></div>Day 21</div><div class="s later"><div class="dot"></div>Day 30</div></div></div></div>
+      <p><b>Timeline</b> · Contract to Closing, Listing Launch Plan</p>
+    </div>
+    <div class="item">
+      <div class="stage"><div class="c vs">
+        <div class="h">Lansdale</div><div class="h">North Wales</div>
+        <div><div class="v">$415K</div><div class="l">Median price</div></div><div><div class="v">$389K</div><div class="l">Median price</div></div>
+        <div><div class="v">12</div><div class="l">Days on market</div></div><div><div class="v">9</div><div class="l">Days on market</div></div></div></div>
+      <p><b>Side by side</b> · Town vs. Town, Rent vs. Buy</p>
+    </div>
+    <div class="item">
+      <div class="stage"><div class="c tot"><span class="pill">Pool</span><span class="or">or</span><span class="pill b">Bigger yard</span></div></div>
+      <p><b>This or that</b> · This or That</p>
+    </div>
+    <div class="item">
+      <div class="stage"><div class="c cta"><div class="t">What's your home worth?</div><span class="btn">Text me · 610-555-0100</span></div></div>
+      <p><b>Call to action</b> · What's Your Home Worth?</p>
+    </div>
+    <div class="item">
+      <div class="stage"><div class="c qr"><div class="qrbox"></div><div><div class="t">Get the free buyer guide</div><div class="u">Scan with your phone camera</div></div></div></div>
+      <p><b>QR code</b> · Free Buyer Guide</p>
+    </div>
+    <div class="item">
+      <div class="stage" style="align-items:flex-end;justify-content:flex-start"><div class="c lower"><span class="bar"></span><div><div class="t">Hi, I'm Your Name</div><div class="s">Your Brokerage</div></div></div></div>
+      <p><b>Name on screen</b> · Welcome Video for New Leads</p>
+    </div>
+  </div>
+
+  <h2>Where they sit</h2>
+  <div class="phones">
+    <div>
+      <div class="phone"><div class="face"></div>
+        <div class="mini"><div class="c"><h4>Before you list</h4><div class="row"><span class="tick">✓</span>Deep clean</div><div class="row dim"><span class="empty"></span>Fresh paint</div></div></div>
+        <div class="capt">Start with a deep clean</div></div>
+      <div class="cap2">Full avatar: under your face,<br>above the captions</div>
+    </div>
+    <div>
+      <div class="phone" style="background:linear-gradient(180deg,#c9d7c1,#6f8a63)">
+        <div class="mini" style="top:12%"><div class="c"><h4>Before you list</h4><div class="row"><span class="tick">✓</span>Deep clean</div><div class="row dim"><span class="empty"></span>Fresh paint</div></div></div>
+        <div class="circle"></div><div class="capt" style="left:90px">Start with a deep clean</div></div>
+      <div class="cap2">Avatar in circle: top,<br>clear of the circle</div>
+    </div>
+    <div>
+      <div class="wide"><div class="face" style="left:30%;top:45%"></div>
+        <div class="mini"><div class="c"><h4>Before you list</h4><div class="row"><span class="tick">✓</span>Deep clean</div><div class="row dim"><span class="empty"></span>Fresh paint</div></div></div>
+        <div class="capt">Start with a deep clean</div></div>
+      <div class="cap2">Horizontal: to the side</div>
+    </div>
+  </div>
+</body>
+</html>

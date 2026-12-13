@@ -384,6 +384,8 @@ function CreatePageInner() {
   const [listingPrice, setListingPrice] = useState("");
   /** A listing idea's look (Spark Studio part 3): the Photo reel opens with its effect. */
   const [ideaLook, setIdeaLook] = useState<{ look: VideoLook; n: number } | null>(null);
+  /** The library idea the topic came from, and its words: its cards only count while the topic is still those words. */
+  const [studioIdea, setStudioIdea] = useState<{ id: string; text: string } | null>(null);
   const [locCity, setLocCity] = useState("");
   const [locState, setLocState] = useState("");
   const [profileHomeState, setProfileHomeState] = useState("");
@@ -4005,6 +4007,7 @@ function CreatePageInner() {
       return;
     }
     const text = ideaText(idea.topic, ideaTown);
+    setStudioIdea({ id: idea.id, text });
     setInputMode("script");
     setLastSparkTab("script");
     setLocCustomTopic(text);
@@ -4025,6 +4028,7 @@ function CreatePageInner() {
     try { recent = JSON.parse(localStorage.getItem("sr_forme_recent") ?? "[]") as string[]; } catch { /* none */ }
     const [pick] = shuffleIdeas(1, recent, STUDIO_IDEAS.filter((i) => i.how === "topic"));
     const idea = ideaText(pick.topic, ideaTown);
+    setStudioIdea({ id: pick.id, text: idea });
     try { localStorage.setItem("sr_forme_recent", JSON.stringify([pick.id, ...recent.filter((r) => r !== pick.id)].slice(0, 20))); } catch { /* storage unavailable */ }
     setInputMode("script");
     setLastSparkTab("script");
@@ -4045,7 +4049,9 @@ function CreatePageInner() {
     if (!topicChat || studioSparking) return;
     setStudioSparking(true);
     try {
-      if (!(await saveReviewText(topicChat.projectId, reviewText, studioPlatforms))) return;
+      // The idea goes with it only while the topic is still its words; null clears an old one.
+      const ideaId = studioIdea && studioIdea.text === locCustomTopic.trim() ? studioIdea.id : null;
+      if (!(await saveReviewText(topicChat.projectId, reviewText, studioPlatforms, ideaId))) return;
       await makeFromChat("video", reviewText.script.trim() !== reviewOriginal.script.trim(), { setup: true, web: studioWebsite });
     } finally {
       setStudioSparking(false);

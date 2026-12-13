@@ -16,6 +16,8 @@ import type { VideoLook } from "@/lib/video/video-look";
 
 export type IdeaCat = "listings" | "market" | "buyers" | "sellers" | "brand" | "leads";
 export type IdeaFormat = "Reel" | "Slideshow" | "Talking head";
+/** On-screen cards over an avatar video (part 3, lib/studio/cards.ts). */
+export type CardKind = "checklist" | "countdown" | "myths" | "timeline" | "compare" | "choice" | "cta" | "name";
 
 export interface StudioIdea {
   id: string;
@@ -29,6 +31,8 @@ export interface StudioIdea {
   later?: string;
   /** A "listing" idea's Photo reel look, when it has its own effect. */
   look?: Partial<VideoLook>;
+  /** The on-screen card an avatar video from this idea gets. */
+  card?: CardKind;
 }
 
 export const IDEA_CATS: { id: IdeaCat; label: string; img: string }[] = [
@@ -80,8 +84,8 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "What this week's mortgage rates mean for buyers.", topic: "What this week's mortgage rates mean for buyers in {town}",
     later: "An animated mortgage-rate gauge" },
   { id: "town-vs-town", cat: "market", format: "Slideshow", how: "topic", title: "Town vs. Town",
-    desc: "{town} compared with a nearby town, stat by stat.", topic: "{town} vs. a nearby town: which is the better buy?",
-    later: "Side-by-side stats on screen" },
+    desc: "{town} and a nearby town, stat by stat, side by side on screen.", topic: "{town} vs. a nearby town: which is the better buy?",
+    card: "compare" },
   { id: "budget-buys", cat: "market", format: "Slideshow", how: "topic", title: "What Your Budget Buys",
     desc: "What one budget buys in {town} and the towns around it.", topic: "What $500,000 buys in {town} right now" },
   { id: "buyers-sellers-market", cat: "market", format: "Talking head", how: "topic", title: "Buyer's or Seller's Market?",
@@ -109,17 +113,17 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "What inspectors check and the issues they find most.", topic: "What happens at a home inspection",
     later: "Zoom-ins on common issues" },
   { id: "myth-busters", cat: "buyers", format: "Talking head", how: "topic", title: "First-Time Buyer Myth Busters",
-    desc: "Common myths, like needing 20% down, set straight.", topic: "First-time buyer myths, like needing 20% down",
-    later: "A big X over each myth" },
+    desc: "Common myths, like needing 20% down, each crossed out with a big X.", topic: "First-time buyer myths, like needing 20% down",
+    card: "myths" },
   { id: "appraisal-gap", cat: "buyers", format: "Slideshow", how: "topic", title: "How Appraisal Gaps Work",
     desc: "What happens when the appraisal comes in low.", topic: "How appraisal gaps work and what buyers can do",
     later: "An animated number line" },
   { id: "contract-closing", cat: "buyers", format: "Slideshow", how: "topic", title: "Contract to Closing Timeline",
-    desc: "Day 1 to closing day, step by step.", topic: "What happens from contract to closing",
-    later: "An animated 30-day calendar" },
+    desc: "Day 1 to closing day, with a timeline filling in on screen.", topic: "What happens from contract to closing",
+    card: "timeline" },
   { id: "rent-vs-buy", cat: "buyers", format: "Slideshow", how: "topic", title: "Rent vs. Buy",
-    desc: "Renting and buying in {town} compared.", topic: "Rent vs. buy in {town}: what makes sense now",
-    later: "Local numbers animating side by side" },
+    desc: "Renting and buying in {town}, the numbers side by side on screen.", topic: "Rent vs. buy in {town}: what makes sense now",
+    card: "compare" },
 
   // ── Seller education ──
   { id: "how-i-price", cat: "sellers", format: "Talking head", how: "topic", title: "How I Price Your Home",
@@ -129,8 +133,8 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "Your before and after staging photos, with snap cuts between them.", topic: "Staging before and after",
     look: { camera: "still", between: "cut" } },
   { id: "dont-fix", cat: "sellers", format: "Talking head", how: "topic", title: "What Not to Fix Before Selling",
-    desc: "The fixes that usually aren't worth the money.", topic: "What not to fix before selling your home",
-    later: "A countdown on screen" },
+    desc: "The fixes that usually aren't worth the money, counted down on screen.", topic: "What not to fix before selling your home",
+    card: "countdown" },
   { id: "net-proceeds", cat: "sellers", format: "Slideshow", how: "topic", title: "Your Net Proceeds",
     desc: "From sale price to cash in hand, explained.", topic: "How to figure out your net proceeds when you sell",
     later: "An animated sale-price-to-cash bar" },
@@ -138,13 +142,13 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "What happens when a home sits too long at the wrong price.", topic: "Why overpricing your home backfires",
     later: "A days-on-market line climbing" },
   { id: "prep-checklist", cat: "sellers", format: "Slideshow", how: "topic", title: "Seller Prep Checklist",
-    desc: "What to do before the photos and showings.", topic: "Seller prep checklist before you list",
-    later: "Checklist items ticking off" },
+    desc: "What to do before the photos and showings, ticked off on screen.", topic: "Seller prep checklist before you list",
+    card: "checklist" },
   { id: "downsizing", cat: "sellers", format: "Talking head", how: "topic", title: "Downsizing and Property Taxes",
     desc: "For 55+ sellers: taxes and costs when you downsize.", topic: "Downsizing in {town}: what 55+ sellers should know about property taxes" },
   { id: "launch-plan", cat: "sellers", format: "Slideshow", how: "topic", title: "Listing Launch Plan",
-    desc: "Week by week, from photos to open house to offers.", topic: "My listing launch plan, week by week",
-    later: "An animated timeline" },
+    desc: "Week by week, from photos to offers, on a timeline on screen.", topic: "My listing launch plan, week by week",
+    card: "timeline" },
 
   // ── Personal brand ──
   { id: "hot-takes", cat: "brand", format: "Talking head", how: "topic", title: "Hot Takes",
@@ -159,8 +163,8 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "Viewers guess, then a stutter and the price, big, at the end.", topic: "Guess the price of this home",
     look: { effect: "price" } },
   { id: "this-or-that", cat: "brand", format: "Reel", how: "topic", title: "This or That",
-    desc: "Pool or bigger yard? Ask viewers to pick.", topic: "This or that: pool or bigger yard?",
-    later: "Animated choices on screen" },
+    desc: "Pool or bigger yard? The two choices on screen for viewers to pick.", topic: "This or that: pool or bigger yard?",
+    card: "choice" },
   { id: "testimonials", cat: "brand", format: "Talking head", how: "topic", title: "Client Testimonials",
     desc: "A client's story about working with you.", topic: "What my clients say about working with me",
     later: "Punch-in zooms on the key lines" },
@@ -171,16 +175,16 @@ export const STUDIO_IDEAS: StudioIdea[] = [
 
   // ── Lead generation ──
   { id: "home-worth", cat: "leads", format: "Talking head", how: "topic", title: "What's Your Home Worth?",
-    desc: "Invites homeowners to ask you for a home value.", topic: "What's your {town} home worth right now?",
-    later: "An animated call to action" },
+    desc: "Invites homeowners to ask for a home value, with your number on screen.", topic: "What's your {town} home worth right now?",
+    card: "cta" },
   { id: "guide-teaser", cat: "leads", format: "Slideshow", how: "topic", title: "Guide Teaser",
     desc: "Tease your free buyer or seller guide.", topic: "What's inside my free home buyer guide",
     later: "Flipping through the guide's pages" },
   { id: "neighborhood", cat: "leads", format: "Talking head", how: "topic", title: "Neighborhood Shout-Out",
     desc: "Speak straight to one area: \"Homeowners in {town}…\"", topic: "A message for homeowners in {town}" },
   { id: "new-lead-intro", cat: "leads", format: "Talking head", how: "topic", title: "Welcome Video for New Leads",
-    desc: "A short hello for people who just reached out.", topic: "A welcome message for new buyers and sellers who reach out to me",
-    later: "The lead's name on screen" },
+    desc: "A short hello for people who just reached out, with your name on screen.", topic: "A welcome message for new buyers and sellers who reach out to me",
+    card: "name" },
   { id: "reasons-move", cat: "leads", format: "Talking head", how: "topic", title: "Top 5 Reasons to Move Here",
     desc: "Five reasons to move to {town}, for relocation buyers.", topic: "Top 5 reasons to move to {town}" },
   { id: "expired", cat: "leads", format: "Talking head", how: "topic", title: "Why Your Home Didn't Sell",
