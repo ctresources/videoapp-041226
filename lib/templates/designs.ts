@@ -3,7 +3,7 @@ import path from "path";
 import * as opentypeNs from "opentype.js";
 import sharp from "sharp";
 import { glyphPathData } from "@/lib/utils/glyph-path-data";
-import { darken, lighten, shadeOf } from "@/lib/templates/backgrounds";
+import { darken } from "@/lib/templates/backgrounds";
 import { sceneOf } from "@/lib/templates/celebrations";
 
 const opentype = ((opentypeNs as unknown as { default?: typeof opentypeNs }).default ?? opentypeNs);
@@ -173,10 +173,11 @@ export function layout(id: DesignId, shape: Shape, f: Record<string, string>, ac
   let ring = accent;
   const defs: string[] = [];
   // The background color the agent picked (2026-11-03), else each design's own shade.
-  const S = shadeOf(f.bg, accent);
+  // The background color swatches were removed 2026-12-13 (the owner: too
+  // dark), so a saved fields.bg is no longer read: every design's own shade.
+  const S: string | null = null;
   const sh = (own: string) => S ?? own;
   // On their own brand color, the brand-colored words are lightened so they still stand out.
-  if (f.bg === "brand" && S) accent = lighten(accent, 0.55);
   /** Name · brokerage, then the phones underneath, at (x, y). */
   const contact = (x: number, y: number, anchor: "start" | "middle" | "end", maxW: number, size: number) => {
     let yy = y;

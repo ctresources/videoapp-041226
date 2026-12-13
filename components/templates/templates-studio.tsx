@@ -6,7 +6,6 @@ import toast from "react-hot-toast";
 import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
-import { BackgroundPicker } from "@/components/templates/background-picker";
 import { LookPicker } from "@/components/halo/halo-sites-card";
 import { SparkleeIdeas, type Idea } from "@/components/templates/sparklee-ideas";
 import { TemplateCamera } from "@/components/templates/template-camera";
@@ -57,7 +56,6 @@ export function TemplatesStudio() {
   const [face, setFace] = useState<"twin" | "avatar">("twin");
   const [lookingUp, setLookingUp] = useState(false);
   const [found, setFound] = useState<Found | null>(null);
-  const [bg, setBg] = useState("");
   const [music, setMusic] = useState(true);
   const [openWithMe, setOpenWithMe] = useState(false);
   // Moving photos (2026-11-16): paid plans, off unless turned on.
@@ -113,11 +111,11 @@ export function TemplatesStudio() {
       setLookId(start ?? ready[0]?.id ?? null);
     }).catch(() => setLooks([]));
   }, [design, looks, setup, shape]);
-  // The background color travels with the words (fields.bg), kept across designs;
-  // Your Own's words color and circle side too.
+  // Your Own's words color and circle side travel with the words. The background
+  // color swatches were removed 2026-12-13 (the owner: too dark).
   const words: Record<string, string> = cele
     ? { ...fields, wc, side, occ, hol }
-    : { ...fields, ...(bg ? { bg } : {}), ...(own ? { wc, side } : {}) };
+    : { ...fields, ...(own ? { wc, side } : {}) };
 
   useEffect(() => {
     fetch("/api/templates").then((r) => (r.ok ? r.json() : null)).then((s: Setup | null) => {
@@ -208,7 +206,7 @@ export function TemplatesStudio() {
     }, 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setup, design, shape, fields, photos, bg, wc, side, occ, hol, pickedLook?.preview_image_url]);
+  }, [setup, design, shape, fields, photos, wc, side, occ, hol, pickedLook?.preview_image_url]);
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
@@ -503,9 +501,6 @@ export function TemplatesStudio() {
 
           {!cele && (
             <>
-              <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Background</p>
-              <BackgroundPicker value={bg} accent={setup.accent} onChange={setBg} />
-
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Music</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={chip(music)} onClick={() => setMusic(true)}>On</button>
