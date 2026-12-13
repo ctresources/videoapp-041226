@@ -17,7 +17,9 @@ import type { VideoLook } from "@/lib/video/video-look";
 export type IdeaCat = "listings" | "market" | "buyers" | "sellers" | "brand" | "leads";
 export type IdeaFormat = "Reel" | "Slideshow" | "Talking head";
 /** On-screen cards over an avatar video (part 3, lib/studio/cards.ts). */
-export type CardKind = "checklist" | "countdown" | "myths" | "timeline" | "compare" | "choice" | "cta" | "name";
+export type CardKind = "checklist" | "countdown" | "myths" | "timeline" | "compare" | "choice" | "cta" | "name"
+  // Charts (docs/mockups/studio-charts.html)
+  | "stat" | "gauge" | "needle" | "trend" | "bars" | "stack" | "gap" | "sold";
 
 export interface StudioIdea {
   id: string;
@@ -78,35 +80,35 @@ export const STUDIO_IDEAS: StudioIdea[] = [
 
   // ── Market updates and data ──
   { id: "monthly-market", cat: "market", format: "Talking head", how: "topic", title: "Monthly Market Update",
-    desc: "This month's prices, days on market and inventory in {town}.", topic: "{town} market update this month",
-    later: "Animated charts for each number" },
+    desc: "This month's prices, days on market and inventory in {town}, each number counting up on screen.", topic: "{town} market update this month",
+    card: "stat" },
   { id: "rates-week", cat: "market", format: "Talking head", how: "topic", title: "Rates This Week",
-    desc: "What this week's mortgage rates mean for buyers.", topic: "What this week's mortgage rates mean for buyers in {town}",
-    later: "An animated mortgage-rate gauge" },
+    desc: "What this week's mortgage rates mean for buyers, with a rate gauge on screen.", topic: "What this week's mortgage rates mean for buyers in {town}",
+    card: "gauge" },
   { id: "town-vs-town", cat: "market", format: "Slideshow", how: "topic", title: "Town vs. Town",
     desc: "{town} and a nearby town, stat by stat, side by side on screen.", topic: "{town} vs. a nearby town: which is the better buy?",
     card: "compare" },
   { id: "budget-buys", cat: "market", format: "Slideshow", how: "topic", title: "What Your Budget Buys",
     desc: "What one budget buys in {town} and the towns around it.", topic: "What $500,000 buys in {town} right now" },
   { id: "buyers-sellers-market", cat: "market", format: "Talking head", how: "topic", title: "Buyer's or Seller's Market?",
-    desc: "Which way {town}'s market leans right now, and why.", topic: "Is {town} a buyer's or seller's market right now?",
-    later: "An absorption-rate needle that moves" },
+    desc: "Which way {town}'s market leans right now, with a needle that swings to the answer.", topic: "Is {town} a buyer's or seller's market right now?",
+    card: "needle" },
   { id: "ten-year", cat: "market", format: "Slideshow", how: "topic", title: "10-Year Price Trend",
-    desc: "How home prices in {town} changed over ten years.", topic: "How {town} home prices changed in the last 10 years",
-    later: "An animated price trend graph" },
+    desc: "How home prices in {town} changed over ten years, with a trend line drawing on screen.", topic: "How {town} home prices changed in the last 10 years",
+    card: "trend" },
   { id: "sold-week", cat: "market", format: "Slideshow", how: "topic", title: "Homes Sold This Week",
-    desc: "A roundup of what sold in {town} this week.", topic: "Homes sold in {town} this week",
-    later: "Addresses and prices flying in" },
+    desc: "A roundup of what sold in {town} this week, each sale listed on screen.", topic: "Homes sold in {town} this week",
+    card: "sold" },
   { id: "spring-sell", cat: "market", format: "Talking head", how: "topic", title: "Is Spring the Best Time to Sell?",
-    desc: "What the seasons mean for selling in {town}.", topic: "Is spring the best time to sell in {town}?",
-    later: "Simple data bars by season" },
+    desc: "What the seasons mean for selling in {town}, with bars by season on screen.", topic: "Is spring the best time to sell in {town}?",
+    card: "bars" },
 
   // ── Buyer education ──
   { id: "buy-8-steps", cat: "buyers", format: "Talking head", how: "topic", title: "Buying a Home in 8 Steps",
     desc: "The whole buying process in about a minute.", topic: "Buying a home in {town} in 8 steps" },
   { id: "closing-costs", cat: "buyers", format: "Slideshow", how: "topic", title: "Closing Costs Breakdown",
-    desc: "What buyers pay at closing, item by item.", topic: "Closing costs for buyers in {town}, broken down",
-    later: "An animated stacked bar" },
+    desc: "What buyers pay at closing, item by item, adding up on screen.", topic: "Closing costs for buyers in {town}, broken down",
+    card: "stack" },
   { id: "prequal-preapproved", cat: "buyers", format: "Talking head", how: "topic", title: "Pre-Qualified vs. Pre-Approved",
     desc: "The difference, and why sellers care.", topic: "Pre-qualified vs. pre-approved: what's the difference?" },
   { id: "inspection", cat: "buyers", format: "Reel", how: "topic", title: "What Happens at a Home Inspection",
@@ -116,8 +118,8 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "Common myths, like needing 20% down, each crossed out with a big X.", topic: "First-time buyer myths, like needing 20% down",
     card: "myths" },
   { id: "appraisal-gap", cat: "buyers", format: "Slideshow", how: "topic", title: "How Appraisal Gaps Work",
-    desc: "What happens when the appraisal comes in low.", topic: "How appraisal gaps work and what buyers can do",
-    later: "An animated number line" },
+    desc: "What happens when the appraisal comes in low, with the gap shown on screen.", topic: "How appraisal gaps work and what buyers can do",
+    card: "gap" },
   { id: "contract-closing", cat: "buyers", format: "Slideshow", how: "topic", title: "Contract to Closing Timeline",
     desc: "Day 1 to closing day, with a timeline filling in on screen.", topic: "What happens from contract to closing",
     card: "timeline" },
@@ -136,11 +138,11 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "The fixes that usually aren't worth the money, counted down on screen.", topic: "What not to fix before selling your home",
     card: "countdown" },
   { id: "net-proceeds", cat: "sellers", format: "Slideshow", how: "topic", title: "Your Net Proceeds",
-    desc: "From sale price to cash in hand, explained.", topic: "How to figure out your net proceeds when you sell",
-    later: "An animated sale-price-to-cash bar" },
+    desc: "From sale price to cash in hand, each cost adding up on screen.", topic: "How to figure out your net proceeds when you sell",
+    card: "stack" },
   { id: "overpricing", cat: "sellers", format: "Talking head", how: "topic", title: "Why Overpricing Backfires",
-    desc: "What happens when a home sits too long at the wrong price.", topic: "Why overpricing your home backfires",
-    later: "A days-on-market line climbing" },
+    desc: "What happens when a home sits too long at the wrong price, with a line climbing on screen.", topic: "Why overpricing your home backfires",
+    card: "trend" },
   { id: "prep-checklist", cat: "sellers", format: "Slideshow", how: "topic", title: "Seller Prep Checklist",
     desc: "What to do before the photos and showings, ticked off on screen.", topic: "Seller prep checklist before you list",
     card: "checklist" },
