@@ -9,6 +9,7 @@ import { FAIR_HOUSING_SHORT } from "@/lib/utils/fair-housing";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { clampScript } from "@/lib/utils/video-length";
 import type { ServiceResult } from "@/lib/content/service-result";
+import { cleanPostPlatforms } from "@/lib/studio/ideas";
 
 /**
  * The topic box as a chat (2026-11-18, the owner's approved mockup). The
@@ -33,7 +34,11 @@ export type TopicChatAction = "second" | "pick" | "refine" | "again" | "edit";
  * repeat rule. The caption and hashtags go where Publish reads them
  * (seo_data first), as the project page's own save does.
  */
-export interface ReviewEdit { title?: string; hook?: string; script?: string; caption?: string; hashtags?: string[] }
+export interface ReviewEdit {
+  title?: string; hook?: string; script?: string; caption?: string; hashtags?: string[];
+  /** The Where step's platforms, which Publish pre-ticks. */
+  platforms?: string[];
+}
 
 const WRITER = (voice: string, words: number) => `You write short spoken video scripts for a real estate agent, in first person, to camera.
 ${voice}
@@ -83,6 +88,7 @@ export async function topicChat(
     const tags = Array.isArray(e.hashtags)
       ? e.hashtags.filter((t): t is string => typeof t === "string").map((t) => t.replace(/^#/, "").trim()).filter(Boolean).slice(0, 30)
       : undefined;
+    const platforms = cleanPostPlatforms(e.platforms);
     const hookNow = hook ?? String(ai.hook ?? "");
     const script = rawScript ? scriptWithoutRepeats(rawScript, hookNow) : undefined;
     if (script !== undefined && words(script) < 5) return { status: 400, body: { error: "The script needs a few sentences." } };
@@ -97,6 +103,7 @@ export async function topicChat(
       ...(script && { script, chat_changed: script !== original.script }),
       ...(caption !== undefined && { description: caption }),
       ...(tags && { hashtags: tags }),
+      ...(platforms && { post_platforms: platforms }),
     };
     const seo = project.seo_data ?? {};
     const nextSeo = {

@@ -187,6 +187,16 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     later: "A QR code to your sign-up page" },
 ];
 
+/** Platforms Publish can pre-tick, as Spark Studio's Where step names them. */
+export const POST_PLATFORMS = ["instagram", "tiktok", "facebook", "youtube", "linkedin"] as const;
+
+/** The Where step's platforms, checked, for saving on a project (ai_script.post_platforms). */
+export function cleanPostPlatforms(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const ok = v.filter((p): p is string => typeof p === "string" && (POST_PLATFORMS as readonly string[]).includes(p));
+  return Array.from(new Set(ok));
+}
+
 /** The idea's words with the agent's town, or "my town" when none is set. */
 export function ideaText(s: string, town: string): string {
   return s.replace(/\{town\}/g, town.trim() || "my town");

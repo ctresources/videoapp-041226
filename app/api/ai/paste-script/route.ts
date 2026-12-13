@@ -10,6 +10,7 @@ import { withoutCameraNotes } from "@/lib/utils/camera-notes";
 import { splitLeadingHeadings, titleFromHeading } from "@/lib/utils/script-assembly";
 import { resolveSourceLink } from "@/lib/api/source-link";
 import { withSourceLinkDescription } from "@/lib/utils/source-link";
+import { cleanPostPlatforms } from "@/lib/studio/ideas";
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
@@ -34,6 +35,8 @@ export async function POST(req: NextRequest) {
     ownWords?: boolean;
     /** The link the script came from (2026-12-07): goes at the top of the description. */
     sourceUrl?: string;
+    /** Spark Studio's Where step (2026-12-12): what Publish pre-ticks. */
+    postPlatforms?: string[];
     /**
      * Make one like this (2026-11-16): the settings read from the video the
      * agent loves, so setup opens on them. Each can still be changed there.
@@ -110,7 +113,9 @@ export async function POST(req: NextRequest) {
    */
   const keywords = topTerms(script);
 
+  const postPlatforms = cleanPostPlatforms(body.postPlatforms);
   const aiScript = {
+    ...(postPlatforms?.length && { post_platforms: postPlatforms }),
     title,
     hook: hookText,
     hooks: [hookText],

@@ -23,10 +23,11 @@ import { FAIR_HOUSING_SHORT } from "@/lib/utils/fair-housing";
 import { fitCaption } from "@/lib/utils/social-platforms";
 import { withoutCameraNotes } from "@/lib/utils/camera-notes";
 import { sourceLinkFrom, withSourceLinkDescription } from "@/lib/utils/source-link";
+import { cleanPostPlatforms } from "@/lib/studio/ideas";
 
 export const dynamic = "force-dynamic";
 
-type Script = { hook?: string; script?: string; description?: string; keywords?: string[]; hashtags?: string[] };
+type Script = { hook?: string; script?: string; description?: string; keywords?: string[]; hashtags?: string[]; post_platforms?: string[] };
 type Seo = {
   youtube_title?: string;
   youtube_description?: string;
@@ -227,6 +228,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     projectId,
     photos,
+    // Picked on Spark Studio's Where step (2026-12-12): ticked first in Publish.
+    postPlatforms: cleanPostPlatforms(ai.post_platforms) ?? [],
     /**
      * True while b-roll, music or captions are still being composited, so the
      * window can say so beside the button rather than letting the plain

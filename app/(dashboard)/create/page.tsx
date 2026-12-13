@@ -427,7 +427,8 @@ function CreatePageInner() {
   const [studioCustomize, setStudioCustomize] = useState(false);
   /** Website (Halo or BoldTrail): Send to Website opens once the video is made. */
   const [studioWebsite, setStudioWebsite] = useState(false);
-  const pasteWebRef = useRef(false);
+  /** Set while Spark Studio saves a pasted script: whether Website was picked. */
+  const studioPasteRef = useRef<{ web: boolean } | null>(null);
   const [reviewText, setReviewText] = useState<ReviewText>(EMPTY_REVIEW);
   const [reviewOriginal, setReviewOriginal] = useState<ReviewText>(EMPTY_REVIEW);
   /** The brief the draft on Review was written from, so going back and on again only rewrites when it changed. */
@@ -2057,12 +2058,14 @@ function CreatePageInner() {
           ownWords: pasteSource === "own",
           // The page the script came from: linked at the top of the description.
           sourceUrl: linkFor(pasteLink, pasteScript, pasteBlogText, pastePdfText),
+          // From Spark Studio only: what Publish pre-ticks.
+          ...(studioPasteRef.current && { postPlatforms: studioPlatforms }),
           ...briefFields(),
         }),
       });
       const data = await safeJson(res);
       if (!res.ok) throw new Error((data.error as string) || `Failed (${res.status})`);
-      router.push(`/create/${(data.project as { id: string }).id}?source=paste${pasteWebRef.current ? "&web=1" : ""}`);
+      router.push(`/create/${(data.project as { id: string }).id}?source=paste${studioPasteRef.current?.web ? "&web=1" : ""}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -4023,11 +4026,15 @@ function CreatePageInner() {
   }
 
   async function studioSpark() {
-    if (inputMode === "paste") { pasteWebRef.current = studioWebsite; await handlePasteScript(); pasteWebRef.current = false; return; }
+    if (inputMode === "paste") {
+      studioPasteRef.current = { web: studioWebsite };
+      try { await handlePasteScript(); } finally { studioPasteRef.current = null; }
+      return;
+    }
     if (!topicChat || studioSparking) return;
     setStudioSparking(true);
     try {
-      if (!(await saveReviewText(topicChat.projectId, reviewText))) return;
+      if (!(await saveReviewText(topicChat.projectId, reviewText, studioPlatforms))) return;
       await makeFromChat("video", reviewText.script.trim() !== reviewOriginal.script.trim(), { setup: true, web: studioWebsite });
     } finally {
       setStudioSparking(false);

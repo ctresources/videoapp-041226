@@ -79,6 +79,20 @@ export function PublishModal({
 }: PublishModalProps) {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  /**
+   * Where it was meant to post, picked on Spark Studio's Where step
+   * (2026-12-12). Once both have loaded, only those of the ready accounts stay
+   * ticked; any other can still be ticked by hand. Ignored when none of them
+   * is connected, so the window never opens with nothing ticked.
+   */
+  const [wantedPlatforms, setWantedPlatforms] = useState<string[] | null>(null);
+  const wantedApplied = useRef(false);
+  useEffect(() => {
+    if (wantedApplied.current || !wantedPlatforms || !accounts.length) return;
+    wantedApplied.current = true;
+    const keep = (ids: string[]) => ids.filter((id) => wantedPlatforms.includes(accounts.find((a) => a.id === id)?.platform.toLowerCase() ?? ""));
+    setSelectedIds((cur) => (keep(cur).length ? keep(cur) : cur));
+  }, [wantedPlatforms, accounts]);
   // Declared here rather than beside the render: the thumbnail effect below
   // lists it as a dependency, and a const read before its own declaration is
   // a crash, not a warning.
@@ -368,6 +382,7 @@ ${hashes.join(" ")}` : hashes.join(" ");
         // this is a fallback either way and is safe to always accept.
         if (d.thumbnailUrl) setFetchedThumbnail(d.thumbnailUrl);
         setProjectId(d.projectId ?? null);
+        if (Array.isArray(d.postPlatforms) && d.postPlatforms.length) setWantedPlatforms(d.postPlatforms);
         setPhotos(Array.isArray(d.photos) ? d.photos : []);
         setHasStoredThumb(!!d.hasStoredThumbnail);
         if (typeof d.blogUrl === "string" && d.blogUrl) {
