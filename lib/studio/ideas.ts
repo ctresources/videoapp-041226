@@ -19,7 +19,9 @@ export type IdeaFormat = "Reel" | "Slideshow" | "Talking head";
 /** On-screen cards over an avatar video (part 3, lib/studio/cards.ts). */
 export type CardKind = "checklist" | "countdown" | "myths" | "timeline" | "compare" | "choice" | "cta" | "name"
   // Charts (docs/mockups/studio-charts.html)
-  | "stat" | "gauge" | "needle" | "trend" | "bars" | "stack" | "gap" | "sold";
+  | "stat" | "gauge" | "needle" | "trend" | "bars" | "stack" | "gap" | "sold"
+  // Maps (docs/mockups/studio-maps.html)
+  | "pin" | "route" | "comps";
 
 export interface StudioIdea {
   id: string;
@@ -67,14 +69,12 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "Your best photos build to a stutter, then the price, big, at the end.", topic: "Guess the price of my new listing, then the reveal",
     look: { effect: "price" } },
   { id: "open-house", cat: "listings", format: "Talking head", how: "topic", title: "Open House Invite",
-    desc: "You invite people to your open house, with the date and time.", topic: "My open house this weekend",
-    later: "An animated map pin with the date and time" },
+    desc: "You invite people to your open house, with a map pin, the date and the time.", topic: "My open house this weekend", card: "pin" },
   { id: "just-sold", cat: "listings", format: "Reel", how: "listing", title: "Just Sold",
     desc: "A celebration reel with a SOLD stamp landing on the first photo.", topic: "Just sold: how we got this home sold",
     look: { effect: "sold" } },
   { id: "drive-to", cat: "listings", format: "Slideshow", how: "topic", title: "What's Nearby",
-    desc: "The schools, shops and commute near your listing, with local scenes.", topic: "Everything near my new listing in {town}: schools, shopping and commute",
-    later: "An animated route from the listing to each place" },
+    desc: "The schools, shops and commute near your listing, drawn on a map.", topic: "Everything near my new listing in {town}: schools, shopping and commute", card: "route" },
   { id: "twilight", cat: "listings", format: "Slideshow", how: "listing", title: "Twilight Photo Reel",
     desc: "A slow push-in on your twilight photos, set to music.", topic: "My listing at twilight" },
 
@@ -129,8 +129,7 @@ export const STUDIO_IDEAS: StudioIdea[] = [
 
   // ── Seller education ──
   { id: "how-i-price", cat: "sellers", format: "Talking head", how: "topic", title: "How I Price Your Home",
-    desc: "How you use recent sales to set the right price.", topic: "How I price homes in {town}",
-    later: "Comparable sales popping onto a map" },
+    desc: "How you use recent sales to set the right price, with them on a map.", topic: "How I price homes in {town}", card: "comps" },
   { id: "staging", cat: "sellers", format: "Reel", how: "listing", title: "Staging Before and After",
     desc: "Your before and after staging photos, with snap cuts between them.", topic: "Staging before and after",
     look: { camera: "still", between: "cut" } },

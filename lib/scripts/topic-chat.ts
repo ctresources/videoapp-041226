@@ -1,3 +1,4 @@
+import { cleanComps } from "@/lib/studio/comps";
 import { waitUntil } from "@vercel/functions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { openaiChatJson } from "@/lib/api/openai-chat";
@@ -40,6 +41,8 @@ export interface ReviewEdit {
   platforms?: string[];
   /** The library idea it came from (lib/studio/ideas.ts), for its on-screen cards. Null: none. */
   idea?: string | null;
+  /** The recent sales the agent left ticked, for the map (lib/studio/comps.ts). Null: none. */
+  comps?: unknown;
 }
 
 const WRITER = (voice: string, words: number) => `You write short spoken video scripts for a real estate agent, in first person, to camera.
@@ -92,6 +95,7 @@ export async function topicChat(
       : undefined;
     const platforms = cleanPostPlatforms(e.platforms);
     const idea = e.idea === null ? null : STUDIO_IDEAS.some((i) => i.id === e.idea) ? (e.idea as string) : undefined;
+    const comps = cleanComps(e.comps);
     const hookNow = hook ?? String(ai.hook ?? "");
     const script = rawScript ? scriptWithoutRepeats(rawScript, hookNow) : undefined;
     if (script !== undefined && words(script) < 5) return { status: 400, body: { error: "The script needs a few sentences." } };
@@ -108,6 +112,7 @@ export async function topicChat(
       ...(tags && { hashtags: tags }),
       ...(platforms && { post_platforms: platforms }),
       ...(idea !== undefined && { studio_idea: idea }),
+      ...(comps !== undefined && { studio_comps: comps }),
     };
     const seo = project.seo_data ?? {};
     const nextSeo = {

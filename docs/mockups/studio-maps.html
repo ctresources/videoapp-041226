@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>On-screen maps — Spark Studio part 3 (mockup)</title>
+<style>
+  :root { --gold:#D4A24C; --amber:#BA7517; --ink:#151517; --cream:#fbf3e4; --card:#fffdf8; --line:#ecdcbd; --muted:#6b6254; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--cream); color: var(--ink); margin: 0; padding: 32px; }
+  h1 { font-family: "Playfair Display", Georgia, serif; font-size: 30px; margin: 0 0 6px; }
+  .note { color: var(--muted); font-size: 16px; margin: 0 0 26px; max-width: 900px; }
+  h2 { font-family: "Playfair Display", Georgia, serif; font-size: 22px; margin: 30px 0 4px; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 12px; }
+  .row { display: grid; grid-template-columns: repeat(3, 320px); gap: 24px; }
+  .stage { height: 300px; border-radius: 18px; background: linear-gradient(160deg,#7d6a5b,#3b2f28); display: flex; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; }
+  .c { background: rgba(255,253,248,.97); border: 1px solid var(--line); border-radius: 22px; padding: 12px; width: 100%; box-shadow: 0 8px 24px rgba(0,0,0,.25); box-sizing: border-box; }
+  .c h4 { font-size: 16px; font-weight: 800; margin: 2px 4px 8px; }
+  svg { display: block; width: 100%; border-radius: 14px; }
+  .item p { margin: 8px 2px 0; font-size: 14px; color: var(--muted); }
+  .item b { color: var(--ink); }
+</style>
+</head>
+<body>
+  <h1>On-screen maps</h1>
+  <p class="note">Same cards and placement as the charts. The map is the real street map of the place named in the script. If the script names no address or place, the video goes without a map.</p>
+
+  <!-- shared map art -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="map">
+        <rect width="300" height="190" fill="#f3ead8"/>
+        <path d="M0 150 C60 140 90 175 160 168 S260 150 300 160 L300 190 L0 190Z" fill="#bcd6e4"/>
+        <rect x="196" y="18" width="70" height="46" rx="8" fill="#cfe3c0"/>
+        <g stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round">
+          <path d="M0 40 L300 52"/><path d="M0 104 L300 96"/><path d="M70 0 L84 190"/><path d="M168 0 L176 160"/><path d="M240 70 L300 130"/>
+        </g>
+        <g stroke="#fff" stroke-width="4" fill="none">
+          <path d="M0 72 L170 70"/><path d="M120 0 L126 150"/><path d="M200 74 L300 76"/><path d="M30 104 L36 150"/>
+        </g>
+        <text x="94" y="36" font-size="9" fill="#8f8572">Main St</text><text x="10" y="98" font-size="9" fill="#8f8572">Oak St</text>
+        <text x="206" y="44" font-size="9" fill="#5d7a4f">Park</text>
+      </g>
+      <g id="pin"><path d="M0 0 C-11 -14 -11 -30 0 -30 C11 -30 11 -14 0 0Z" fill="#BA7517" stroke="#fff" stroke-width="2"/><circle cx="0" cy="-20" r="4.5" fill="#fff"/></g>
+    </defs>
+  </svg>
+
+  <!-- 1 OPEN HOUSE -->
+  <h2>1 · Open House pin</h2>
+  <p class="sub">Open House Invite. The map zooms in, the pin drops on the house, then the date and time slide in.</p>
+  <div class="row">
+    <div class="item"><div class="stage"><div class="c"><h4>Open house</h4>
+      <svg viewBox="0 0 300 190"><g transform="translate(150 95) scale(.7) translate(-150 -95)"><use href="#map"/></g></svg></div></div>
+      <p><b>Start:</b> the town, zoomed out</p></div>
+    <div class="item"><div class="stage"><div class="c"><h4>Open house</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/><use href="#pin" x="0" y="0" transform="translate(126 70)"/>
+        <ellipse cx="126" cy="72" rx="16" ry="5" fill="rgba(186,117,23,.25)"/></svg></div></div>
+      <p><b>Middle:</b> zooms in, pin drops with a bounce</p></div>
+    <div class="item"><div class="stage"><div class="c"><h4>Open house</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/><use href="#pin" transform="translate(126 70)"/>
+        <rect x="140" y="86" width="150" height="62" rx="12" fill="#151517"/>
+        <text x="152" y="106" font-size="12" font-weight="800" fill="#D4A24C">SAT, DEC 20</text>
+        <text x="152" y="124" font-size="16" font-weight="800" fill="#fff">1 – 4 PM</text>
+        <text x="152" y="140" font-size="10.5" fill="#f3e6cf">24 Oak Street</text></svg></div></div>
+      <p><b>End:</b> date, time and address</p></div>
+  </div>
+
+  <!-- 2 WHAT'S NEARBY -->
+  <h2>2 · Route to each place</h2>
+  <p class="sub">What's Nearby. A gold line draws from the listing to each place as you name it.</p>
+  <div class="row">
+    <div class="item"><div class="stage"><div class="c"><h4>What's nearby</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/>
+        <path d="M126 70 L126 104 L84 104 L80 150" fill="none" stroke="#D4A24C" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 0"/>
+        <use href="#pin" transform="translate(126 70)"/>
+        <circle cx="80" cy="150" r="9" fill="#151517"/><text x="80" y="154" font-size="10" fill="#D4A24C" text-anchor="middle">🎓</text>
+        <rect x="8" y="160" width="120" height="24" rx="8" fill="#151517"/><text x="16" y="176" font-size="11" font-weight="700" fill="#fff">Oak Elementary · 4 min</text></svg></div></div>
+      <p><b>"…a short walk to Oak Elementary"</b></p></div>
+    <div class="item"><div class="stage"><div class="c"><h4>What's nearby</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/>
+        <path d="M126 70 L126 104 L84 104 L80 150" fill="none" stroke="#e8cf9c" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="80" cy="150" r="7" fill="#9a8f7c"/>
+        <path d="M126 70 L170 70 L172 52 L231 41" fill="none" stroke="#D4A24C" stroke-width="5" stroke-linecap="round"/>
+        <use href="#pin" transform="translate(126 70)"/>
+        <circle cx="231" cy="41" r="9" fill="#151517"/><text x="231" y="45" font-size="10" text-anchor="middle">🛍</text>
+        <rect x="170" y="80" width="122" height="24" rx="8" fill="#151517"/><text x="178" y="96" font-size="11" font-weight="700" fill="#fff">Main St shops · 6 min</text></svg></div></div>
+      <p><b>"…and the shops on Main Street"</b></p></div>
+    <div class="item"><div class="stage"><div class="c"><h4>What's nearby</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/>
+        <path d="M126 70 L126 104 L84 104 L80 150" fill="none" stroke="#e8cf9c" stroke-width="4"/>
+        <path d="M126 70 L170 70 L172 52 L231 41" fill="none" stroke="#e8cf9c" stroke-width="4"/>
+        <path d="M126 70 L126 100 L240 98 L290 128" fill="none" stroke="#D4A24C" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="80" cy="150" r="7" fill="#9a8f7c"/><circle cx="231" cy="41" r="7" fill="#9a8f7c"/>
+        <use href="#pin" transform="translate(126 70)"/>
+        <circle cx="290" cy="128" r="9" fill="#151517"/><text x="290" y="132" font-size="10" text-anchor="middle">🚆</text>
+        <rect x="150" y="140" width="126" height="24" rx="8" fill="#151517"/><text x="158" y="156" font-size="11" font-weight="700" fill="#fff">Train station · 8 min</text></svg></div></div>
+      <p><b>"…and the train is eight minutes away"</b></p></div>
+  </div>
+
+  <!-- 3 COMPS -->
+  <h2>3 · Recent sales popping on</h2>
+  <p class="sub">How I Price Your Home. The home sits in the middle; each recent sale pops on with its price as you say it.</p>
+  <div class="row">
+    <div class="item"><div class="stage"><div class="c"><h4>Recent sales nearby</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/>
+        <circle cx="126" cy="70" r="11" fill="#151517" stroke="#D4A24C" stroke-width="3"/><text x="126" y="74" font-size="10" text-anchor="middle" fill="#D4A24C">⌂</text>
+        <g><rect x="40" y="18" width="62" height="24" rx="12" fill="#BA7517"/><text x="71" y="34" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">$498K</text></g></svg></div></div>
+      <p><b>First sale pops on</b></p></div>
+    <div class="item"><div class="stage"><div class="c"><h4>Recent sales nearby</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/>
+        <circle cx="126" cy="70" r="11" fill="#151517" stroke="#D4A24C" stroke-width="3"/><text x="126" y="74" font-size="10" text-anchor="middle" fill="#D4A24C">⌂</text>
+        <rect x="40" y="18" width="62" height="24" rx="12" fill="#BA7517"/><text x="71" y="34" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">$498K</text>
+        <rect x="176" y="112" width="62" height="24" rx="12" fill="#BA7517"/><text x="207" y="128" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">$521K</text>
+        <rect x="8" y="118" width="62" height="24" rx="12" fill="#BA7517"/><text x="39" y="134" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">$505K</text></svg></div></div>
+      <p><b>Each sale as it's said</b></p></div>
+    <div class="item"><div class="stage"><div class="c"><h4>Recent sales nearby</h4>
+      <svg viewBox="0 0 300 190"><use href="#map"/>
+        <rect x="40" y="18" width="62" height="24" rx="12" fill="#e8cf9c"/><text x="71" y="34" font-size="12" font-weight="800" fill="#6b6254" text-anchor="middle">$498K</text>
+        <rect x="176" y="112" width="62" height="24" rx="12" fill="#e8cf9c"/><text x="207" y="128" font-size="12" font-weight="800" fill="#6b6254" text-anchor="middle">$521K</text>
+        <rect x="8" y="118" width="62" height="24" rx="12" fill="#e8cf9c"/><text x="39" y="134" font-size="12" font-weight="800" fill="#6b6254" text-anchor="middle">$505K</text>
+        <rect x="76" y="56" width="100" height="30" rx="15" fill="#151517" stroke="#D4A24C" stroke-width="2"/><text x="126" y="76" font-size="14" font-weight="800" fill="#D4A24C" text-anchor="middle">Your home</text></svg></div></div>
+      <p><b>End:</b> your home in the middle of them</p></div>
+  </div>
+
+  <!-- 4 REVIEW APPROVAL -->
+  <h2>4 · You approve the sales (Review step)</h2>
+  <p class="sub">Shows only for How I Price Your Home. Sparklee finds them while it writes the script; only ticked sales go on the map.</p>
+  <style>
+    .rv { width: 720px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 24px; box-sizing: border-box; }
+    .rv h3 { font-family: "Playfair Display", Georgia, serif; font-size: 26px; margin: 0 0 14px; }
+    .rows { border: 2px solid var(--line); border-radius: 18px; background: #fffaf0; overflow: hidden; }
+    .r { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--line); font-size: 15px; }
+    .r:first-child { border-top: 0; }
+    .r img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
+    .r b { flex: 1; } .r a { color: var(--amber); font-weight: 700; font-size: 14px; text-decoration: underline; }
+    .sales { margin-top: 18px; border: 2px solid var(--line); border-radius: 18px; background: #fffaf0; padding: 16px; }
+    .sales h4 { font-family: "Playfair Display", Georgia, serif; font-size: 21px; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+    .sales h4 span { font-family: Inter, sans-serif; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .s { display: grid; grid-template-columns: 30px 1fr 96px 92px 74px; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-top: 8px; font-size: 15px; }
+    .s.on { border-color: var(--gold); }
+    .s.off { opacity: .5; }
+    .tick { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
+    .s.on .tick { background: var(--amber); border-color: var(--amber); color: #fff; }
+    .price { font-weight: 800; } .when { color: var(--muted); font-size: 14px; }
+    .src { color: var(--amber); font-weight: 700; font-size: 13.5px; text-decoration: underline; }
+    .none { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  </style>
+  <div class="rv">
+    <h3>Ready to spark?</h3>
+    <div class="rows">
+      <div class="r"><img src="../../public/studio/cat-sellers.webp"><b>How I price homes in Lansdale</b><a>Edit</a></div>
+      <div class="r"><img src="../../public/studio/avatar.webp"><b>My AI avatar · In a circle</b><a>Edit</a></div>
+    </div>
+    <div class="sales">
+      <h4>Recent sales for your map <span>2 of 3 picked</span></h4>
+      <div class="s on"><div class="tick">✓</div><div>118 Elm St, Lansdale</div><div class="price">$498,000</div><div class="when">Sold Oct 2026</div><a class="src">Redfin</a></div>
+      <div class="s on"><div class="tick">✓</div><div>41 Walnut Ave, Lansdale</div><div class="price">$521,000</div><div class="when">Sold Nov 2026</div><a class="src">Zillow</a></div>
+      <div class="s off"><div class="tick"></div><div>9 Maple Ct, Lansdale</div><div class="price">$505,000</div><div class="when">Sold Sep 2026</div><a class="src">Realtor.com</a></div>
+      <p class="none">None look right? Untick them all and the video goes without the map.</p>
+    </div>
+  </div>
+</body>
+</html>

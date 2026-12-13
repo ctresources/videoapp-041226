@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
+import type { CompsSet, Sale } from "@/lib/studio/comps";
 import toast from "react-hot-toast";
 import { Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { FieldMic, PROSE_SILENCE_MS } from "@/components/ui/field-mic";
@@ -21,12 +23,12 @@ export const listToTags = (l: string[]) => l.map((t) => `#${t.replace(/^#/, "")}
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 /** Saves the Review's text onto the draft. False when it could not. */
-export async function saveReviewText(projectId: string, v: ReviewText, platforms?: StudioPlatform[], idea?: string | null): Promise<boolean> {
+export async function saveReviewText(projectId: string, v: ReviewText, platforms?: StudioPlatform[], idea?: string | null, comps?: CompsSet | null): Promise<boolean> {
   const res = await fetch("/api/ai/topic-chat", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       action: "edit", projectId,
-      edit: { title: v.title, hook: v.hook, script: v.script, caption: v.caption, hashtags: tagsToList(v.tags), ...(platforms && { platforms }), ...(idea !== undefined && { idea }) },
+      edit: { title: v.title, hook: v.hook, script: v.script, caption: v.caption, hashtags: tagsToList(v.tags), ...(platforms && { platforms }), ...(idea !== undefined && { idea }), ...(comps !== undefined && { comps }) },
     }),
   }).catch(() => null);
   if (!res?.ok) {
@@ -39,7 +41,83 @@ export async function saveReviewText(projectId: string, v: ReviewText, platforms
 
 const QUICK = ["Shorter", "More casual", "Stronger hook"];
 
-export function StudioReview({ rows, onEdit, projectId, writing, value, original, onChange, platforms, withPosts, onSpark, sparking }: {
+const soldWhen = (d: string) => {
+  const [y, m] = d.split("-").map(Number);
+  return y && m ? `Sold ${new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short" })} ${y}` : "";
+};
+
+/**
+ * The recent sales found for the "How I Price Your Home" map (2026-12-13,
+ * docs/mockups/studio-maps.html section 4). They start ticked; only the ticked
+ * ones go on the map, and none ticked means no map.
+ */
+function CompsPicker({ projectId, onChange }: { projectId: string; onChange: (c: CompsSet | null) => void }) {
+  const [found, setFound] = useState<CompsSet | null>(null);
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setFound(null); setFailed(false);
+    fetch("/api/studio/comps", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ projectId }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: CompsSet | null) => {
+        if (!live) return;
+        if (!d) { setFailed(true); onChange(null); return; }
+        setFound(d);
+        onChange(d.sales.length ? d : null);
+      })
+      .catch(() => { if (live) { setFailed(true); onChange(null); } });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  function toggle(s: Sale) {
+    if (!found) return;
+    const next = new Set(off);
+    if (next.has(s.address)) next.delete(s.address); else next.add(s.address);
+    setOff(next);
+    const sales = found.sales.filter((x) => !next.has(x.address));
+    onChange(sales.length ? { home: found.home, sales } : null);
+  }
+
+  const picked = found ? found.sales.filter((s) => !off.has(s.address)).length : 0;
+  return (
+    <div className="mt-[22px] rounded-[18px] border-2 border-[#ecdcbd] bg-[#fffaf0] p-4">
+      <h3 className="flex flex-wrap items-baseline gap-2.5 font-display text-[22px] font-bold text-[#151517]">
+        Recent sales for your map
+        {found && found.sales.length > 0 && <span className="font-sans text-[13px] font-bold text-[#6b6254]">{picked} of {found.sales.length} picked</span>}
+      </h3>
+      {!found && !failed ? (
+        <p className="flex items-center gap-2 py-4 text-[15px] text-[#151517]"><Loader2 size={17} className="animate-spin" /> Sparklee is finding recent sales…</p>
+      ) : failed || !found || found.sales.length === 0 ? (
+        <p className="py-3 text-[14px] text-[#6b6254]">No recent sales found. The video goes without the map.</p>
+      ) : (
+        <>
+          {found.sales.map((s) => {
+            const on = !off.has(s.address);
+            return (
+              <div key={s.address} role="checkbox" aria-checked={on} tabIndex={0}
+                onClick={() => toggle(s)} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(s); } }}
+                className={`mt-2 grid cursor-pointer grid-cols-[28px_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-[14px] border-2 bg-white px-3 py-2.5 sm:grid-cols-[28px_1fr_100px_100px_90px] ${on ? "border-[#D4A24C]" : "border-[#ecdcbd] opacity-50"}`}>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-[7px] border-2 ${on ? "border-[#BA7517] bg-[#BA7517] text-white" : "border-[#ecdcbd]"}`}>
+                  {on && <Check size={15} strokeWidth={3} />}
+                </span>
+                <span className="min-w-0 truncate text-[15px] text-[#151517]">{s.address}</span>
+                <span className="text-right text-[15px] font-extrabold text-[#151517] sm:text-left">{s.price}</span>
+                <span className="col-start-2 text-[13.5px] text-[#6b6254] sm:col-start-auto">{soldWhen(s.date)}</span>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+                  className="text-right text-[13.5px] font-bold text-[#BA7517] underline sm:text-left">{s.source}</a>
+              </div>
+            );
+          })}
+          <p className="mt-2.5 text-[14px] text-[#6b6254]">None look right? Untick them all and the video goes without the map.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function StudioReview({ rows, onEdit, projectId, writing, value, original, onChange, platforms, withPosts, onSpark, sparking, withComps, onComps }: {
   rows: { label: string; value: string; step: StudioStep; img?: string }[];
   onEdit: (s: StudioStep) => void;
   /** The draft, once written. Null for your own pasted script (saved on Spark it). */
@@ -53,6 +131,9 @@ export function StudioReview({ rows, onEdit, projectId, writing, value, original
   withPosts: boolean;
   onSpark: () => void;
   sparking: boolean;
+  /** "How I Price Your Home": find recent sales for its map, for the agent to approve. */
+  withComps?: boolean;
+  onComps?: (c: CompsSet | null) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, setAsk] = useState("");
@@ -196,6 +277,8 @@ export function StudioReview({ rows, onEdit, projectId, writing, value, original
           </>
         )}
       </div>
+
+      {withComps && projectId && !writing && onComps && <CompsPicker projectId={projectId} onChange={onComps} />}
 
       <div className="mt-6 text-center">
         <button type="button" onClick={onSpark} disabled={writing || sparking || !!busy || wordCount(value.script) < 5}

@@ -27,6 +27,8 @@ import { formatPhone } from "@/lib/utils/format-phone";
 import { probeVideoSize } from "@/lib/utils/fit-frame";
 import { STUDIO_IDEAS, type CardKind } from "@/lib/studio/ideas";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { driveRoute, findPlace, fitView, geocode, staticMap, toPicture, type LatLng } from "@/lib/studio/maps";
+import type { CompsSet } from "@/lib/studio/comps";
 
 ffmpeg.setFfmpegPath(ffmpegPath.path);
 
@@ -62,8 +64,14 @@ type Plan =
   | { kind: "bars"; title: string; bars: { label: string; value: number; text: string }[]; highlight: number; at: number }
   | { kind: "stack"; title: string; parts: { label: string; value: number; text: string; at: number }[]; total: string }
   | { kind: "gap"; title: string; low: GapEnd; high: GapEnd; gap: string; at: number }
-  | { kind: "sold"; title: string; items: { address: string; price: string; at: number }[] };
+  | { kind: "sold"; title: string; items: { address: string; price: string; at: number }[] }
+  // Maps (docs/mockups/studio-maps.html): real Google maps, places placed in design units.
+  | { kind: "pin"; address: string; date: string; time: string; at: number; far: string; near: string; farPin: Pt }
+  | { kind: "route"; map: string; home: Pt | null; stops: { name: string; minutes: number | null; at: number; pt: Pt; path: Pt[] }[] }
+  | { kind: "comps"; map: string; home: Pt | null; at: number; sales: { price: string; pt: Pt }[] };
 interface GapEnd { label: string; value: number; text: string }
+type Pt = [number, number];
+const MAP_KINDS = new Set<CardKind>(["pin", "route", "comps"]);
 
 const SHAPES: Record<Exclude<CardKind, "name">, string> = {
   checklist: `{"title": "2 to 4 words", "items": [{"text": "a to-do, at most 5 words", "at": sentence number}]}  (2 to 6 items, the steps of the checklist as they are said)`,
@@ -81,6 +89,9 @@ const SHAPES: Record<Exclude<CardKind, "name">, string> = {
   stack: `{"title": "2 to 5 words", "parts": [{"label": "at most 3 words", "value": number, "text": "the amount as said, short, e.g. $4.8K", "at": sentence number where this part is named}], "total": "the total as said, short, or empty"}  (2 to 5 parts of one whole)`,
   gap: `{"title": "2 to 4 words, e.g. The appraisal gap", "low": {"label": "at most 2 words, e.g. Appraised", "value": number, "text": "as said, short, e.g. $480K"}, "high": {"label": "at most 2 words, e.g. Offer", "value": number, "text": "as said, short"}, "gap": "the difference as said, short, or empty", "at": sentence number}`,
   sold: `{"title": "2 to 4 words, e.g. Sold this week", "items": [{"address": "street address, at most 4 words", "price": "price as said, short, e.g. $389,000", "at": sentence number}]}  (1 to 6 sales)`,
+  pin: `{"address": "the open house's street address as said, e.g. 24 Oak Street, else empty", "date": "the day or date as said, short, e.g. Sat, Dec 20, else empty", "time": "the hours as said, short, e.g. 1 to 4 PM, else empty", "at": sentence number where the open house is first mentioned}`,
+  route: `{"home": "the listing's street address if said, else empty", "places": [{"name": "the place's own name as said, e.g. Oak Elementary, the Main Street shops, Lansdale train station", "at": sentence number where it is named}]}  (1 to 4 real places near the listing, in the order said; leave out the town itself and vague places like "great restaurants")`,
+  comps: `{"at": sentence number where the agent first talks about recent sales or comparable homes, else where they explain how the price is set}`,
 };
 
 async function planCards(kind: Exclude<CardKind, "name">, sentences: Sentence[]): Promise<Record<string, unknown> | null> {
@@ -226,11 +237,103 @@ function cleanPlan(kind: Exclude<CardKind, "name">, raw: Record<string, unknown>
       const items = list(raw.items, (o) => (str(o.address, 30) && /\d/.test(str(o.price, 14)) ? { address: str(o.address, 30), price: str(o.price, 14), at: at(o.at) } : null), 1, 6);
       return items ? { kind, title: str(raw.title, 30) || "Just sold", items } : null;
     }
+    // Maps are planned with their places found (mapPlan).
+    case "pin": case "route": case "comps":
+      return null;
   }
 }
 
-/** A card's words, picked from the sentences and checked. */
-export async function cardPlan(kind: Exclude<CardKind, "name">, sentences: Sentence[], phone: string): Promise<Plan | null> {
+// ── Maps ──────────────────────────────────────────────────────────────────────
+/** The map inside the card, in design units. */
+const MX = 12, MY = 48, MW = 396, MH = 248;
+const pt = (p: LatLng, c: LatLng, z: number): Pt => toPicture(p, c, z, MW, MH);
+/** Fewer points for a long road: every few, keeping both ends. */
+function thin(points: Pt[], max = 90): Pt[] {
+  if (points.length <= max) return points;
+  const step = (points.length - 1) / (max - 1);
+  return Array.from({ length: max }, (_, i) => points[Math.round(i * step)]);
+}
+
+/**
+ * A map card's plan: what the agent says (the address, the places, when the
+ * sales come up) found on a real map. Null when the place can't be found or
+ * there's no Google Maps key: the video goes without it.
+ */
+async function mapPlan(kind: "pin" | "route" | "comps", sentences: Sentence[], ctx: MapContext): Promise<Plan | null> {
+  const count = sentences.length;
+  const at = (v: unknown) => {
+    const n = Math.round(Number(v)) - 1;
+    return Number.isFinite(n) && n >= 0 && n < count ? n : -1;
+  };
+  const town = ctx.town;
+  if (kind === "comps") {
+    const set = ctx.comps;
+    if (!set || set.sales.length === 0) return null;
+    const raw = await planCards(kind, sentences);
+    const a = at(raw?.at);
+    const all: LatLng[] = [...set.sales, ...(set.home ? [set.home] : [])];
+    const view = fitView(all, MW, MH, 40, 16);
+    const map = await staticMap(view.center, view.zoom, MW, MH);
+    if (!map) return null;
+    return {
+      kind, map, at: a >= 0 ? a : Math.min(count - 1, Math.floor(count * 0.3)),
+      home: set.home ? pt(set.home, view.center, view.zoom) : null,
+      sales: set.sales.map((s) => ({ price: shortPrice(s.price), pt: pt(s, view.center, view.zoom) })),
+    };
+  }
+  const raw = await planCards(kind, sentences);
+  if (!raw || raw.none) return null;
+  if (kind === "pin") {
+    const address = str(raw.address, 60);
+    const a = at(raw.at);
+    if (!address || a < 0) return null;
+    const g = await geocode(town ? `${address}, ${town}` : address);
+    if (!g?.exact) { console.warn(`[studio-cards] open house address not found on the map: ${address}`); return null; }
+    const [far, near] = await Promise.all([staticMap(g, 13, MW, MH), staticMap(g, 16, MW, MH)]);
+    if (!far || !near) return null;
+    return { kind, address, date: str(raw.date, 24), time: str(raw.time, 24), at: a, far, near, farPin: [MW / 2, MH / 2] };
+  }
+  // route
+  const homeWords = str(raw.home, 60);
+  const homeFound = homeWords ? await geocode(town ? `${homeWords}, ${town}` : homeWords) : null;
+  const home = homeFound?.exact ? homeFound : null;
+  const center = home ?? (town ? await geocode(town) : null);
+  if (!center) return null;
+  const asked = Array.isArray(raw.places) ? (raw.places as Record<string, unknown>[]) : [];
+  const found = (await Promise.all(asked.slice(0, 4).map(async (o) => {
+    const name = str(o?.name, 40);
+    const a = at(o?.at);
+    if (!name || a < 0) return null;
+    const p = await findPlace(town ? `${name}, ${town}` : name, center);
+    if (!p) return null;
+    const road = home ? await driveRoute(home, p) : null;
+    return { name, a, p, road };
+  }))).filter((x): x is NonNullable<typeof x> => !!x).sort((x, y) => x.a - y.a);
+  if (found.length === 0) return null;
+  const every: LatLng[] = [...found.map((f) => f.p), ...found.flatMap((f) => f.road?.points ?? []), ...(home ? [home] : [])];
+  const view = fitView(every, MW, MH, 30, 16);
+  const map = await staticMap(view.center, view.zoom, MW, MH);
+  if (!map) return null;
+  return {
+    kind, map,
+    home: home ? pt(home, view.center, view.zoom) : null,
+    stops: found.map((f) => ({
+      name: f.name, minutes: f.road?.minutes ?? null, at: f.a, pt: pt(f.p, view.center, view.zoom),
+      path: thin((f.road?.points ?? []).map((q) => pt(q, view.center, view.zoom))),
+    })),
+  };
+}
+/** "$498,000" → "$498K"; "$1,250,000" → "$1.25M". */
+function shortPrice(p: string): string {
+  const n = Number(p.replace(/[$,\s]/g, ""));
+  if (!Number.isFinite(n) || n <= 0) return p;
+  return n >= 1_000_000 ? `$${(Math.round(n / 10_000) / 100).toString()}M` : `$${Math.round(n / 1000)}K`;
+}
+interface MapContext { town: string; comps: CompsSet | null }
+
+/** A card's words, picked from the sentences and checked (a map's, found on the map). */
+export async function cardPlan(kind: Exclude<CardKind, "name">, sentences: Sentence[], phone: string, ctx: MapContext = { town: "", comps: null }): Promise<Plan | null> {
+  if (kind === "pin" || kind === "route" || kind === "comps") return mapPlan(kind, sentences, ctx);
   return cleanPlan(kind, await planCards(kind, sentences), sentences.length, phone);
 }
 
@@ -409,6 +512,17 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
   const { bold, semi } = getFonts();
   const GOLD = th.gold, AMBER = th.amber;
   const STACK = [th.gold, th.amber, INK, mix(th.gold, 255, 0.45), "#c9b48d"];
+  // A map card: its title, then the map, cut to a rounded frame.
+  const mapImage = (url: string, transform = "") =>
+    `<image xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="${url}" href="${url}" x="${MX}" y="${MY}" width="${MW}" height="${MH}" preserveAspectRatio="none"${transform ? ` transform="${transform}"` : ""}/>`;
+  const mapCard = (title: string, inner: string) =>
+    words(title, PAD, PAD + 18, fitSize(title, 376, 21, bold, 13), bold, INK) +
+    `<clipPath id="mapclip"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" rx="14"/></clipPath>` +
+    `<g clip-path="url(#mapclip)"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" fill="#f3ead8"/>${inner}</g>` +
+    `<rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" rx="14" fill="none" stroke="${LINE}" stroke-width="1.5"/>`;
+  const pinMark = (x: number, y: number, s: number) =>
+    `<path d="M${esc(x)} ${esc(y)} C${esc(x - 11 * s)} ${esc(y - 14 * s)} ${esc(x - 11 * s)} ${esc(y - 30 * s)} ${esc(x)} ${esc(y - 30 * s)} C${esc(x + 11 * s)} ${esc(y - 30 * s)} ${esc(x + 11 * s)} ${esc(y - 14 * s)} ${esc(x)} ${esc(y)}Z" fill="${th.amber}" stroke="#fff" stroke-width="2"/>` +
+    `<circle cx="${esc(x)}" cy="${esc(y - 20 * s)}" r="${esc(4.5 * s)}" fill="#fff"/>`;
   const startOf = (i: number) => s[i]?.start ?? 0;
   const endOf = (i: number) => s[i]?.end ?? end;
   const frames: Frame[] = [];
@@ -796,6 +910,122 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
       });
       break;
     }
+    case "pin": {
+      const from = startOf(plan.at);
+      frames.push({
+        from, to: Math.max(endOf(plan.at) + 3, from + 7.5), fadeIn: true, anim: 2.4,
+        draw: (_u, p) => {
+          const cx = MX + MW / 2, cy = MY + MH / 2;
+          // Zoom from the town to the street: the town picture grows round the
+          // house while the street picture fades in over it.
+          const z = ease(part(p, 0, 0.55));
+          const k = 1 + z * 3;
+          const nearO = part(p, 0.3, 0.55);
+          const nk = 0.6 + 0.4 * ease(part(p, 0.3, 0.6));
+          let inner = mapImage(plan.far, `translate(${cx} ${cy}) scale(${esc(k)}) translate(${-cx} ${-cy})`);
+          if (nearO > 0) inner += fade(nearO, mapImage(plan.near, `translate(${cx} ${cy}) scale(${esc(nk)}) translate(${-cx} ${-cy})`));
+          // The pin drops on the house with a little bounce.
+          const d = part(p, 0.55, 0.8);
+          if (d > 0) {
+            const fall = d < 0.7 ? (1 - d / 0.7) * -70 : Math.sin(((d - 0.7) / 0.3) * Math.PI) * -8;
+            inner += `<ellipse cx="${cx}" cy="${cy + 2}" rx="${esc(10 + 8 * d)}" ry="${esc(3 + 2 * d)}" fill="${th.amber}" opacity="0.28"/>`;
+            inner += pinMark(cx, cy + fall, 1.25);
+          }
+          // The date, the time and the address slide in.
+          const s = ease(part(p, 0.75, 1));
+          if (s > 0) {
+            const lines = [plan.date.toUpperCase(), plan.time, plan.address].filter(Boolean);
+            const bw = 190, bh = 18 + lines.length * 24;
+            const bx = MX + MW - bw - 12 + (1 - s) * 60, by = MY + MH - bh - 12;
+            let box = `<rect x="${esc(bx)}" y="${by}" width="${bw}" height="${bh}" rx="12" fill="${INK}"/>`;
+            let y = by + 28;
+            if (plan.date) { box += words(plan.date.toUpperCase(), bx + 14, y, fitSize(plan.date.toUpperCase(), bw - 28, 15, bold, 10), bold, GOLD); y += 26; }
+            if (plan.time) { box += words(plan.time, bx + 14, y, fitSize(plan.time, bw - 28, 21, bold, 12), bold, "#ffffff"); y += 24; }
+            box += words(plan.address, bx + 14, y, fitSize(plan.address, bw - 28, 14, semi, 9), semi, "#f3e6cf");
+            inner += fade(s, box);
+          }
+          return { svg: mapCard("Open house", inner), h: MY + MH + 12 };
+        },
+      });
+      break;
+    }
+    case "route": {
+      const n = plan.stops.length;
+      plan.stops.forEach((st, k) => {
+        const from = Math.max(startOf(st.at), k > 0 ? startOf(plan.stops[k - 1].at) + 2 : 0);
+        const next = k < n - 1 ? Math.max(startOf(plan.stops[k + 1].at), from + 2) : Math.max(endOf(st.at) + 3, from + 5);
+        frames.push({
+          from, to: next, fadeIn: k === 0, anim: 1.6,
+          draw: (_u, p) => {
+            let inner = mapImage(plan.map);
+            // The roads already shown, quieter.
+            plan.stops.slice(0, k).forEach((o) => {
+              if (o.path.length > 1) inner += `<polyline points="${o.path.map(([x, y]) => `${esc(MX + x)},${esc(MY + y)}`).join(" ")}" fill="none" stroke="${mix(GOLD, 255, 0.45)}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+              inner += `<circle cx="${esc(MX + o.pt[0])}" cy="${esc(MY + o.pt[1])}" r="6" fill="#9a8f7c" stroke="#fff" stroke-width="2"/>`;
+            });
+            // This one's road draws from the house to the place.
+            const e = ease(part(p, 0, 0.7));
+            if (st.path.length > 1) {
+              const len = st.path.reduce((t, q, i) => (i ? t + Math.hypot(q[0] - st.path[i - 1][0], q[1] - st.path[i - 1][1]) : 0), 0);
+              inner += `<polyline points="${st.path.map(([x, y]) => `${esc(MX + x)},${esc(MY + y)}`).join(" ")}" fill="none" stroke="${GOLD}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${esc(len)} ${esc(len + 10)}" stroke-dashoffset="${esc(len * (1 - e))}"/>`;
+            }
+            if (plan.home) inner += pinMark(MX + plan.home[0], MY + plan.home[1], 1);
+            const pop = plan.home ? part(p, 0.6, 0.8) : part(p, 0, 0.3);
+            if (pop > 0) inner += `<g transform="translate(${esc(MX + st.pt[0])} ${esc(MY + st.pt[1])}) scale(${esc(ease(pop))})"><circle r="10" fill="${INK}" stroke="${GOLD}" stroke-width="3"/><circle r="3.5" fill="${GOLD}"/></g>`;
+            // Its name and the drive, at the foot of the map.
+            const l = part(p, 0.65, 1);
+            if (l > 0) {
+              const label = st.minutes ? `${st.name} · ${st.minutes} min` : st.name;
+              const size = fitSize(label, MW - 40, 17, bold, 11);
+              const w = bold.getAdvanceWidth(label, size) + 28;
+              inner += fade(l, `<rect x="${MX + 10}" y="${MY + MH - 46}" width="${esc(w)}" height="36" rx="10" fill="${INK}"/>` + words(label, MX + 24, MY + MH - 22, size, bold, "#ffffff"));
+            }
+            return { svg: mapCard("What's nearby", inner), h: MY + MH + 12 };
+          },
+        });
+      });
+      break;
+    }
+    case "comps": {
+      const from = startOf(plan.at);
+      const n = plan.sales.length;
+      const anim = Math.min(5, 0.8 * n + 1.4);
+      // Price tags kept from sitting on top of each other.
+      const tags: Pt[] = [];
+      plan.sales.forEach((sl) => {
+        let [x, y] = [Math.min(MW - 40, Math.max(40, sl.pt[0])), Math.min(MH - 18, Math.max(18, sl.pt[1]))];
+        for (let tries = 0; tries < 6 && tags.some(([tx, ty]) => Math.abs(tx - x) < 76 && Math.abs(ty - y) < 30); tries++) y = y + 30 > MH - 18 ? y - 60 : y + 30;
+        tags.push([x, y]);
+      });
+      frames.push({
+        from, to: from + anim + 6, fadeIn: true, anim,
+        draw: (_u, p) => {
+          let inner = mapImage(plan.map);
+          const step = 0.8 / Math.max(1, n);
+          const end = plan.home ? part(p, 0.85, 1) : 0;
+          if (plan.home) inner += `<circle cx="${esc(MX + plan.home[0])}" cy="${esc(MY + plan.home[1])}" r="11" fill="${INK}" stroke="${GOLD}" stroke-width="3"/>`;
+          plan.sales.forEach((sl, i) => {
+            const e = ease(part(p, i * step, i * step + step * 0.9));
+            if (e <= 0) return;
+            const [x, y] = tags[i];
+            const tw = bold.getAdvanceWidth(sl.price, 15) + 22;
+            const fill = end > 0 ? mix(th.amber, 255, 0.55 * end) : th.amber;
+            inner += `<g transform="translate(${esc(MX + x)} ${esc(MY + y)}) scale(${esc(e)})">` +
+              `<circle cx="${esc(MX + sl.pt[0] - (MX + x))}" cy="${esc(MY + sl.pt[1] - (MY + y))}" r="4" fill="${INK}"/>` +
+              `<rect x="${esc(-tw / 2)}" y="-13" width="${esc(tw)}" height="26" rx="13" fill="${fill}" stroke="#fff" stroke-width="1.5"/>` +
+              words(sl.price, 0, 6, 15, bold, "#ffffff", "middle") + `</g>`;
+          });
+          if (end > 0 && plan.home) {
+            const label = "Your home";
+            const hw = bold.getAdvanceWidth(label, 17) + 30;
+            const hx = Math.min(MW - hw / 2 - 6, Math.max(hw / 2 + 6, plan.home[0])), hy = Math.max(24, plan.home[1] - 26);
+            inner += fade(ease(end), `<rect x="${esc(MX + hx - hw / 2)}" y="${esc(MY + hy - 17)}" width="${esc(hw)}" height="34" rx="17" fill="${INK}" stroke="${GOLD}" stroke-width="2"/>` + words(label, MX + hx, MY + hy + 6, 17, bold, GOLD, "middle"));
+          }
+          return { svg: mapCard("Recent sales nearby", inner), h: MY + MH + 12 };
+        },
+      });
+      break;
+    }
     case "name": {
       frames.push({
         from: Math.min(0.6, end / 4), to: Math.min(end, 5.5), fadeIn: true,
@@ -918,10 +1148,11 @@ export async function addStudioCards(
     if (!row) return null;
     // A camera take carries its idea on the video; a made video on its draft.
     let ideaId = typeof row.metadata?.studio_idea === "string" ? row.metadata.studio_idea : null;
-    if (!ideaId && row.project_id) {
-      const { data: p } = await admin.from("projects").select("ai_script").eq("id", row.project_id).maybeSingle();
-      ideaId = ((p as { ai_script: Record<string, unknown> | null } | null)?.ai_script?.studio_idea ?? null) as string | null;
-    }
+    const { data: proj } = row.project_id
+      ? await admin.from("projects").select("ai_script, location_city, location_state").eq("id", row.project_id).maybeSingle()
+      : { data: null };
+    const project = proj as { ai_script: Record<string, unknown> | null; location_city: string | null; location_state: string | null } | null;
+    if (!ideaId) ideaId = (project?.ai_script?.studio_idea ?? null) as string | null;
     const kind = cardOfIdea(ideaId);
     if (!kind) return null;
     if (!srt) {
@@ -932,15 +1163,22 @@ export async function addStudioCards(
     if (sentences.length === 0) return null;
     const end = sentences[sentences.length - 1].end + 0.5;
 
-    const { data: prof } = await admin.from("profiles").select("full_name, company_name, phone, company_phone, brand_colors").eq("id", row.user_id).maybeSingle();
-    const pr = (prof ?? {}) as { full_name?: string | null; company_name?: string | null; phone?: string | null; company_phone?: string | null; brand_colors?: string[] | null };
+    const { data: prof } = await admin.from("profiles").select("full_name, company_name, phone, company_phone, brand_colors, location_city, location_state").eq("id", row.user_id).maybeSingle();
+    const pr = (prof ?? {}) as { full_name?: string | null; company_name?: string | null; phone?: string | null; company_phone?: string | null; brand_colors?: string[] | null; location_city?: string | null; location_state?: string | null };
+    // Where the maps look: the draft's town, else the agent's own.
+    const city = (project?.location_city || pr.location_city || "").trim();
+    const state = (project?.location_state || pr.location_state || "").trim();
+    const ctx: MapContext = {
+      town: [city, state].filter(Boolean).join(", "),
+      comps: (project?.ai_script?.studio_comps ?? null) as CompsSet | null,
+    };
 
     let plan: Plan | null;
     if (kind === "name") {
       const name = (pr.full_name ?? "").trim();
       plan = name ? { kind, name: name.slice(0, 40), company: (pr.company_name ?? "").trim().slice(0, 50) } : null;
     } else {
-      plan = await cardPlan(kind, sentences, formatPhone(pr.phone || pr.company_phone));
+      plan = await cardPlan(kind, sentences, formatPhone(pr.phone || pr.company_phone), ctx);
     }
     if (!plan) {
       console.warn(`[studio-cards] ${videoId}: nothing for a ${kind} card in this script; left off`);
@@ -959,6 +1197,11 @@ export async function addStudioCards(
 }
 
 /** For a local test: the frames a plan makes, drawn and laid over a video. */
+/** For a local test: a map card's plan from words, with its places found. */
+export async function testMapPlan(kind: "pin" | "route" | "comps", srt: string, town: string, comps: CompsSet | null = null): Promise<Record<string, unknown> | null> {
+  return (await mapPlan(kind, beatsFromSrt(srt, 0, 500), { town, comps })) as Record<string, unknown> | null;
+}
+
 export async function testCards(video: Buffer, plan: Record<string, unknown>, srt: string, dim: { width: number; height: number }, backdrop: boolean, brand: string[] = [], aac = false): Promise<Buffer> {
   const sentences = beatsFromSrt(srt, 0, 500);
   const end = sentences[sentences.length - 1].end + 0.5;

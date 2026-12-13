@@ -62,6 +62,7 @@ import {
 } from "@/components/studio/studio-ui";
 import { StudioStart, type StartTile } from "@/components/studio/studio-start";
 import { StudioReview, listToTags, saveReviewText, type ReviewText } from "@/components/studio/studio-review";
+import type { CompsSet } from "@/lib/studio/comps";
 import { IdeasForWeek, IdeasLibrary } from "@/components/studio/studio-ideas";
 import { STUDIO_IDEAS, ideaText, shuffleIdeas, type StudioIdea } from "@/lib/studio/ideas";
 import { catImg } from "@/components/studio/studio-ideas";
@@ -387,6 +388,8 @@ function CreatePageInner() {
   const [ideaLook, setIdeaLook] = useState<{ look: VideoLook; n: number } | null>(null);
   /** The library idea the topic came from, and its words: its cards only count while the topic is still those words. */
   const [studioIdea, setStudioIdea] = useState<{ id: string; text: string } | null>(null);
+  // The recent sales the agent left ticked on Review, for the comps map (2026-12-13).
+  const studioCompsRef = useRef<CompsSet | null>(null);
   const [locCity, setLocCity] = useState("");
   const [locState, setLocState] = useState("");
   const [profileHomeState, setProfileHomeState] = useState("");
@@ -4061,7 +4064,8 @@ function CreatePageInner() {
     try {
       // The idea goes with it only while the topic is still its words; null clears an old one.
       const ideaId = studioIdea && studioIdea.text === locCustomTopic.trim() ? studioIdea.id : null;
-      if (!(await saveReviewText(topicChat.projectId, reviewText, studioPlatforms, ideaId))) return;
+      const withComps = !!ideaId && STUDIO_IDEAS.find((i) => i.id === ideaId)?.card === "comps";
+      if (!(await saveReviewText(topicChat.projectId, reviewText, studioPlatforms, ideaId, withComps ? studioCompsRef.current : null))) return;
       await makeFromChat("video", reviewText.script.trim() !== reviewOriginal.script.trim(), { setup: true, web: studioWebsite });
     } finally {
       setStudioSparking(false);
@@ -4315,6 +4319,8 @@ function CreatePageInner() {
                       withPosts={inputMode !== "paste"}
                       onSpark={() => void studioSpark()}
                       sparking={studioSparking || chatMaking || pasteGenerating}
+                      withComps={inputMode !== "paste" && pickedIdea?.card === "comps"}
+                      onComps={(c) => { studioCompsRef.current = c; }}
                     />
                     )}
                   </div>
