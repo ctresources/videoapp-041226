@@ -100,7 +100,7 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
    * grid — import a Zillow URL and the one feature built to turn photos into a
    * video was the one thing that could not see them.
    */
-  onListingPhotos?: (photoUrls: string[], address: string) => void;
+  onListingPhotos?: (photoUrls: string[], address: string, price: string) => void;
   /**
    * Words only — land on the Share Kit instead of the video setup step.
    *
@@ -121,11 +121,11 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
    * scrape, an upload and a removal all reach it.
    */
   useEffect(() => {
-    onListingPhotos?.(listing.photoUrls ?? [], listing.address ?? "");
+    onListingPhotos?.(listing.photoUrls ?? [], listing.address ?? "", listing.price ?? "");
     // onListingPhotos is an inline arrow in the parent and would re-run this
     // every render if it were a dependency; the photos are what it is watching.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listing.photoUrls, listing.address]);
+  }, [listing.photoUrls, listing.address, listing.price]);
   const [newFeature, setNewFeature] = useState("");
   const [manualMode, setManualMode] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);

@@ -419,7 +419,7 @@ export function ScenesReelForm({ city: initialCity, state: initialState, topic: 
       <div className="flex flex-col gap-2.5 rounded-lg border border-spark-rule px-2.5 py-2.5">
         <StyleBox look={look} onLook={(l) => setLook({ ...l, footage: l.footage === "animated" ? "animated" : "video" })} compact />
         <LookChips look={look} onChange={setLook} compact
-          only={{ footage: ["video", "animated"], cuts: ["fast", "medium", "slow"], between: ["fade", "cut"], colour: ["warm", "bright", "moody", "none"] }} />
+          only={{ footage: ["video", "animated"], cuts: ["fast", "medium", "slow"], between: ["fade", "cut", "glitch"], colour: ["warm", "bright", "moody", "none"] }} />
       </div>
 
       {/* ── Music ── */}

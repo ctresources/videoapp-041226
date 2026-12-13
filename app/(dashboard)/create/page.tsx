@@ -55,7 +55,7 @@ import { SPARKREELS_CHIPS, SPARKREELS_TRY } from "@/lib/sparkreels-chips";
 import { SparkreelsIdeas } from "@/components/create/sparkreels-ideas";
 import { StepFooter } from "@/components/create/step-footer";
 import { LikeVideoPanel } from "@/components/create/like-video-panel";
-import type { LookMaker, VideoLook } from "@/lib/video/video-look";
+import { DEFAULT_LOOK, type LookMaker, type VideoLook } from "@/lib/video/video-look";
 import {
   BackToChoices, ChoiceCard, PlatformLogo, STUDIO_PLATFORMS, StudioActionBar, StudioCard, StudioLayout,
   StudioPill, StudioPreview, StudioStepper, type StudioPlatform, type StudioStep,
@@ -381,6 +381,9 @@ function CreatePageInner() {
   const [pasteInterim, setPasteInterim] = useState("");
   const [listingPhotos, setListingPhotos] = useState<string[]>([]);
   const [listingAddress, setListingAddress] = useState("");
+  const [listingPrice, setListingPrice] = useState("");
+  /** A listing idea's look (Spark Studio part 3): the Photo reel opens with its effect. */
+  const [ideaLook, setIdeaLook] = useState<{ look: VideoLook; n: number } | null>(null);
   const [locCity, setLocCity] = useState("");
   const [locState, setLocState] = useState("");
   const [profileHomeState, setProfileHomeState] = useState("");
@@ -3992,7 +3995,15 @@ function CreatePageInner() {
 
   /** An idea from the library: into the topic box, or to Listings & photos for the ones made from photos. */
   function pickStudioIdea(idea: StudioIdea, advance: boolean) {
-    if (idea.how === "listing") { pickCreateCard("listing"); return; }
+    if (idea.how === "listing") {
+      pickCreateCard("listing");
+      // An idea with an effect opens the Photo reel with it chosen.
+      if (idea.look) {
+        setIdeaLook({ look: { ...DEFAULT_LOOK, ...idea.look }, n: Date.now() });
+        setListingMode("reel");
+      }
+      return;
+    }
     const text = ideaText(idea.topic, ideaTown);
     setInputMode("script");
     setLastSparkTab("script");
@@ -5685,11 +5696,13 @@ function CreatePageInner() {
             )}
             {listingMode === "reel" && !blogOnly && (
               <PhotoReelForm
-                key={likeHandoff?.maker === "photo" ? likeHandoff.n : "reel"}
+                key={likeHandoff?.maker === "photo" ? likeHandoff.n : ideaLook ? `idea-${ideaLook.n}` : "reel"}
                 city={locCity || undefined}
                 state={locState || undefined}
                 initialPhotos={listingPhotos}
                 initialAddress={listingAddress}
+                initialPrice={listingPrice}
+                {...(ideaLook && likeHandoff?.maker !== "photo" && { initialLook: ideaLook.look })}
                 footer={{ onBack: backToStart }}
                 {...(likeHandoff?.maker === "photo" && {
                   initialScript: likeHandoff.script, initialTitle: likeHandoff.title, initialLook: likeHandoff.look,
@@ -5707,9 +5720,10 @@ function CreatePageInner() {
             <ListingVideoForm
               blogOnly={blogOnly}
               footer={{ onBack: backToStart }}
-              onListingPhotos={(photoUrls, address) => {
+              onListingPhotos={(photoUrls, address, price) => {
                 setListingPhotos(photoUrls);
                 setListingAddress(address);
+                setListingPrice(price);
               }}
               onRecordYourself={async (script, photoUrls) => {
                 setCameraGeneratedScript(script);

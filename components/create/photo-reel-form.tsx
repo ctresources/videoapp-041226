@@ -76,6 +76,7 @@ export function PhotoReelForm({
   initialTitle,
   initialLook,
   initialVertical,
+  initialPrice,
   footer,
 }: {
   initialVertical?: boolean;
@@ -87,6 +88,8 @@ export function PhotoReelForm({
   initialScript?: string;
   initialTitle?: string;
   initialLook?: VideoLook;
+  /** The listing's price, for the Price reveal effect (2026-12-12). */
+  initialPrice?: string;
   /** The bottom bar, with Back and this form's button (2026-10-15). */
   footer?: { onBack: () => void };
 }) {
@@ -126,6 +129,8 @@ export function PhotoReelForm({
   const [voice, setVoice] = useState<Voice>(initialScript?.trim() ? "script" : "music");
   /** The look (2026-12-12): camera, fade or cut, colour. "Moving shots" is Cinematic. */
   const [look, setLook] = useState<VideoLook>(initialLook ?? DEFAULT_LOOK);
+  /** Shown big near the end when the Effect is Price reveal (2026-12-12). */
+  const [price, setPrice] = useState(initialPrice ?? "");
   /**
    * Whether a typed script will be read in the agent's own voice.
    *
@@ -395,7 +400,8 @@ export function PhotoReelForm({
         : null;
   const ready = photos.length > 0 && !rendering && !cinematicBlock &&
     (voice !== "script" || scriptWords >= 8) &&
-    (voice !== "record" || !!voiceoverPath);
+    (voice !== "record" || !!voiceoverPath) &&
+    (look.effect !== "price" || !!price.trim());
 
   async function render() {
     setRendering(true);
@@ -413,6 +419,7 @@ export function PhotoReelForm({
           seconds,
           motion,
           look,
+          ...(look.effect === "price" && { price: price.trim() }),
           // The agent in front of the home as the first moment (2026-10-24).
           ...(opener !== "off" && format !== "short_1x1" && { opener }),
           script: voice === "script" ? script.trim() : undefined,
@@ -744,7 +751,14 @@ export function PhotoReelForm({
       <div className="flex flex-col gap-2.5 rounded-lg border border-spark-rule px-2.5 py-2.5">
         <StyleBox look={look} onLook={changeLook} compact />
         <LookChips look={look} onChange={changeLook} compact
-          only={{ camera: ["zoom", "pan", "still", "moving"], between: ["fade", "cut"], colour: ["warm", "bright", "moody", "none"] }} />
+          only={{ camera: ["zoom", "pan", "punch", "crash", "still", "moving"], between: ["fade", "cut", "glitch"], colour: ["warm", "bright", "moody", "none"], effect: ["none", "blur", "price", "sold"] }} />
+        {look.effect === "price" && (
+          <label className="grid grid-cols-[84px_1fr] items-center gap-x-2">
+            <span className="text-[11px] font-semibold text-spark-ink-muted">Price</span>
+            <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="$549,000" inputMode="decimal"
+              className="rounded-lg border border-spark-rule px-2.5 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-spark-amber" />
+          </label>
+        )}
       </div>
 
       {/* ── Motion ── */}

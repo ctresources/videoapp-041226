@@ -990,22 +990,45 @@ export async function renderPhotoSlideshow(
     const outputPath = join(renderTmpDir, "output.mp4");
 
     // ── 7. Render (retry without captions if libass is missing) ─────────────
-    try {
-      await buildSlideshowAndRun(
-        photoPaths, audioPath, assPath, logoPath, avatarPath, musicPath,
-        outputPath, params, cfg, audioDuration, videoType, true, clipInfos,
-      );
-    } catch (renderErr) {
-      const msg = renderErr instanceof Error ? renderErr.message : String(renderErr);
-      if (msg.toLowerCase().includes("ass") || msg.toLowerCase().includes("libass") || msg.toLowerCase().includes("subtitle")) {
-        console.warn("[ffmpeg-slideshow] ASS captions unavailable, retrying without...");
+    const runWith = async (p: SlideshowParams) => {
+      try {
         await buildSlideshowAndRun(
           photoPaths, audioPath, assPath, logoPath, avatarPath, musicPath,
-          outputPath, params, cfg, audioDuration, videoType, false, clipInfos,
+          outputPath, p, cfg, audioDuration, videoType, true, clipInfos,
         );
-      } else {
-        throw renderErr;
+      } catch (renderErr) {
+        const msg = renderErr instanceof Error ? renderErr.message : String(renderErr);
+        if (msg.toLowerCase().includes("ass") || msg.toLowerCase().includes("libass") || msg.toLowerCase().includes("subtitle")) {
+          console.warn("[ffmpeg-slideshow] ASS captions unavailable, retrying without...");
+          await buildSlideshowAndRun(
+            photoPaths, audioPath, assPath, logoPath, avatarPath, musicPath,
+            outputPath, p, cfg, audioDuration, videoType, false, clipInfos,
+          );
+        } else {
+          throw renderErr;
+        }
       }
+    };
+    /**
+     * The Spark Studio effects (2026-12-12) are new to this renderer. If one
+     * of them stops a render, the reel is made again without them rather than
+     * lost: the plain moves, a straight cut, no stamp or price.
+     */
+    try {
+      await runWith(params);
+    } catch (renderErr) {
+      const l = params.look;
+      const fancy = !!l && (l.camera === "punch" || l.camera === "crash" || l.between === "glitch" || !!l.reveal || !!l.price || !!l.stamp);
+      if (!fancy) throw renderErr;
+      console.warn("[ffmpeg-slideshow] Effects failed, retrying plain:", renderErr instanceof Error ? renderErr.message.slice(0, 300) : renderErr);
+      await runWith({
+        ...params,
+        look: {
+          camera: l!.camera === "punch" || l!.camera === "crash" ? "zoom" : l!.camera,
+          between: l!.between === "glitch" ? "cut" : l!.between,
+          colour: l!.colour,
+        },
+      });
     }
 
     // ── 7. Return output buffer ──────────────────────────────────────────────
@@ -1077,6 +1100,17 @@ async function buildSlideshowAndRun(
 
   const filterParts: string[] = [];
 
+  // How long the title and the closing card stay up. See the note at the title.
+  const clampDim = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  let titleDur = clampDim(audioDuration * 0.25, 1.2, 4);
+  let ctaDurPlanned = clampDim(audioDuration * 0.22, 1.5, 4);
+  const dimBudget = audioDuration * 0.6;
+  if (titleDur + ctaDurPlanned > dimBudget) {
+    const shrink = dimBudget / (titleDur + ctaDurPlanned);
+    titleDur *= shrink;
+    ctaDurPlanned *= shrink;
+  }
+
   // ── Fonts, staged first ───────────────────────────────────────────────────
   // Copied into the render's temp directory rather than referenced where they
   // live — see stageFont. Every other input to this graph is already a file in
@@ -1134,6 +1168,35 @@ async function buildSlideshowAndRun(
     ? await captionPanel(panelW, panelH, panelPath)
     : false;
   const panelInputIdx = hasPanel ? nextInputIdx++ : -1;
+
+  /**
+   * ── Spark Studio effects (2026-12-12, part 3) ──────────────────────────
+   *
+   * Price reveal: the price comes up big just before the closing card (or at
+   * the very end without one), and the photo under it stutters for the half
+   * second before. SOLD stamp: lands on the first photo. Both need the font;
+   * without it they are left out rather than drawn in one we don't have.
+   */
+  const fx = params.look ?? {};
+  const priceText = (fx.price ?? "").trim();
+  const endCardOn = !!titleFontAttr && !!params.endCard &&
+    [params.endCard.headline, params.endCard.address, params.endCard.market, params.endCard.phone].some((l) => !!l?.trim());
+  const priceEnd = endCardOn ? audioDuration - ctaDurPlanned : audioDuration;
+  const priceAt = Math.max(titleDur + 0.6, priceEnd - Math.min(3, Math.max(1.6, audioDuration * 0.15)));
+  const showPrice = !!priceText && !!titleFontAttr && priceEnd - priceAt >= 1;
+  // The photo on screen as the stutter starts, and where in it that falls.
+  const STUTTER = 0.6;
+  let stutterPhoto = -1;
+  if (showPrice) {
+    for (let i = 0; i < N; i++) if (segStart(i) <= priceAt - STUTTER / 2) stutterPhoto = i;
+    if (stutterPhoto >= 0 && clips[stutterPhoto]) stutterPhoto = -1;
+  }
+
+  const stampText = (fx.stamp ?? "").trim().slice(0, 12);
+  const stampSide = Math.round((Math.min(width, height) * 0.9) / 2) * 2;
+  const stampDir = join(dirname(outputPath), "stamp");
+  const hasStamp = !!stampText && await stampFrames(stampText, stampSide, stampDir);
+  const stampInputIdx = hasStamp ? nextInputIdx++ : -1;
 
   /**
    * ── Ken Burns (zoompan) per photo ────────────────────────────────────────
@@ -1209,7 +1272,8 @@ async function buildSlideshowAndRun(
     }
     const frames = Math.ceil(segLen(i) * 30);
     const camera = params.look?.camera ?? "zoom";
-    if (camera === "still") {
+    const stutters = i === stutterPhoto;
+    if (camera === "still" && !stutters) {
       // No move at all (2026-12-12): the photo fitted and held.
       filterParts.push(
         `[${i}:v]scale=${width}:${height}:force_original_aspect_ratio=increase,` +
@@ -1220,10 +1284,25 @@ async function buildSlideshowAndRun(
     }
     // A slow pan (2026-12-12): held at the zoom's far end and moved across,
     // left to right then right to left, so neighbours don't move alike.
-    const zoomExpr = camera === "pan" ? `'1.15'`
+    let zoomBody = camera === "pan" ? `1.15`
+      : camera === "still" ? `1.0`
+      // Punch-in (2026-12-12): a quick push in over the first 0.3 s, then held.
+      : camera === "punch" ? `if(lt(on\\,9)\\,1+0.12*on/9\\,min(1.12+0.0003*(on-9)\\,1.15))`
+      // Crash zoom: fast and deep, easing out over 0.4 s, then a slow creep.
+      // The working canvas is 1.4x, so 1.36 is still never an enlargement.
+      : camera === "crash" ? `if(lt(on\\,12)\\,1+0.32*(1-pow(1-on/12\\,3))\\,min(1.32+0.0004*(on-12)\\,1.36))`
       : i % 2 === 0
-        ? `'min(zoom+0.0004,1.15)'`                                     // zoom in
-        : `'if(lte(zoom,1.0),1.15,max(1.0,zoom-0.0004))'`;             // zoom out
+        ? `min(zoom+0.0004,1.15)`                                       // zoom in
+        : `if(lte(zoom,1.0),1.15,max(1.0,zoom-0.0004))`;               // zoom out
+    if (stutters) {
+      // The price reveal's stutter: three quick jolts, then held pushed in.
+      const a = Math.max(0, Math.round((priceAt - STUTTER - segStart(i)) * 30));
+      const b = Math.max(a + 1, Math.round((priceAt - segStart(i)) * 30));
+      zoomBody = `if(lt(on\\,${a})\\,${zoomBody}\\,if(lt(on\\,${b})\\,1.05+0.07*lt(mod(on-${a}\\,6)\\,3)\\,1.14))`;
+    }
+    // The original expressions are written with bare commas inside quotes;
+    // the new ones escape theirs. Both read the same to FFmpeg.
+    const zoomExpr = `'${zoomBody}'`;
     const xExpr = camera === "pan"
       ? (i % 2 === 0 ? `'(iw-iw/zoom)*on/${frames}'` : `'(iw-iw/zoom)*(1-on/${frames})'`)
       : `'iw/2-(iw/zoom/2)'`;
@@ -1263,9 +1342,39 @@ async function buildSlideshowAndRun(
     // Photo 0 is already on the black ground, so it needs no fade — the reel
     // opens on the picture rather than dissolving up out of nothing.
     // A straight cut (2026-12-12) skips the fade: the next shot simply covers it.
-    const alphaFade = i === 0 || params.look?.between === "cut" ? "" : `fade=t=in:st=0:d=${FADE_DUR}:alpha=1,`;
+    const between = params.look?.between ?? "fade";
+    const alphaFade = i === 0 || between === "cut" || between === "glitch" ? "" : `fade=t=in:st=0:d=${FADE_DUR}:alpha=1,`;
+    let src = `photo${i}`;
+    /**
+     * Blur reveal (2026-12-12): the photo comes on blurred and sharpens over
+     * about a second. A blurred copy of only that first second, blurred small
+     * and scaled up (cheap), fades out over the sharp photo.
+     */
+    if (params.look?.reveal === "blur") {
+      const rd = Math.max(0.6, Math.min(1.4, segLen(i) * 0.6));
+      const bw = Math.round(width / 16) * 2;
+      const bh = Math.round(height / 16) * 2;
+      filterParts.push(
+        `[${src}]split=2[rva${i}][rvb${i}]`,
+        `[rvb${i}]trim=duration=${rd.toFixed(3)},setpts=PTS-STARTPTS,scale=${bw}:${bh},boxblur=6:2,` +
+        `scale=${width}:${height},format=yuva420p,fade=t=out:st=0.2:d=${(rd - 0.2).toFixed(3)}:alpha=1[rvc${i}]`,
+        `[rva${i}][rvc${i}]overlay=format=auto:eof_action=pass[rvd${i}]`,
+      );
+      src = `rvd${i}`;
+    }
+    /**
+     * Glitch (2026-12-12): a straight cut with a fifth of a second of colour
+     * split and grain on the photo coming in. Never on the first photo.
+     * Done on a plain frame first: given one with an alpha channel, these
+     * filters left it empty, and the photo before showed through instead.
+     */
+    const glitch = between === "glitch" && i > 0
+      ? `format=yuv420p,chromashift=cbh=-26:crh=26:cbv=8:enable='lt(t\\,0.1)',` +
+        `chromashift=cbh=22:crh=-22:crv=-6:enable='between(t\\,0.1\\,0.2)',` +
+        `noise=alls=36:allf=t:enable='lt(t\\,0.2)',`
+      : "";
     filterParts.push(
-      `[photo${i}]format=yuva420p,${alphaFade}setpts=PTS-STARTPTS+${start.toFixed(3)}/TB[ph${i}]`,
+      `[${src}]${glitch}format=yuva420p,${alphaFade}setpts=PTS-STARTPTS+${start.toFixed(3)}/TB[ph${i}]`,
     );
 
     /**
@@ -1326,15 +1435,8 @@ async function buildSlideshowAndRun(
    * Capped so the two together never take more than 60% of the reel, however
    * short it is.
    */
-  const clampDim = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-  let titleDur = clampDim(audioDuration * 0.25, 1.2, 4);
-  let ctaDurPlanned = clampDim(audioDuration * 0.22, 1.5, 4);
-  const dimBudget = audioDuration * 0.6;
-  if (titleDur + ctaDurPlanned > dimBudget) {
-    const shrink = dimBudget / (titleDur + ctaDurPlanned);
-    titleDur *= shrink;
-    ctaDurPlanned *= shrink;
-  }
+  // titleDur and ctaDurPlanned are worked out above the Ken Burns loop: the
+  // price reveal's stutter needs to know when the closing card starts.
   const titleTo = titleDur.toFixed(3);
 
   /**
@@ -1346,7 +1448,27 @@ async function buildSlideshowAndRun(
    * line carries its own dark box, which is the same device the name bar has
    * always used, and the picture around it stays exactly as it was taken.
    */
-  filterParts.push(`[${slideshowLabel}]copy[bgdark]`);
+  /**
+   * The SOLD stamp (2026-12-12): eight frames of it landing, then the last
+   * held (overlay repeats its final frame), over the first photo only. Lower
+   * on a wide video, where the title sits in the middle.
+   */
+  let groundLabel = slideshowLabel;
+  if (hasStamp && stampInputIdx >= 0) {
+    const landAt = Math.min(0.5, audioDuration / 4);
+    // Gone as the next photo arrives: at once on a cut, halfway through a fade.
+    const cutIn = params.look?.between === "cut" || params.look?.between === "glitch";
+    const stampEnd = N > 1 ? segStart(1) + (cutIn ? 0 : FADE_DUR / 2) : audioDuration;
+    const cy = videoType === "reel_9x16" ? height * 0.45 : height * 0.66;
+    const sy = Math.round(cy - stampSide / 2);
+    filterParts.push(
+      `[${stampInputIdx}:v]format=yuva420p,setpts=PTS-STARTPTS+${landAt.toFixed(3)}/TB[stampv]`,
+      `[${groundLabel}][stampv]overlay=x=(W-w)/2:y=${sy}:format=auto:eof_action=repeat:` +
+      `enable='between(t\\,${landAt.toFixed(3)}\\,${stampEnd.toFixed(3)})'[stamped]`,
+    );
+    groundLabel = "stamped";
+  }
+  filterParts.push(`[${groundLabel}]copy[bgdark]`);
 
   // ── Title card (first 4 seconds) ─────────────────────────────────────────
   // Skipped outright without a font, rather than drawn in one the container
@@ -1448,6 +1570,32 @@ async function buildSlideshowAndRun(
    * belongs.
    */
   let currentLabel = "captioned";
+
+  /**
+   * ── Price reveal (2026-12-12) ──────────────────────────────────────────
+   * Big, in ink on gold, faded up over a fifth of a second once the stutter
+   * above has played, and held until the closing card.
+   */
+  if (showPrice && titleFontAttr) {
+    const S = Math.min(width, height);
+    const size = Math.round(S * 0.12);
+    const labelSize = Math.round(S * 0.042);
+    const y = Math.round(height * (videoType === "reel_9x16" ? 0.4 : 0.36));
+    const when = `enable='between(t\\,${priceAt.toFixed(3)}\\,${priceEnd.toFixed(3)})'`;
+    const alpha = `alpha='min(1\\,(t-${priceAt.toFixed(3)})/0.2)'`;
+    filterParts.push(
+      `[${currentLabel}]drawtext=text='${escapeDrawtext("LISTED AT")}':` +
+      `${nameFontAttr ?? titleFontAttr}fontsize=${labelSize}:fontcolor=white:` +
+      `box=1:boxcolor=black@0.55:boxborderw=${Math.round(labelSize * 0.45)}:` +
+      `x=(w-text_w)/2:y=${y - Math.round(labelSize * 2.2)}:${alpha}:${when}[pricelabel]`,
+      `[pricelabel]drawtext=text='${escapeDrawtext(priceText)}':` +
+      `${titleFontAttr}fontsize=${size}:fontcolor=0x151517:` +
+      `box=1:boxcolor=0xD4A24C@0.95:boxborderw=${Math.round(size * 0.3)}:` +
+      `x=(w-text_w)/2:y=${y}:${alpha}:${when}[priced]`,
+    );
+    currentLabel = "priced";
+  }
+
   const end = params.endCard;
   const endLines = end
     ? [end.headline, end.address, end.market, end.phone].filter((l): l is string => !!l?.trim())
@@ -1654,6 +1802,8 @@ async function buildSlideshowAndRun(
     // Last of all, matching panelInputIdx above. A still image looped for the
     // whole reel, shown only where its enable expression says so.
     if (hasPanel) cmd.input(panelPath).inputOptions(["-loop", "1", "-t", `${Math.ceil(audioDuration) + 1}`]);
+    // Then the stamp's eight landing frames, matching stampInputIdx.
+    if (hasStamp) cmd.input(join(stampDir, "stamp-%02d.png")).inputOptions(["-framerate", "30"]);
 
     cmd
       .complexFilter(filterGraph)
@@ -1727,6 +1877,51 @@ async function captionPanel(width: number, height: number, dest: string): Promis
     // Captions fall back to FFmpeg's own square box below, which is the same
     // information in a plainer frame.
     console.warn(`[ffmpeg-render] Caption panel unavailable: ${err instanceof Error ? err.message : err}`);
+    return false;
+  }
+}
+
+/**
+ * The SOLD stamp's landing (2026-12-12): eight square frames, the stamp
+ * dropping from big and faint to its size, with a small bounce. Red, tilted,
+ * the word drawn from the font's own outlines (no system fonts on the server;
+ * see glyphPathData). False when it could not be made: the reel goes without.
+ */
+async function stampFrames(text: string, side: number, dir: string): Promise<boolean> {
+  try {
+    const sharp = (await import("sharp")).default;
+    const opentypeNs = await import("opentype.js");
+    const opentype = ((opentypeNs as unknown as { default?: typeof opentypeNs }).default ?? opentypeNs);
+    const { glyphPathData } = await import("@/lib/utils/glyph-path-data");
+    const buf = await fs.readFile(join(process.cwd(), "public", "fonts", "Montserrat-ExtraBold.ttf"));
+    const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+    await fs.mkdir(dir, { recursive: true });
+
+    const w = side * 0.62;
+    const h = w * 0.4;
+    const stroke = h * 0.07;
+    let size = h * 0.62;
+    const adv = font.getAdvanceWidth(text, size);
+    if (adv > w * 0.82) size *= (w * 0.82) / adv;
+    const tw = font.getAdvanceWidth(text, size);
+    const d = glyphPathData(font.getPath(text, (w - tw) / 2, h / 2 + size * 0.36, size));
+    const red = "#D7262B";
+    const scales = [1.55, 1.38, 1.22, 1.08, 0.97, 0.94, 0.98, 1];
+    const opacity = [0.3, 0.5, 0.7, 0.88, 1, 1, 1, 1];
+    for (let f = 0; f < scales.length; f++) {
+      const svg =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}">` +
+        `<g opacity="${opacity[f]}" transform="translate(${side / 2} ${side / 2}) rotate(-12) scale(${scales[f]}) translate(${-w / 2} ${-h / 2})">` +
+        `<rect x="${stroke / 2}" y="${stroke / 2}" width="${w - stroke}" height="${h - stroke}" rx="${h * 0.12}" ` +
+        `fill="#ffffff" fill-opacity="0.18" stroke="${red}" stroke-width="${stroke}"/>` +
+        `<rect x="${stroke * 1.6}" y="${stroke * 1.6}" width="${w - stroke * 3.2}" height="${h - stroke * 3.2}" rx="${h * 0.08}" ` +
+        `fill="none" stroke="${red}" stroke-width="${stroke * 0.35}"/>` +
+        `<path d="${d}" fill="${red}"/></g></svg>`;
+      await sharp(Buffer.from(svg)).png().toFile(join(dir, `stamp-${String(f + 1).padStart(2, "0")}.png`));
+    }
+    return true;
+  } catch (err) {
+    console.warn(`[ffmpeg-render] Stamp unavailable: ${err instanceof Error ? err.message : err}`);
     return false;
   }
 }

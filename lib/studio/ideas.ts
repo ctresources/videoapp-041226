@@ -9,7 +9,10 @@
  * `topic` is what goes in the topic box; {town} becomes the agent's town.
  * `how` says where it is made: "topic" runs the steps (Sparklee writes the
  * script), "listing" opens Listings & photos (the agent's own photos).
+ * `look` (part 3) is the photo reel look a "listing" idea opens with.
  */
+
+import type { VideoLook } from "@/lib/video/video-look";
 
 export type IdeaCat = "listings" | "market" | "buyers" | "sellers" | "brand" | "leads";
 export type IdeaFormat = "Reel" | "Slideshow" | "Talking head";
@@ -24,6 +27,8 @@ export interface StudioIdea {
   topic: string;
   /** The effect not built yet (Part 3). */
   later?: string;
+  /** A "listing" idea's Photo reel look, when it has its own effect. */
+  look?: Partial<VideoLook>;
 }
 
 export const IDEA_CATS: { id: IdeaCat; label: string; img: string }[] = [
@@ -38,29 +43,29 @@ export const IDEA_CATS: { id: IdeaCat; label: string; img: string }[] = [
 export const STUDIO_IDEAS: StudioIdea[] = [
   // ── Listings ──
   { id: "house-tour", cat: "listings", format: "Reel", how: "listing", title: "15-Second House Tour",
-    desc: "Your listing photos as a fast reel with quick cuts.", topic: "A 15-second tour of my new listing",
-    later: "Punch-in zooms on the best features" },
+    desc: "Your listing photos as a fast reel, with a quick punch-in on each one.", topic: "A 15-second tour of my new listing",
+    look: { camera: "punch", between: "cut" } },
   { id: "zoom-details", cat: "listings", format: "Reel", how: "listing", title: "Zoom Into the Details",
-    desc: "Slow zooms on your close-up photos of the finishes.", topic: "The details that make my new listing special",
-    later: "Crash zooms on the backsplash, hardware and molding" },
+    desc: "Fast crash zooms into your close-up photos of the finishes.", topic: "The details that make my new listing special",
+    look: { camera: "crash", between: "cut" } },
   { id: "before-after", cat: "listings", format: "Reel", how: "listing", title: "Before and After Flip Reveal",
-    desc: "Your before photos, then the after photos, as a reel.", topic: "Before and after: the renovation of my listing",
-    later: "Glitch cut between the before and after photo" },
+    desc: "Your before photos, then the after photos, with a glitch cut between them.", topic: "Before and after: the renovation of my listing",
+    look: { between: "glitch" } },
   { id: "floor-plan", cat: "listings", format: "Talking head", how: "topic", title: "Floor Plan Walk-Through",
     desc: "You walk viewers through the layout, room by room.", topic: "A room-by-room walk through the layout of my new listing",
     later: "Each room lights up on an animated floor plan" },
   { id: "coming-soon", cat: "listings", format: "Slideshow", how: "listing", title: "Coming Soon Teaser",
-    desc: "A short teaser from a few photos before the launch.", topic: "Coming soon: a sneak peek at my next listing",
-    later: "One blurred photo a day, counting down to launch" },
+    desc: "A short teaser where each photo sharpens out of a blur.", topic: "Coming soon: a sneak peek at my next listing",
+    look: { effect: "blur" } },
   { id: "price-reveal", cat: "listings", format: "Reel", how: "listing", title: "Price Reveal",
-    desc: "Your best photos build up to the price at the end.", topic: "Guess the price of my new listing, then the reveal",
-    later: "Slow zoom and a stutter edit before the price" },
+    desc: "Your best photos build to a stutter, then the price, big, at the end.", topic: "Guess the price of my new listing, then the reveal",
+    look: { effect: "price" } },
   { id: "open-house", cat: "listings", format: "Talking head", how: "topic", title: "Open House Invite",
     desc: "You invite people to your open house, with the date and time.", topic: "My open house this weekend",
     later: "An animated map pin with the date and time" },
   { id: "just-sold", cat: "listings", format: "Reel", how: "listing", title: "Just Sold",
-    desc: "A celebration reel from the home's photos.", topic: "Just sold: how we got this home sold",
-    later: "A stamp animation over the listing photo" },
+    desc: "A celebration reel with a SOLD stamp landing on the first photo.", topic: "Just sold: how we got this home sold",
+    look: { effect: "sold" } },
   { id: "drive-to", cat: "listings", format: "Slideshow", how: "topic", title: "What's Nearby",
     desc: "The schools, shops and commute near your listing, with local scenes.", topic: "Everything near my new listing in {town}: schools, shopping and commute",
     later: "An animated route from the listing to each place" },
@@ -121,8 +126,8 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     desc: "How you use recent sales to set the right price.", topic: "How I price homes in {town}",
     later: "Comparable sales popping onto a map" },
   { id: "staging", cat: "sellers", format: "Reel", how: "listing", title: "Staging Before and After",
-    desc: "Your before and after staging photos as a reel.", topic: "Staging before and after",
-    later: "Snap cuts between the two" },
+    desc: "Your before and after staging photos, with snap cuts between them.", topic: "Staging before and after",
+    look: { camera: "still", between: "cut" } },
   { id: "dont-fix", cat: "sellers", format: "Talking head", how: "topic", title: "What Not to Fix Before Selling",
     desc: "The fixes that usually aren't worth the money.", topic: "What not to fix before selling your home",
     later: "A countdown on screen" },
@@ -151,8 +156,8 @@ export const STUDIO_IDEAS: StudioIdea[] = [
   { id: "listing-reactions", cat: "brand", format: "Talking head", how: "topic", title: "Wild Listing Reactions",
     desc: "Your reaction to an unusual listing you found.", topic: "My reaction to the most unusual listing I saw this week" },
   { id: "guess-price", cat: "brand", format: "Reel", how: "listing", title: "Guess the Price",
-    desc: "Viewers guess, then the price is revealed at the end.", topic: "Guess the price of this home",
-    later: "A zoom and pause before the answer" },
+    desc: "Viewers guess, then a stutter and the price, big, at the end.", topic: "Guess the price of this home",
+    look: { effect: "price" } },
   { id: "this-or-that", cat: "brand", format: "Reel", how: "topic", title: "This or That",
     desc: "Pool or bigger yard? Ask viewers to pick.", topic: "This or that: pool or bigger yard?",
     later: "Animated choices on screen" },

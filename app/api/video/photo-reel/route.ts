@@ -125,6 +125,8 @@ export async function POST(req: NextRequest) {
     state?: string;
     /** The look picked or described (2026-12-12, lib/video/video-look.ts). */
     look?: unknown;
+    /** The listing price, for the Price reveal effect (2026-12-12). */
+    price?: string;
   };
 
   const scenes = body.scenes === true;
@@ -536,7 +538,7 @@ export async function POST(req: NextRequest) {
         ...(scenes && { reverseAlternate: false }),
         ...(segmentStarts && { segmentStarts }),
         ...(compactRender && { compact: true }),
-        ...(look && { look: renderLookOf(look) }),
+        ...(look && { look: renderLookOf(look, { price: typeof body.price === "string" ? body.price : null }) }),
         // Trimmed to the photos that survived the cap, so a caption cannot end
         // up on the photo after the one it was written for.
         photoCaptions: (scenes ? [] : body.photoCaptions ?? [])
