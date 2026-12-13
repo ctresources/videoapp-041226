@@ -117,6 +117,13 @@
   }
 }
 
+/* Spark Studio's voice wave (2026-12-12, Grok's design). */
+@keyframes studio-wave {
+  0%, 100% { transform: scaleY(.2); }
+  50%      { transform: scaleY(1); }
+}
+.studio-wave { animation: studio-wave .9s ease-in-out infinite; transform-origin: center; }
+
 @keyframes float {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
   33%       { transform: translateY(-10px) rotate(0.5deg); }

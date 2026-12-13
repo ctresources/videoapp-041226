@@ -56,6 +56,14 @@ import { SparkreelsIdeas } from "@/components/create/sparkreels-ideas";
 import { StepFooter } from "@/components/create/step-footer";
 import { LikeVideoPanel } from "@/components/create/like-video-panel";
 import type { LookMaker, VideoLook } from "@/lib/video/video-look";
+import {
+  BackToChoices, ChoiceCard, PlatformLogo, STUDIO_PLATFORMS, StudioActionBar, StudioCard, StudioLayout,
+  StudioPill, StudioPreview, StudioStepper, type StudioPlatform, type StudioStep,
+} from "@/components/studio/studio-ui";
+import { StudioStart, type StartTile } from "@/components/studio/studio-start";
+import { StudioReview, listToTags, saveReviewText, type ReviewText } from "@/components/studio/studio-review";
+
+const EMPTY_REVIEW: ReviewText = { title: "", hook: "", script: "", caption: "", tags: "" };
 import { photoBatchMessage, uploadVideoPhotos } from "@/lib/utils/upload-photo";
 import { toStateAbbr } from "@/lib/utils/us-states";
 import { BASE_AUDIENCES, MAX_AUDIENCE_LENGTH } from "@/lib/utils/audiences";
@@ -397,7 +405,51 @@ function CreatePageInner() {
     projectId: string; topic: string; first: ChatVersion; asBlog: boolean; hadBlog: boolean;
     /** From Sparklee, make it: her draft, whose video Make my video starts. */
     draftId?: string;
+    /** The post written with it, for Spark Studio's Review (2026-12-12). */
+    caption?: string;
+    tags?: string[];
   } | null>(null);
+
+  /**
+   * Spark Studio (2026-12-12, Grok's design the owner chose:
+   * docs/mockups/spark-studio-redesign.html). The Start screen and five steps
+   * over this page's own state and handlers. "off" is the page as it was, for
+   * every route the steps don't cover (blog, listings, camera, a reel).
+   */
+  const [studio, setStudio] = useState<"start" | "speak" | StudioStep | "off">("start");
+  const studioRef = useRef(studio);
+  studioRef.current = studio;
+  /** Who is on screen, as the You step asks it. The avatar's two kinds are videoKind. */
+  const [studioWho, setStudioWho] = useState<"camera" | "avatar" | "voice">("avatar");
+  const [studioPlatforms, setStudioPlatforms] = useState<StudioPlatform[]>(["instagram"]);
+  const [studioCustomize, setStudioCustomize] = useState(false);
+  const [reviewText, setReviewText] = useState<ReviewText>(EMPTY_REVIEW);
+  const [reviewOriginal, setReviewOriginal] = useState<ReviewText>(EMPTY_REVIEW);
+  /** The brief the draft on Review was written from, so going back and on again only rewrites when it changed. */
+  const reviewSig = useRef("");
+  const reviewSeededFor = useRef("");
+  const [studioSparking, setStudioSparking] = useState(false);
+  // Where it posts, remembered on this device.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("sr_studio_platforms") ?? "null") as unknown;
+      if (Array.isArray(saved)) {
+        const ok = saved.filter((p): p is StudioPlatform => STUDIO_PLATFORMS.some((s) => s.id === p));
+        if (ok.length) setStudioPlatforms(ok);
+      }
+    } catch { /* storage unavailable */ }
+  }, []);
+  // A new draft is what Review edits, from its first words.
+  useEffect(() => {
+    if (!topicChat || reviewSeededFor.current === topicChat.projectId) return;
+    reviewSeededFor.current = topicChat.projectId;
+    const v: ReviewText = {
+      title: topicChat.first.title, hook: topicChat.first.hook, script: topicChat.first.script,
+      caption: topicChat.caption ?? "", tags: listToTags(topicChat.tags ?? []),
+    };
+    setReviewText(v);
+    setReviewOriginal(v);
+  }, [topicChat]);
   const [chatReady, setChatReady] = useState<{ ready: boolean; changed: boolean }>({ ready: false, changed: false });
   const onChatReady = useCallback((ready: boolean, changed: boolean) => setChatReady({ ready, changed }), []);
   const [chatMaking, setChatMaking] = useState(false);
@@ -809,6 +861,9 @@ function CreatePageInner() {
     else if (tab === "listing") { setInputMode("listing"); setLastSparkTab("listing"); }
     else if (tab === "paste" || tab === "script" || tab === "like") { setInputMode(tab); setLastSparkTab(tab); }
     if (topic) { setLocCustomTopic(topic); setInputMode("script"); setLastSparkTab("script"); }
+    // Spark Studio opens on the step a link points at (2026-12-12).
+    if (tab === "paste" || tab === "like") setStudio("script");
+    else if (tab === "script" || topic) setStudio("topic");
     // The home page's "What buyers in your area ask AI" box left its first
     // question here (2026-10-23): it becomes the topic once, within a week.
     if (!topic) {
@@ -821,6 +876,7 @@ function CreatePageInner() {
             setLocCustomTopic(pending.topic);
             setInputMode("script");
             setLastSparkTab("script");
+            setStudio("topic");
           }
         }
       } catch { /* storage unavailable */ }
@@ -835,6 +891,8 @@ function CreatePageInner() {
 
     const say = searchParams.get("say");
     if (say?.trim()) {
+      // A whole command from the home screen runs as it always has.
+      setStudio("off");
       setInputMode("script");
       setLastSparkTab("script");
       setVoiceCommand({ text: say.trim().slice(0, 1500), n: Date.now() });
@@ -1282,6 +1340,8 @@ function CreatePageInner() {
         first: { title: String(ai.title ?? ""), hook: String(ai.hook ?? ""), script: String(ai.script ?? "") },
         asBlog,
         hadBlog: !!String(ai.blog_body ?? "").trim(),
+        caption: String(ai.description ?? ""),
+        tags: Array.isArray(ai.hashtags) ? (ai.hashtags as unknown[]).map(String) : [],
       });
       setTimeout(() => document.getElementById("spark-composer")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
     } catch (err) {
@@ -2210,7 +2270,7 @@ function CreatePageInner() {
    * is rewritten from the chosen script: waited for when the blog is what
    * they asked for, in the background when it is the video.
    */
-  async function makeFromChat(kind: "video" | "blog", changed: boolean) {
+  async function makeFromChat(kind: "video" | "blog", changed: boolean, opts?: { setup?: boolean }) {
     if (!topicChat || chatMaking) return;
     const { projectId, hadBlog } = topicChat;
     const rewrite = () => fetch("/api/ai/blog", {
@@ -2241,7 +2301,8 @@ function CreatePageInner() {
     }
     if (kind === "video") {
       if (changed && hadBlog) void rewrite();
-      router.push(`/create/${projectId}?source=location`);
+      // From Spark Studio's Review the script is read already: on to the look.
+      router.push(`/create/${projectId}?source=location${opts?.setup ? "&step=3" : ""}`);
       return;
     }
     setChatMaking(true);
@@ -2252,6 +2313,11 @@ function CreatePageInner() {
   }
 
   function goNext() {
+    // "Spark it" said, or Send pressed, in Spark Studio's topic box: next step.
+    if (studioRef.current === "speak" || studioRef.current === "topic") {
+      if (locCustomTopic.trim()) setStudio("you");
+      return;
+    }
     if (topicChat) {
       if (chatReady.ready) void makeFromChat(topicChat.asBlog ? "blog" : "video", chatReady.changed);
       return;
@@ -2854,202 +2920,93 @@ function CreatePageInner() {
       community: communities.length ? (locCommunity ?? communities[0]) : undefined,
     };
   }
-  // Listings keep their own submit inside ListingVideoForm, which owns that
-  // form's validity; the other three tabs put their primary action on the bar.
-  const anyActionBar =
-    step === "input" && (inputMode === "script" || inputMode === "paste" || inputMode === "like" || inputMode === "camera" || inputMode === "listing");
+  /** A Create card was pressed: Video / Reel, Camera/Teleprompter, Blog or Listings & photos. Shared with Spark Studio's tiles (2026-12-12). */
+  function pickCreateCard(key: "spark" | "film" | "blog" | "listing") {
+    if (key !== "spark") window.scrollTo({ top: 0 });
+    // Each card shows what belongs to it. For Video / Reel that
+    // is the three kinds; any other card puts them away.
+    setVideoKindOpen(key === "spark");
+    setCameraKindOpen(key === "film" && screenCapable && !cameraLocked);
+    if (key === "blog") {
+      if (blogLocked) {
+        /**
+         * Where the lock actually points.
+         *
+         * Billing is the answer to "my 30 days ran out". To an
+         * account that has not started them it is the wrong
+         * shop: the thing that unlocks this is the free video,
+         * which is the tile immediately to the left of the one
+         * they just pressed.
+         */
+        if (trialNotStarted) {
+          toast(BLOG_SPENT);
+          setBlogOnly(false);
+          setInputMode("script");
+          setLastSparkTab("script");
+          return;
+        }
+        router.push("/billing");
+        return;
+      }
+      setBlogOnly(true);
+      // Something attached on the video route comes with it, and
+      // comes in view: this route only shows an attachment under
+      // its own source tile.
+      if (blogSrcText.trim()) setBlogSrcOpen(true);
+      // The format picker is hidden on this route, so a Longform
+      // pick made before switching must not carry over unseen.
+      setLocLength("standard");
+      // Neither of the two routes a blog cannot come from. The
+      // camera records rather than writes, and a pasted script
+      // is words you already have — nothing to research, nothing
+      // to expand.
+      if (inputMode === "camera" || inputMode === "paste") {
+        setInputMode("script");
+        setLastSparkTab("script");
+      }
+      setCardPick({ kind: "blog", n: Date.now() });
+      return;
+    }
+    if (key === "film" && cameraLocked) {
+      if (trialNotStarted) {
+        toast(CAMERA_SPENT);
+        setBlogOnly(false);
+        setInputMode("script");
+        setLastSparkTab("script");
+        return;
+      }
+      router.push("/billing");
+      return;
+    }
+    setBlogOnly(false);
+    if (key === "spark" && scenesRoute) {
+      // Already a video, of the kind chosen on the page after.
+      setCardPick({ kind: "scenes", n: Date.now() });
+      return;
+    }
+    if (key === "listing") {
+      // lastSparkTab is left alone: it is where the avatar card
+      // returns to, and that is no longer here.
+      setInputMode("listing");
+      // The Scenes Reel has its own card; this one is the two
+      // things made from property pictures.
+      if (listingMode === "scenes") setListingMode("listing");
+      return;
+    }
+    setInputMode(
+      key === "film"
+        ? "camera"
+        // A listing named to the mic sets lastSparkTab too.
+        : lastSparkTab === "camera" || lastSparkTab === "listing" ? "script" : lastSparkTab
+    );
+    setCardPick({ kind: key === "film" ? "camera" : "video", n: Date.now() });
+  }
 
-  return (
-    // Every tab fills the full content width — the AI-script step lays out as
-    // two equal columns, the other tabs flow full-width single column.
-    // The bottom padding clears the fixed action bar so the last card is not
-    // trapped underneath it.
-    // One centred column with its own gutters, matching the design and the
-    // step footer's width. The route opts out of the shared page padding, so
-    // without this the content ran edge to edge — flush against the sidebar on
-    // desktop and touching both screen edges on a phone.
-    <div className={`mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6 ${twoCols ? "lg:max-w-none lg:px-6" : ""} ${anyActionBar ? "pb-28" : "pb-6"}`}>
-
-      {/* Settings banner — shown until profile is saved. Sparklee says it
-          since 2026-10-15 (the owner's pick from the mock): she shakes hello
-          when it appears, and "Ask me how" starts a conversation with her so
-          she can talk them through Settings. */}
-      {onboardingDone === false && (
-        <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-[#0f0d0b] py-2.5 pl-2.5 pr-4">
-          <span className="sparklee-badge sparklee-buzz block h-[56px] w-[56px] shrink-0">
-            <Image src="/sparklee.webp" alt="" width={56} height={56} className="h-full w-full" unoptimized />
-          </span>
-          <div className="min-w-0 flex-1 basis-[240px]">
-            <p className="bg-gradient-to-b from-[#ffe39a] via-[#e7a92c] to-[#b9780f] bg-clip-text font-display text-[19px] font-bold leading-[1.15] text-transparent">
-              Hi, I&apos;m Sparklee! Let&apos;s set up your profile first.
-            </p>
-            <p className="mt-0.5 text-[12.5px] text-[#f3e6cf]">
-              Your headshot, avatar photo, voice, logo and contact info go into every video.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event(ASK_SPARKLEE_EVENT))}
-              className="whitespace-nowrap rounded-[10px] border border-[#e7a92c] px-3 py-[7px] text-[13px] font-semibold text-[#e7a92c] transition-colors hover:bg-white/5"
-            >
-              Ask me how
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push("/settings")}
-              className="whitespace-nowrap rounded-[10px] bg-gradient-to-r from-[#e7a92c] to-[#a3660f] px-3.5 py-2 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
-            >
-              Go to Settings →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Voice clone prompt.
-          Cloning is opt-in and buried in Settings, and a video renders fine
-          without it — just in a stock voice — so agents had no way to discover
-          the feature or to notice they were missing it. Held back until the
-          profile banner above is gone so a new user only ever sees one nudge. */}
-      {onboardingDone !== false && hasVoiceClone === false && (
-        <button
-          type="button"
-          onClick={() => router.push("/settings#voice")}
-          className="w-full text-left flex items-start gap-3 bg-spark-blue/10 border border-spark-blue/25 rounded-xl px-4 py-3 mb-5 hover:bg-spark-blue/10 transition-colors group"
-        >
-          <Mic size={17} className="text-spark-blue shrink-0 mt-0.5" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-spark-ink">Your videos are using a stock voice</p>
-            <p className="text-xs text-spark-blue mt-0.5">
-              Record about 30 seconds once, and every video you make from then on speaks in your own voice.
-            </p>
-          </div>
-          <span className="text-spark-blue text-sm font-semibold shrink-0 group-hover:underline">Clone my voice →</span>
-        </button>
-      )}
-
-      {/* ── Step 1 · the whole brief ──
-          Mode, place, optional audience and tone, and the topic are one step.
-          They are all answers to "what video am I making", so splitting them
-          across screens made the flow feel longer than the work. Next carries
-          on to format, avatar and music in the editor. */}
-      {/* ── Hero ──
-          The one display-type moment on the page. Playfair is opted into here
-          rather than inherited by every heading, per the brand guide, and the
-          three tagline verbs carry the four-stop gradient.
-          It asks the question the two rows below it answer. "Hit the Mic. Be
-          Visible." was a slogan sitting above a set of controls it did not
-          introduce — and it named the microphone, which is one route in out
-          of several. */}
-      {/* Centred as a block, headline and subhead together. Centring the
-          headline alone over left-aligned lines reads as a mistake rather
-          than a choice. The rows below stay left-aligned — a centred hero
-          over left-aligned controls is the ordinary shape. */}
-      {/* Not when a script arrived with the agent. The hero asks what they
-          will make and offers a mic to say it — a question already answered,
-          and a second brief that would overwrite the script they came to
-          record. */}
-      {tabPage && (
-        <h1 className="font-display text-[28px] font-bold leading-[1.15] text-[#A3660F] sm:text-[34px]">
-          {tabTitle}
-        </h1>
-      )}
-      {twoCols && (
-        <div>
-          {/* Only where a topic is asked for: on Listings & photos, your own
-              content or a document the owner found them out of place
-              (2026-10-15). */}
-          {/* From the owner's mock (2026-10-15): her two lines as one, above
-              the steps; the steps; then the question, in the display face. */}
-          {/* The studio tagline line was here; the owner removed it
-              (2026-10-31): "What do you want to create?" says it. */}
-          {/* The steps bar, and Ask Sparklee beside it rather than inside it
-              (the owner's markup, 2026-10-15): the bar loses the height her
-              card gave it, and the steps are bigger. */}
-          {/* Centred and only as wide as the steps, with less padding
-              (2026-10-20, the owner's ask): stretched across the page the
-              last step sat far off at the right edge. */}
-          <div className="mt-2 flex justify-center">
-          <div className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-[12px] border border-spark-rule bg-[#faf7f0] px-3 py-1 text-[15px]">
-            {stepsShown.map((label, i) => (
-              <span key={label} className="contents">
-                {i > 0 && <span className="hidden h-px w-8 bg-spark-rule sm:block" />}
-                <span className={`flex items-center gap-2 ${i === 0 ? "font-semibold text-spark-ink" : "text-spark-ink-muted"}`}>
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] ${
-                    i === 0 ? "bg-[#A3660F] text-white" : "border border-spark-rule-dim text-spark-ink-muted"
-                  }`}>{i + 1}</span>
-                  {sectionLabel(label)}
-                </span>
-              </span>
-            ))}
-          </div>
-            {/* Ask Sparklee moved up into the top bar (2026-10-18, the owner's
-                mockup), so the steps use the full width. */}
-          </div>
-          {/* "What do you want to Spark today?" came off (2026-10-21, the
-              owner's ask: the top felt busy); the steps bar and section 1
-              say it. Named for screen readers only. */}
-          <h1 className="sr-only">What do you want to Spark today?</h1>
-        </div>
-      )}
-
-      {/* Phones only: put SparkReels on the Home Screen (2026-10-17). */}
-      <HomeScreenTip />
-
-      {/* ── Your topic ──
-          One card, per the v2 composer. The speak-or-type choice used to be
-          two large tiles in a section of their own, above a second section
-          holding the actual input — two headings and a rule between the
-          decision and the thing it changed. It is now a segmented control in
-          this card's header, next to the input it switches.
-
-          Trending and templates stay below the card rather than inside it:
-          they are other ways to fill the same field, not part of the composer,
-          and folding them in would have made the card the whole page. */}
-      {/* First, at the owner's ask, directly under the hero mic. It was the
-          third section, under the cards and the source row, which put the box
-          the mic fills two rows of tiles away from the mic. Only the box and
-          the ideas moved: where, who and what shape stay at the bottom as
-          section 4, or the four cards would sit two screens down. */}
-      {/* It only feeds the route where AI writes from a topic. On the others
-          (your own content, your camera, a listing) it used to disappear,
-          which was fine at the bottom of the page. Up here it would vanish
-          above the tile just pressed and pull the page up under the finger, so
-          it stays where it is, dimmed, with a line saying why. */}
-      {/* Two columns on a computer, at the owner's ask (2026-10-14): section 1
-          on the left, sections 2 to 4 on the right. The right is the wider of
-          the two so the four Create cards still fit on one line. Stacked, in
-          the same order, below that width.
-          Then even, at the owner's markup (2026-10-14): the same width, and the
-          same height, the topic card running down to meet the bottom of the
-          right-hand column. */}
-      <div className={twoCols ? "lg:grid lg:grid-cols-2 lg:gap-6" : ""}>
-      <div className="min-w-0 lg:flex lg:flex-col">
-      {step === "input" && !cameraHandoff && topicApplies && (
-        // Less space above (2026-10-21): 28px → 12px under the steps bar.
-        <div className="mt-3 flex flex-col gap-3 lg:mt-3 lg:flex-1">
-          <SectionHead
-            // The owner's name for it, and no question under it any more.
-            eyebrow={`${sectionNo("Topic")} · Topic`}
-          />
-          {!topicApplies && (
-            <p className="text-[14px] leading-[1.4] text-spark-ink-muted">
-              {inputMode === "camera"
-                ? (cameraSource !== "speak"
-                    ? "Not used with this script source. Choose AI writes it in step 3 to start from a topic."
-                    : cameraMode === "brand" && canBrandClips
-                      ? "Not used while you're branding a clip you already shot."
-                      : "Set for this take. Start over to change the topic.")
-                : inputMode === "listing"
-                  ? "Not needed here. Your listing sets the topic."
-                  : "Not needed here. Your content sets the topic."}
-            </p>
-          )}
-          {/* Dimmed part by part, not as a block: the mic in the card can
-              stay live when the box under it is switched off. */}
-          <div className="flex flex-col gap-3 lg:flex-1">
-          {/* Named so the hero mic can bring what it heard into view. */}
-          <div id="spark-composer" className="-mb-3 scroll-mt-20" />
+  /** The mic and the topic box (VoiceBriefSession), or the topic chat once a draft is written. Moved out of the page's JSX (2026-12-12) so Spark Studio's steps use the same block. */
+  function renderComposer(opts?: { studio?: boolean }) {
+    // In Spark Studio's steps the draft is read on Review, not in a chat here.
+    const chat = opts?.studio ? null : topicChat;
+    return (
           <ComposerCard
             // One card with the topics under it (2026-10-18): open at the
             // bottom, unless the topics are hidden on this page.
@@ -3064,13 +3021,13 @@ function CreatePageInner() {
                 The mic belongs to the session now rather than sitting above it
                 and handing a finished sentence down, so what is said shows in
                 the box and can be corrected before it is sent. */}
-            {topicChat ? (
+            {chat ? (
               <TopicChat
-                key={topicChat.projectId}
-                projectId={topicChat.projectId}
-                topic={topicChat.topic}
-                first={topicChat.first}
-                asBlog={topicChat.asBlog}
+                key={chat.projectId}
+                projectId={chat.projectId}
+                topic={chat.topic}
+                first={chat.first}
+                asBlog={chat.asBlog}
                 onReady={onChatReady}
                 onMake={(kind, changed) => void makeFromChat(kind, changed)}
                 onClose={() => { setTopicChat(null); setChatReady({ ready: false, changed: false }); }}
@@ -3183,6 +3140,15 @@ function CreatePageInner() {
               }}
               onReady={(sl) => {
                 if (locGenerating || cameraScriptGenerating) return;
+                // Spark Studio: what was said fills the steps (onSlots above),
+                // and it goes on to "How do you want to show up?".
+                if (studioRef.current === "speak" || studioRef.current === "topic") {
+                  if (sl.onScreen === "camera") setStudioWho("camera");
+                  else if (sl.onScreen === "scenes" || sl.onScreen === "voice_only") setStudioWho("voice");
+                  else if (sl.onScreen === "avatar") setStudioWho("avatar");
+                  setStudio("you");
+                  return;
+                }
                 // A Scenes Reel, by name or as "voice only", which is the same
                 // thing up to ninety seconds.
                 if ((sl.onScreen === "scenes" || (sl.onScreen === "voice_only" && sl.length !== "long")) && sl.output !== "blog") {
@@ -3247,7 +3213,7 @@ function CreatePageInner() {
                 ideas opening the full list below (2026-10-31, the owner's
                 mockup). They were under the card before. Not while the topic
                 chat is open: it has its own quick changes. */}
-            {!tabPage && !topicChat && (
+            {!tabPage && !chat && (
               <div className={`mt-2.5 flex flex-wrap gap-1.5 ${topicOffClass}`} {...topicOffProps}>
                 {quickIdeas.map((idea) => (
                   <button
@@ -3277,7 +3243,8 @@ function CreatePageInner() {
               </div>
             )}
             {/* Sparklee makes it herself (2026-10-26, usability sweep #11). */}
-            {!blogOnly && inputMode === "script" && !topicChat && (
+            {/* In Spark Studio, Do it for me on the Start screen is this. */}
+            {!opts?.studio && !blogOnly && inputMode === "script" && !topicChat && (
               <div className="mt-3">
                 <SparkleeAgent
                   words={briefWords || locCustomTopic}
@@ -3292,31 +3259,13 @@ function CreatePageInner() {
               </div>
             )}
           </ComposerCard>
+    );
+  }
 
-          {/* The six quick chips used to sit here, above the panel — a second
-              template picker stacked on the one below it, under a label
-              ("Start with a template or idea") that said almost exactly what
-              the panel's own title says. Every one of the six was already
-              inside it, one tab away. They are in the panel now, under its
-              title; the label moved up to the section question, where it
-              points at them. */}
-
-          {/* ── Spark an idea ──
-              Flush against the composer above it. The -mt-3 cancels this
-              column's gap: the card rounds at the top, the panel rounds at the
-              bottom, and between them there is a single shared rule. They fill
-              the same field, so a gap made choosing an idea look like a
-              different exercise from typing one. */}
-          {/* Under the mic card, from the owner's mock (2026-10-14): the
-              first-video quick win, then what buyers ask AI with the topic
-              ideas at its foot. */}
-          {/* The bottom half of step 1's one card (2026-10-18, the owner's
-              option A): the composer above is open at the bottom, -mt-3
-              cancels the column's gap, and a thin line divides the two. */}
-          <div className={`-mt-3 flex flex-col gap-3 rounded-b-[22px] border-[1.5px] border-t-0 border-spark-rule bg-white px-4 pb-4 shadow-[0_2px_14px_rgba(44,44,42,0.05)] lg:flex-1 ${topicOffClass} ${tabPage ? "hidden" : ""}`} {...topicOffProps}>
-          {/* Folded: the chips are up under the box now, so this is just the
-              card's rounded foot. Open: every idea (More ideas). */}
-          {/* SparkReels mode (2026-11-01): every feature as an idea instead. */}
+  /** Every topic idea: the first-video banner, buyer questions and the idea panel. Moved out of the page's JSX (2026-12-12) so Spark Studio's steps use the same block. */
+  function renderIdeasInner() {
+    return (
+      <>
           {showIdeas && account?.sparkreelsMode && (
             <SparkreelsIdeas
               onClose={() => setShowIdeas(false)}
@@ -3383,1142 +3332,13 @@ function CreatePageInner() {
             )}
           </BuyerQuestions>
           </>)}
-          </div>
+      </>
+    );
+  }
 
-          {/* Something they already have, on the video route.
-              The blog route has had this since it had a source tile; a video
-              could only start from a topic, so a forwarded market report could
-              become an article and never a script. Same control, same
-              attachment. One line until it is wanted: opened, its first tab is
-              a box to paste into, and a second empty box under the topic box
-              reads as a second thing to fill in. */}
-          {/* Something attached while this topic box is up: an email named to
-              the mic ("from my Ambler market report email"), or a piece
-              carried over from the other route. Shown so it can be seen and
-              taken off. There is no way to ATTACH from here any more: on the
-              video route that lives in "Use my content", and on
-              the blog route under its own source tile. Offering it here as
-              well was the same thing in two places. */}
-          {blogSrcText && topicApplies && (
-            <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 p-3">
-              <Mail size={16} className="shrink-0 text-green-600" />
-              <span className="min-w-0 flex-1 truncate text-sm text-green-800">
-                Writing from: {blogSrcName}
-              </span>
-              <button type="button" onClick={clearSource} aria-label="Remove attachment" className="rounded p-0.5 hover:bg-green-100">
-                <X size={14} className="text-green-700" />
-              </button>
-            </div>
-          )}
-          </div>
-
-        </div>
-      )}
-
-      </div>
-      {/* Both columns always the same width and height, at the owner's
-          repeated ask (2026-10-15). The grid makes them the same height; the
-          spacers below share the right column's spare room out between its
-          sections, so its last section ends level with the left card. */}
-      <div className={`min-w-0 ${twoCols ? "lg:flex lg:flex-col" : ""}`}>
-      {/* Sections 2 and 3 as one block, its top level with the topic card. */}
-      <div ref={createSourceRef} style={besideCard ? { marginTop: besideCard.top } : undefined}>
-      {/* ── Row 1 · how it gets made ──
-          One row used to ask two questions: three tiles chose where the words
-          come from and the fourth chose who does the filming. That mix is why
-          the camera tab had to ask about the script a second time once you
-          were inside it. Split in two, each row asks one thing.
-
-          It is you either way, live or as your avatar speaking in your cloned
-          voice. What differs is whether you press record or we render it —
-          which is also the whole of what it costs, so each tile says so. */}
-      {/* Now that the nav verb is Create, this row is what you are creating
-          rather than only how you appear — so the blog belongs in it, beside
-          the two videos, not in the source row below where it was the odd one
-          out among three answers to "where do the words come from". */}
-      {/* "Sparking", not "making" — the product's own verb, the one in the
-          headline above and on the button at the end. */}
-      {/* Back in a section of their own. They were moved into the Topic card,
-          between the box and Send, and the owner found that too busy. */}
-      {/* Setup left for later (2026-10-23, the owner's ask): a reminder until it's done. */}
-      {showCreate && ctaProfile?.onboarding_done === false && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f1d29a] bg-spark-amber-tint px-4 py-3">
-          <p className="text-[13.5px] leading-[1.45] text-spark-ink">
-            Your studio isn&apos;t finished. Add your headshot, market and voice so your videos look and sound like you.
-          </p>
-          <Link href="/onboarding" className="shrink-0 rounded-lg bg-spark-amber px-3.5 py-2 text-[13px] font-semibold text-white hover:opacity-90">
-            Finish setup →
-          </Link>
-        </div>
-      )}
-      {showCreate && <SectionHead className={besideCard ? "mt-0" : "mt-7 lg:mt-4"} eyebrow={`${sectionNo("Create")} · Create`} />}
-      {showCreate && (
-        <div id="make-cards" className="mt-2.5 flex scroll-mt-24 flex-wrap gap-2 rounded-[14px] lg:flex-nowrap lg:gap-1.5">
-          {/* One line on a computer (2026-10-21, the owner's markup): the
-              lines under the names made the row too wide, and Listings &
-              photos dropped to a row of its own. The four now share the width
-              and their names wrap inside them; phones still wrap the cards. */}
-          {/* Avatar first, because avatar is what the page opens on.
-              inputMode starts at "script", so this tile is already lit when
-              you arrive — and a selected control sitting second, to the right
-              of an unselected one, reads as something you changed rather than
-              the default you were given. First position and highlighted say
-              the same thing; second position and highlighted disagree. */}
-          {([
-            {
-              key: "spark" as const,
-              // Both video tiles share the "Video —" prefix so they read as two
-              // kinds of one thing, which is what they are. They stay separate
-              // tiles because what differs is cost and gating, not format: this
-              // one spends a video from the plan, the other is free, and the
-              // trial lock hits one and not the other. A single Video tile
-              // would push that choice into a second step and move the price
-              // away from the moment of choosing.
-              // Named as things you do, not as kinds of video. "Video — My
-              // Avatar" and "Video — My Camera" shared a prefix so they would
-              // read as two of one thing; as verbs each says what happens
-              // when you choose it, which is what someone arriving wants.
-              // Short, at the owner's choice: four across leaves each card
-              // about 174px, and the longer names ("Create an avatar video")
-              // each wrapped to two or three lines.
-              // One card for both kinds of rendered video, at the owner's ask
-              // (2026-10-10): which of the two is chosen on the page after.
-              label: "Video / Reel",
-              Icon: Clapperboard,
-              desc: "Avatar or voice over",
-              free: false,
-              cost: "Uses 1 video",
-            },
-            {
-              key: "film" as const,
-              // The owner's name for it (2026-10-13). It was "Record yourself"
-              // with "Camera + teleprompter" under it; this says both.
-              // Broken after the slash on purpose. With no space in it the
-              // name could not wrap, and on a wide screen it ran over its
-              // arrow and into the card beside it.
-              label: "Camera/\nTeleprompter",
-              Icon: Camera,
-              // Said here because the alternative is finding out at the end.
-              // Nothing checks the window before the camera opens, so a locked
-              // user could record fifteen minutes, watch the upload succeed,
-              // and meet the 403 only at the save — with the take gone and no
-              // copy anywhere but the tab they are about to close.
-              // "Your voice" rather than "your camera": the camera is implied
-              // by the label, and what actually differs from the other tile is
-              // whose voice comes out of the video.
-              desc: !cameraLocked
-                ? "Camera + teleprompter"
-                : trialNotStarted ? "More with your free video" : "Free trial ended — pick a plan",
-              free: true,
-              // "1 free" before the free video: the one take a new account has.
-              cost: cameraLocked ? "Locked" : freeRecordingNow ? "1 free" : "Free",
-            },
-            {
-              key: "blog" as const,
-              label: "Blog",
-              Icon: FileText,
-              // Said on the tile, before a minute is spent writing a script
-              // that arrives with no article attached and nothing explaining
-              // the gap. The 30-day window is the same one camera recording
-              // and the AI Tools run on.
-              // Kept as "Blog post" rather than given a "Video —" prefix: it is
-              // the one output on this row that is not a video, and the odd one
-              // out is the point.
-              desc: !blogLocked
-                ? "New, or paste your own"
-                : trialNotStarted ? "More with your free video" : "Free trial ended — pick a plan",
-              free: true,
-              cost: blogLocked ? "Locked" : freeBlogNow ? "1 free" : "Included",
-            },
-            {
-              // A fourth thing to create, at the owner's direction. It sat in
-              // the row below as an answer to "How should your script begin?",
-              // which it is not: a photo reel has no script at all, and a
-              // listing video's is written from the listing, not chosen here.
-              key: "listing" as const,
-              label: "Listings & photos",
-              Icon: Building2,
-              desc: "Listing video or photo reel",
-              free: true,
-              // Not "Free". A Classic reel is; a Cinematic reel and a listing
-              // video each use one video. The card under it says which.
-              // Short enough for one of five cards: "Free or 1 video" ran
-              // under the arrow beside it.
-              cost: "From free",
-            },
-          ]).map(({ key, label, Icon, free, cost }) => {
-            const active = key === "blog"
-              ? blogOnly
-              : blogOnly ? false
-                : key === "film" ? inputMode === "camera"
-                  : key === "listing" ? inputMode === "listing" && listingMode !== "scenes"
-                    // Video / Reel: the avatar route, or a Scenes Reel under way.
-                    : scenesRoute || (inputMode !== "camera" && inputMode !== "listing");
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  if (key !== "spark") window.scrollTo({ top: 0 });
-                  // Each card shows what belongs to it. For Video / Reel that
-                  // is the three kinds; any other card puts them away.
-                  setVideoKindOpen(key === "spark");
-                  setCameraKindOpen(key === "film" && screenCapable && !cameraLocked);
-                  if (key === "blog") {
-                    if (blogLocked) {
-                      /**
-                       * Where the lock actually points.
-                       *
-                       * Billing is the answer to "my 30 days ran out". To an
-                       * account that has not started them it is the wrong
-                       * shop: the thing that unlocks this is the free video,
-                       * which is the tile immediately to the left of the one
-                       * they just pressed.
-                       */
-                      if (trialNotStarted) {
-                        toast(BLOG_SPENT);
-                        setBlogOnly(false);
-                        setInputMode("script");
-                        setLastSparkTab("script");
-                        return;
-                      }
-                      router.push("/billing");
-                      return;
-                    }
-                    setBlogOnly(true);
-                    // Something attached on the video route comes with it, and
-                    // comes in view: this route only shows an attachment under
-                    // its own source tile.
-                    if (blogSrcText.trim()) setBlogSrcOpen(true);
-                    // The format picker is hidden on this route, so a Longform
-                    // pick made before switching must not carry over unseen.
-                    setLocLength("standard");
-                    // Neither of the two routes a blog cannot come from. The
-                    // camera records rather than writes, and a pasted script
-                    // is words you already have — nothing to research, nothing
-                    // to expand.
-                    if (inputMode === "camera" || inputMode === "paste") {
-                      setInputMode("script");
-                      setLastSparkTab("script");
-                    }
-                    setCardPick({ kind: "blog", n: Date.now() });
-                    return;
-                  }
-                  if (key === "film" && cameraLocked) {
-                    if (trialNotStarted) {
-                      toast(CAMERA_SPENT);
-                      setBlogOnly(false);
-                      setInputMode("script");
-                      setLastSparkTab("script");
-                      return;
-                    }
-                    router.push("/billing");
-                    return;
-                  }
-                  setBlogOnly(false);
-                  if (key === "spark" && scenesRoute) {
-                    // Already a video, of the kind chosen on the page after.
-                    setCardPick({ kind: "scenes", n: Date.now() });
-                    return;
-                  }
-                  if (key === "listing") {
-                    // lastSparkTab is left alone: it is where the avatar card
-                    // returns to, and that is no longer here.
-                    setInputMode("listing");
-                    // The Scenes Reel has its own card; this one is the two
-                    // things made from property pictures.
-                    if (listingMode === "scenes") setListingMode("listing");
-                    return;
-                  }
-                  setInputMode(
-                    key === "film"
-                      ? "camera"
-                      // A listing named to the mic sets lastSparkTab too.
-                      : lastSparkTab === "camera" || lastSparkTab === "listing" ? "script" : lastSparkTab
-                  );
-                  setCardPick({ kind: key === "film" ? "camera" : "video", n: Date.now() });
-                }}
-                aria-pressed={active}
-                // As wide as its name. They were four equal columns, which
-                // left a short name like "Blog" in a card mostly of white
-                // space; the owner asked for only enough room to fit the word.
-                // Trimmed so the four sit on one line in this column. At
-                // the sizes before, they added up to about 739px in a 720px
-                // column and "Listings & photos" dropped to a row of its own.
-                // Measured from the owner's screenshot, they now come to
-                // about 685. On a phone they still wrap, as they must.
-                className={`flex min-w-0 items-center rounded-[14px] px-2.5 py-2.5 text-left transition-colors lg:flex-1 lg:justify-between lg:rounded-[12px] lg:px-2.5 lg:py-1.5 ${
-                  active
-                    ? "border-[1.5px] border-spark-amber bg-white"
-                    : "border-[1.5px] border-spark-rule bg-white/60 hover:border-spark-rule-dim"
-                }`}
-              >
-                {/* An icon again, at the owner's request, but in the line with
-                    the name rather than above it. Above, three glyphs were a
-                    row of decoration competing with the labels and pushing
-                    them down the card. Beside the name, each one is part of
-                    the label it belongs to and costs no height. */}
-                {/* The name, and nothing under it. Each card had a line saying
-                    what it was and a tag saying what it cost; the owner struck
-                    both on all four (2026-10-13), with the reasoning that what
-                    How It Works explains does not need saying here too. The
-                    one tag kept is "Locked", which is not an explanation: it
-                    is the only sign that pressing this card will not open it. */}
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="flex min-w-0 items-center gap-2 text-[15px] font-bold leading-[1.2] text-spark-ink sm:text-[16px] lg:text-[14.5px]">
-                    <Icon strokeWidth={1.9} className="h-[18px] w-[18px] flex-none text-[#A3660F]" aria-hidden />
-                    <span className="min-w-0">
-                      <span className="block whitespace-pre-line">{label}</span>
-                      {/* What makes each video, under its name (2026-10-21, the
-                          owner's words). */}
-                      {(key === "spark" || key === "film") && (
-                        <span className="mt-0.5 block text-[11px] font-medium leading-tight text-spark-ink-muted">
-                          {key === "spark" ? "Avatar + cloned voice" : "You Live"}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  {cost === "Locked" && <CostPill free={free} emphasis>{cost}</CostPill>}
-                  <ArrowRight strokeWidth={2} className="h-[15px] w-[15px] flex-none text-[#A3660F]" aria-hidden />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {/* Spark Podcast, for the accounts it's switched on for (2026-10-30). */}
-      {step === "input" && account?.sparkPodcast && (
-        <Link href="/podcast" className="mt-2 inline-flex items-center gap-1.5 rounded-[12px] border-[1.5px] border-spark-rule bg-white/60 px-3 py-1.5 text-[14.5px] font-bold text-spark-ink hover:border-spark-amber">
-          🎙 Spark Podcast <span className="text-[12px] font-medium text-spark-ink-muted">you and a co-host</span>
-        </Link>
-      )}
-      {/* Video templates, while being tested (2026-11-02). */}
-      {step === "input" && account?.videoTemplates && (
-        <Link href="/templates" className="ml-2 mt-2 inline-flex items-center gap-1.5 rounded-[12px] border-[1.5px] border-spark-rule bg-white/60 px-3 py-1.5 text-[14.5px] font-bold text-spark-ink hover:border-spark-amber">
-          🏷 Quick Reels Templates <span className="text-[12px] font-medium text-spark-ink-muted">Just Listed, Market Update…</span>
-        </Link>
-      )}
-
-      {/* Which kind of video, under the Video / Reel card it belongs to.
-          It was a page of its own after Send ("Choose your video"); the owner
-          asked for it here. Shown where the question applies: a video written
-          from a topic, not a long one (only the avatar makes those) and not
-          one written from something attached. Pressing one marks it, and if
-          Send or Next is waiting on the answer, goes straight on. */}
-      {step === "input" && !cameraHandoff && !blogOnly && videoKindOpen
-        && ((inputMode === "script" && locLength !== "long" && !blogSrcText.trim()) || scenesRoute) && (
-        <div
-          id="video-kind"
-          className={`mt-2 scroll-mt-24 rounded-[14px] border-[1.5px] bg-[#f4f2e8] px-3 py-3 ${
-            videoChooser ? "border-spark-amber" : "border-spark-rule"
-          }`}
-        >
-          {videoChooser && (
-            <p className="mb-2 text-[13.5px] font-semibold text-[#A3660F]">Choose your video to continue</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {([
-              // The owner's names for the three (2026-10-10).
-              // Names only. "Avatar full video" lost its "full", and each lost
-              // the line under it, at the owner's direction (2026-10-13).
-              // AI Avatar in Circle first (2026-11-25, the owner's ask).
-              { kind: "circle" as const, Icon: CircleUser, label: "AI Avatar in Circle" },
-              { kind: "avatar" as const, Icon: SquareUser, label: "Full AI Avatar" },
-              { kind: "scenes" as const, Icon: Clapperboard, label: "Voice over only" },
-            ]).map(({ kind, Icon, label }) => {
-              const on = scenesRoute ? kind === "scenes" : videoKind === kind;
-              return (
-                <button
-                  key={kind}
-                  type="button"
-                  disabled={locGenerating || scenesWriting}
-                  onClick={() => chooseVideoKind(kind)}
-                  aria-pressed={on}
-                  className={`flex items-center rounded-[12px] border-[1.5px] bg-white px-3 py-2.5 text-left transition-colors disabled:opacity-60 ${
-                    on ? "border-spark-amber" : "border-spark-rule hover:border-spark-rule-dim"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 text-[15px] font-bold leading-tight text-spark-ink">
-                    <Icon strokeWidth={1.9} className="h-[18px] w-[18px] flex-none text-[#A3660F]" aria-hidden />
-                    {label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {locGenerating && (
-            <p className="mt-2.5 flex items-center gap-2 text-[14px] font-medium text-spark-ink">
-              <Loader2 size={15} className="animate-spin" /> Writing your script, about a minute.
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* "Record yourself / Record your screen" came off (2026-10-21, the
-          owner's simpler Camera page): the Camera/Teleprompter card already
-          means you, and the screen is a link under the script choices. */}
-
-      {/* What has been emailed in used to be a line of its own here, under the
-          cards. It is the last tile of the source row below now (emailTile),
-          at the owner's ask. The one place that leaves it out of reach is a
-          listing on the video route, which has no source row. */}
-
-      {/* ── Row 2 · where the script comes from ──
-          Filming it yourself. This is the row that used to sit inside the
-          camera card, under a heading about the script, one level below the
-          tab that had already been chosen — up here it stops reading as the
-          same question asked twice. Once you are recording it dims instead of
-          disappearing — see cameraSourceLocked. */}
-      {step === "input" && inputMode === "camera" && !cameraHandoff && (
-        <>
-          <SectionHead className={besideCard ? "mt-6" : "mt-7 lg:mt-4"} eyebrow={`${sectionNo("Script Source")} · Script Source`} />
-          <div className={`mt-2.5 flex flex-wrap gap-2 ${cameraSourceLocked ? "opacity-45" : ""}`}>
-            {/* Chips with plain names (2026-10-21, the owner's simpler Camera
-                page): "A recording of me" read like "Brand a clip". */}
-            {([
-              { key: "speak" as const,     label: "AI writes it" },
-              { key: "uploads" as const,   label: "From a document" },
-              { key: "audio" as const,     label: "From a voice memo" },
-              { key: "own" as const,       label: "Paste my own script" },
-              { key: "like" as const,      label: "Like a video I love" },
-              { key: "freestyle" as const, label: "No script" },
-            ]).map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                disabled={cameraSourceLocked}
-                onClick={() => setCameraSource(key)}
-                aria-pressed={cameraSource === key}
-                className={`rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors disabled:cursor-default ${
-                  cameraSource === key
-                    ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]"
-                    : "border-spark-rule bg-white text-spark-ink hover:border-spark-rule-dim"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {/* The two other ways to record: your screen, or a video you
-              already shot posted as it is. Chips on their own row since
-              2026-10-22 (the owner's ask); tap again to go back to recording
-              yourself. Computers only. */}
-          {cameraPhase === "script" && (
-            canBrandClips ? (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {([
-                  // Record my screen: paid plans only (2026-10-28, the owner's
-                  // call); the save route refuses it for a free account too.
-                  ...(account?.paid ? [{
-                    key: "screen",
-                    label: "Record my screen",
-                    on: screenRecord && cameraMode !== "brand",
-                    toggle: () => { setCameraMode("record"); setScreenRecord((v) => !v); },
-                  }] : []),
-                  {
-                    key: "brand",
-                    label: "Post a video as is",
-                    on: cameraMode === "brand",
-                    toggle: () => { setScreenRecord(false); setCameraMode(cameraMode === "brand" ? "record" : "brand"); },
-                  },
-                ]).map(({ key, label, on, toggle }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={toggle}
-                    aria-pressed={on}
-                    className={`rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors ${
-                      on
-                        ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]"
-                        : "border-spark-rule bg-white text-spark-ink hover:border-spark-rule-dim"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-2 text-[11.5px] text-spark-ink-faint">
-                Record your screen, or post a video you already shot, on a computer.
-              </p>
-            )
-          )}
-          {/* Dimmed type on its own says "unavailable" but not why. One line,
-              and only while it is actually locked. */}
-          {cameraSourceLocked && (
-            <p className="mt-1.5 text-[11px] leading-[1.4] text-spark-ink-faint">
-              {cameraMode === "brand" && canBrandClips
-                ? "Not used while you're branding a clip you already shot."
-                : "Set for this take. Start over to change where the script comes from."}
-            </p>
-          )}
-
-        </>
-      )}
-
-      {/* The same question on the render-it-for-me side. Three of the four
-          original tabs, minus the camera one that row 1 now owns. */}
-      {/* Not for a listing on the video route: that card above is the whole
-          choice, and the panel it opens asks its own (listing video or photo
-          reel). On the blog route a listing is still a source, so it stays. */}
-      {twoCols && (moreOpen || townNeeded) && (
-        <button
-          type="button"
-          onClick={() => setMoreOpen((o) => !o)}
-          aria-expanded={moreOpen}
-          className="mt-5 flex w-full items-center justify-between gap-3 rounded-[14px] border border-spark-rule bg-white px-4 py-3 text-left hover:border-spark-amber"
-        >
-          <span className="min-w-0">
-            <span className="block text-[15px] font-semibold text-spark-ink">More options</span>
-            <span className="block truncate text-[12.5px] text-spark-ink-muted">Topic ideas · script source · town · shape · length · audience · tone</span>
-          </span>
-          <span className="shrink-0 text-[13px] font-semibold text-[#A3660F]">{moreOpen ? "Hide ▴" : "Show ▾"}</span>
-        </button>
-      )}
-      {twoCols && moreOpen && !showIdeas && (
-        <button type="button" onClick={() => setShowIdeas(true)} className="mt-2 text-[13px] font-semibold text-[#A3660F] underline">
-          Show all topic ideas
-        </button>
-      )}
-      {step === "input" && inputMode !== "camera" && (blogOnly || inputMode !== "listing") && (!twoCols || moreOpen) && (
-        <>
-        <SectionHead
-          className={besideCard ? "mt-6" : "mt-7 lg:mt-4"}
-          eyebrow={`${sectionNo("Script Source")} · ${blogOnly ? "Source" : "Script Source"}`}
-        />
-        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {([
-            // Its blog subtitle used to read "From a topic, or from an
-            // article you already have" — back when the second half had no
-            // tile of its own. It has one now, two across, so the subtitle
-            // stops describing its neighbour.
-            // The name only: "Fastest" over it and the line under it were
-            // struck by the owner (2026-10-13).
-            { mode: "script" as InputMode, label: "AI writes it" },
-            // Only the two routes that write an article. A pasted script is
-            // words you already have, so there is nothing for us to research
-            // and nothing to expand — and it is the one route that has never
-            // produced a blog.
-            ...(blogOnly ? [] : [
-              // The one home for material that already exists. It was called
-              // "Paste my script", which named one of the three things it does
-              // and hid the other two: it has always taken an article to
-              // shorten, and a PDF, link or email for AI to write from.
-              // "Use my content" and "Imported content" in one, under the
-              // owner's name for it. What it takes is said under the name,
-              // where it was over it.
-              { mode: "paste" as InputMode, label: "My Content/Forwarded in", desc: "Script, article, PDF, URL or email", content: true },
-              // Make one like this (2026-11-16, the owner's mockup).
-              { mode: "like" as InputMode, label: "Like a video I love", desc: "Upload it or paste a link", isNew: true },
-            ]),
-            // Blog route only. On the video route this was "My listings/My
-            // photos", and it is now the fourth card in the row above: a reel
-            // or a listing video is a thing you make, not where a script
-            // begins. A property article does begin with the listing.
-            ...(blogOnly ? [
-              { mode: "listing" as InputMode, kicker: "Zillow or MLS", label: "My listings", desc: "Turn a listing into a property article" },
-            ] : []),
-            // The third answer to "where should the article come from", which
-            // for months was true of the page and absent from the row. It runs
-            // the same route as the first tile — hence the shared mode — and
-            // differs only in what it starts from.
-            ...(blogOnly ? [{
-              mode: "script" as InputMode,
-              label: "My Content/Forwarded in",
-              desc: "PDF, URL or email",
-              source: true,
-              content: true,
-            }] : []),
-          ] as { mode: InputMode; label: string; kicker?: string; desc?: string; source?: boolean; content?: boolean; isNew?: boolean }[]).map(({ mode, kicker, label, desc, ...rest }) => {
-            // Two tiles share a mode on the blog route, so `active` cannot be
-            // the mode alone: without this, picking either lights both.
-            const isSource = "source" in rest;
-            const active = blogOnly && mode === "script"
-              ? inputMode === "script" && blogSrcOpen === isSource
-              : inputMode === mode;
-            return (
-            <SourceTile
-              // Not the mode: two blog tiles share one.
-              key={label}
-              kicker={kicker}
-              label={label}
-              desc={desc}
-              // Something forwarded in since the last look, on the tile that
-              // now holds it. The "Free" tag the blog tiles carried went the
-              // way of the cost tags on the cards above.
-              cost={rest.content && newEmails > 0 ? <CostPill free={false}>{newEmails} new</CostPill>
-                : rest.isNew ? <CostPill free={false}>New</CostPill> : undefined}
-              active={active}
-              onClick={() => {
-                setInputMode(mode);
-                setLastSparkTab(mode);
-                if (rest.content) {
-                  // With something new forwarded in, open on it rather than
-                  // on an empty paste box with the email two taps away.
-                  if (newEmails > 0) {
-                    if (blogOnly) setBlogSrcMode("email");
-                    else { setPasteSource("ai"); setPastePdfMode("email"); }
-                  }
-                  sawEmails();
-                }
-                if (!blogOnly) return;
-                setBlogSrcOpen(isSource);
-                // Leaving this route puts the attachment away with it.
-                // Attached-but-hidden is the worst of both: the page would
-                // still write from a document nobody can see or clear.
-                if (!isSource) clearSource();
-              }}
-            />
-            );
-          })}
-          {/* The blog tile lived here for one commit. It is in row 1 now,
-              beside the two videos: this row answers where the WORDS come
-              from, and "a blog post" is not an answer to that — it is what
-              comes out at the other end. */}
-        </div>
-        </>
-      )}
-
-      {/* Puts the price beside the choice that sets it — otherwise it only
-          surfaces three steps later, after a script has been written.
-
-          Row 1 is now almost the whole rule: filming it yourself is free,
-          rendering spends from your plan. The photo reel is the one
-          exception, and it is named rather than left to be discovered.
-
-          "Costs one credit" was this screen's own word for it. Billing has
-          never sold credits — plans hold a short-video allowance and a long-
-          video allowance, counted separately — so the only place the word
-          appeared was the one place it would set the wrong expectation. */}
-      {/* Nothing on the blog route uses a video, so the line explaining what
-          "uses 1 video" means has nothing to explain there. Nor on a handed-off
-          take: the pills it explains are hidden, recording is free, and the
-          banner above already says so. */}
-      {/* A line explaining "Uses 1 video" sat here. Taken out at the owner's
-          request (2026-10-10), with the section questions: too much text. */}
-
-      {/* What the lit tile cannot say: what you actually end up with. Leaving
-          the mode needs no instructions now that it is one of three tiles in
-          a row — pressing another one is the way out. */}
-      {step === "input" && blogOnly && (
-        <p className="mt-2 text-[12.5px] leading-[1.45] text-spark-ink-muted">
-          <strong className="font-semibold text-spark-ink">No video will be made.</strong>{" "}
-          You&rsquo;ll get an article of usually 1,000 to 1,500 words with headings and six FAQs, ready to paste into your site — plus
-          the title, description and hashtags to go with it.
-        </p>
-      )}
-
-      {/* What the third tile opens.
-          It used to sit at the bottom of the topic section, six hundred
-          pixels below the row that asks where the article comes from — so
-          the answer "from something I already have" was not among the
-          answers, it was a footnote under a question about topics. It is a
-          tile now, and this is what that tile reveals, directly under it. */}
-      {blogOnly && blogSrcOpen && (
-        <div id="spark-source" className="mt-2 scroll-mt-20 rounded-[18px] border border-spark-rule bg-white px-5 py-4">
-          <ArticleSource
-            purpose="article"
-            // The tile above already made this offer by name, so the block
-            // does not make it again.
-            heading={false}
-            doc={sourceDoc}
-          />
-          {/* Said where it is decided, not discovered in the output. The
-              writer is told to keep the source's facts and angle and to
-              write its own sentences — this is that promise, in the words
-              an agent would use for it. */}
-          {/* The question the attachment raises and the page used to answer
-              for you: an article already written does not need a second one
-              writing about it. Asked here, once something is attached,
-              because before that it is a choice about nothing. */}
-          {blogSrcText && (
-            <div className="mt-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {([
-                  {
-                    key: "asis" as const,
-                    label: "Use it as it is",
-                    desc: "Published unchanged. We add the headline, description, hashtags and header image.",
-                    note: "Seconds",
-                  },
-                  {
-                    key: "rewrite" as const,
-                    label: "Write a new article from it",
-                    desc: `Covers the same ground, researched and written fresh for ${locCity.trim() || "your market"}.`,
-                    note: "About a minute",
-                  },
-                ]).map(({ key, label, desc, note }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setBlogSrcUse(key)}
-                    aria-pressed={blogSrcUse === key}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                      blogSrcUse === key
-                        ? "border-spark-amber bg-spark-amber-tint"
-                        : "border-spark-rule bg-white hover:border-spark-rule-dim"
-                    }`}
-                  >
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-[12.5px] font-bold text-brand-text">{label}</span>
-                      <span className="text-[10px] uppercase tracking-[0.08em] text-spark-ink-faint">{note}</span>
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-[1.45] text-spark-ink-muted">{desc}</span>
-                  </button>
-                ))}
-              </div>
-
-              {blogSrcUse === "asis" ? (
-                /* The one way this feature could put an agent in real
-                   trouble, said where the decision is made rather than in
-                   terms nobody reads. Quiet on purpose: most of what lands
-                   here is their own writing. The button is the footer's —
-                   two primaries for one action is how a page gets pressed
-                   twice. */
-                <p className="mt-2 text-[11px] leading-[1.5] text-spark-ink-faint">
-                  Your words are kept exactly as they are
-                  {blogSrcMode === "text" ? "" : ", and headings are added only if it has none"}.
-                  Publish it as your own only if you wrote it — a newsletter someone else
-                  wrote is theirs, and <strong>Write a new article from it</strong> is the
-                  option for those. Press <strong>Save the article</strong> below.
-                </p>
-              ) : (
-                <p className="mt-2 text-[11px] leading-[1.5] text-spark-ink-muted">
-                  Your article will cover what this covers, written for{" "}
-                  {locCity.trim() ? `${locCity.trim()}${locState.trim() ? `, ${locState.trim().toUpperCase()}` : ""}` : "your market"}
-                  {/* Somebody else's piece and your own draft need different
-                      promises. "Not a copy of the original" is reassurance
-                      about a newsletter and an insult about your own writing. */}
-                  {blogSrcMode === "text"
-                    ? " — built out into a full article with headings, not just tidied up."
-                    : " in your voice — not a copy of the original."}
-                  {" "}Press <strong>Write the blog</strong> below when the rest is set.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      </div>
-      {/* ══════════════════════════════════════════
-          AI SCRIPT TAB
-      ══════════════════════════════════════════ */}
-      {twoCols && inputMode === "script" && step === "input" && (moreOpen || townNeeded) && <div aria-hidden className="hidden lg:block lg:flex-1" />}
-      {/* Folded (2026-10-26, usability sweep #6): what's already chosen, in one
-          card that runs down to end level with the topic card beside it. */}
-      {twoCols && inputMode === "script" && step === "input" && !moreOpen && !townNeeded && (
-        <div className="mt-5 flex flex-col rounded-[22px] border-[1.5px] border-spark-rule bg-white px-5 py-4 shadow-[0_2px_14px_rgba(44,44,42,0.05)] lg:flex-1">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[15px] font-semibold text-spark-ink">More options</span>
-            <button type="button" onClick={() => setMoreOpen(true)} className="text-[13px] font-semibold text-[#A3660F]">
-              Show ▾
-            </button>
-          </div>
-          <p className="mt-0.5 text-[12.5px] text-spark-ink-muted">Already set. Change any of it under More options.</p>
-          <dl className="mt-2">
-            {([
-              ["Script", "AI writes it"],
-              ["Town", locCity.trim() ? `${locCity.trim()}${locState.trim() ? `, ${locState.trim().toUpperCase()}` : ""}` : "Not set"],
-              ["Shape", locLength === "long" ? "Longform 16:9" : locPlatform === "reel" ? "Vertical 9:16" : "Horizontal 16:9"],
-              ["Length", locLength === "long" ? "Up to 8 min" : locPlatform === "reel" ? "Up to 90 sec" : "Up to 2 min"],
-              ["Audience", locAudience || "Any"],
-              ["Tone", locTone || "Any"],
-              ["Call to action", locCta ? "Your choice" : "Your default"],
-            ] as const).map(([k, v]) => (
-              <div key={k} className="flex items-center justify-between gap-3 border-t border-spark-rule/60 py-1.5 text-[13.5px]">
-                <dt className="text-spark-ink-muted">{k}</dt>
-                <dd className="truncate font-medium text-spark-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
-      {inputMode === "script" && step === "input" && (!twoCols || moreOpen || townNeeded) && (
-        <div className={`mt-7 flex flex-col gap-3 lg:mt-4 lg:gap-2 ${twoCols ? "lg:flex-1" : ""}`}>
-
-          {/* What is left of the old third section now that its topic box is
-              section 1: the place, the audience and the shape. It had no
-              heading of its own because it sat directly under that box. */}
-          <SectionHead eyebrow={`${sectionNo("Details")} · Details`} />
-
-          {/* ── Where / Who / What ──
-              One shaded panel of questions, as in the design, rather than a
-              two-column grid of loose fields.
-
-              Where is per video, not per account: one agent covers several
-              areas and will make a different video for each, so this is a
-              question the page has to ask rather than a profile setting it can
-              assume. It seeds the trending list too. */}
-          {/* White like step 1's card (2026-10-18, the owner's ask); was paper. */}
-          <section className={`rounded-[22px] border-[1.5px] border-spark-rule bg-white px-5 py-5 shadow-[0_2px_14px_rgba(44,44,42,0.05)] lg:px-4 lg:py-3 ${twoCols ? "lg:flex lg:flex-1 lg:flex-col" : ""}`}>
-          <div id="brief-town" className="flex scroll-mt-24 flex-col gap-3 lg:gap-2">
-            {/* A "City + State" heading sat here, over two fields labelled
-                "City or area" and "State". Taken off by the owner as saying
-                it twice. Whether the town is set shows on its chip above. */}
-
-            {/* The saved markets were a row of chips here. Crossed out by the owner
-                with the rest, and confirmed (2026-10-10). The towns are still
-                saved: typing one of them fills in its state. */}
-
-            <div className="flex gap-3">
-              <div className="flex-1">
-                <label className="mb-1.5 block text-[13px] font-medium text-spark-ink-soft lg:mb-1">City or area</label>
-                <div className="flex items-center rounded-[9px] border border-spark-rule bg-white focus-within:ring-2 focus-within:ring-spark-amber">
-                  <input
-                    type="text"
-                    value={locCity}
-                    onChange={(e) => setLocCity(e.target.value)}
-                    // Deliberately not a real town. Naming one puts a single
-                    // market in front of every user in the country, and this
-                    // field is the whole subject of the video.
-                    placeholder="Your city or area"
-                    className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[15px] text-spark-ink placeholder:text-spark-ink-faint lg:py-2 focus:outline-none"
-                  />
-                  <FieldMic onTranscript={(t) => setLocCity(t.replace(/[.,]\s*$/, "").trim())} title="Say the city" />
-                </div>
-              </div>
-              <div className="w-24">
-                <label className="mb-1.5 block text-[13px] font-medium text-spark-ink-soft lg:mb-1">State</label>
-                <div className="flex items-center rounded-[9px] border border-spark-rule bg-white focus-within:ring-2 focus-within:ring-spark-amber">
-                  <input
-                    type="text"
-                    value={locState}
-                    onChange={(e) => setLocState(e.target.value)}
-                    placeholder="ST"
-                    maxLength={2}
-                    className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[15px] uppercase text-spark-ink lg:py-2 placeholder:text-spark-ink-faint focus:outline-none"
-                  />
-                  <FieldMic onTranscript={(t) => setLocState(toStateAbbr(t))} title="Say the state" />
-                </div>
-              </div>
-            </div>
-
-            {locationSet && !isMarketSaved && (
-              <button
-                type="button"
-                onClick={() => addMarket(locCity, locState)}
-                className="self-start text-[13px] font-medium text-spark-amber hover:text-spark-blue"
-              >
-                + Save {locCity}, {locState.toUpperCase()} so it is one tap next time
-              </button>
-            )}
-          </div>
-          {twoCols && <div aria-hidden className="hidden lg:block lg:flex-1" />}
-
-          {/* Audience, style and CTA are optional and Length is the only
-              required one (it already defaults to Standard, so it is never
-              empty) — but all four stay visible and pickable up front rather
-              than behind an Edit toggle. Hiding them made "optional" read as
-              "hidden", and the user should see what they can set without a
-              click to find out.
-
-              No card of its own now: these sit inside the shaded ask panel
-              with Where, so the page asks its questions in one place. */}
-          <div className={`mt-6 lg:mt-4 ${twoCols ? "lg:flex lg:flex-1 lg:flex-col" : ""}`}>
-            <div className={`flex flex-col gap-3 ${twoCols ? "lg:flex-1 lg:gap-0" : ""}`}>
-              {renderBriefPickers(true)}
-              {twoCols && !blogOnly && <div aria-hidden className="hidden lg:block lg:flex-1" />}
-
-                {/* ── What? · Shorts or Longform ──
-                    Shape and length together, because they are one decision
-                    to say out loud ("a short vertical one", "a longform video")
-                    and because the script is written to the length — by the
-                    time you reach the editor the words already exist.
-
-                    Shorts run either way up; longform is horizontal only. That
-                    is not a UI choice — the render refuses long form for
-                    vertical (see isLongForm in api/video/create-blog), so a
-                    vertical longform tile would quietly clamp the script back
-                    to the three-minute short cap. */}
-                {/* Not on the blog route: no video is made there, and this
-                    choice was quietly deciding how long the hidden script got.
-                    A Longform script can be written from the article later. */}
-                {!blogOnly && (
-                <div id="brief-format" className={`mt-6 scroll-mt-24 ${twoCols ? "lg:mt-4" : "lg:mt-1"}`}>
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-spark-ink-muted">
-                      Choose format
-                    </p>
-                  </div>
-                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    {([
-                      // Where it gets posted, not just what shape it is. Both
-                      // Shorts tiles are called Shorts, so the sub-line is the
-                      // only thing telling them apart — and "9:16" says less
-                      // about which to pick than "Reels, Shorts + TikTok".
-                      // "+ TikTok" came off: it pushed this one tile onto a
-                      // second line, which made it taller than its neighbours
-                      // and dropped their titles out of line with it.
-                      { p: "reel", l: "standard", title: "Vertical 9:16", sub: "Up to 90 sec · Reels, Shorts", w: "11px", h: "17px" },
-                      { p: "youtube", l: "standard", title: "Horizontal 16:9", sub: "Up to 2 min · YouTube + websites", w: "20px", h: "12px" },
-                      // Long AI videos retired 2026-11-13: Longform is read on camera.
-                      { p: "youtube", l: "long", title: "Longform 16:9", sub: "Up to 8 min · you on camera", w: "20px", h: "12px" },
-                    ] as const).map(({ p, l, title, sub, w, h }) => {
-                      const on = locPlatform === p && locLength === l;
-                      return (
-                        <button
-                          key={`${p}-${l}`}
-                          type="button"
-                          onClick={() => { setLocPlatform(p); setLocLength(l); setFormatTouched(true); }}
-                          aria-pressed={on}
-                          // From the top, not centred: if a line ever does wrap,
-                          // the titles still sit level across the row.
-                          className={`relative flex min-h-[58px] flex-col justify-start gap-1 rounded-[12px] border bg-white px-3 py-2.5 text-left transition-colors lg:min-h-0 lg:gap-0.5 lg:py-2 ${
-                            on ? "border-spark-amber" : "border-spark-rule hover:border-spark-rule-dim"
-                          }`}
-                        >
-                          {on && (
-                            <span className="pointer-events-none absolute -inset-px rounded-[13px] border-[2.5px] border-spark-amber" />
-                          )}
-                          <span className="flex items-center gap-1.5">
-                            {/* One box for all three shapes. The tall one is
-                                17px high and the wide ones 12, which gave the
-                                title rows different heights and the titles
-                                different left edges. */}
-                            <span className="flex h-[18px] w-[22px] flex-none items-center justify-center">
-                              <span
-                                className={`rounded-[3px] border-[1.5px] ${on ? "border-spark-amber" : "border-spark-ink-faint"}`}
-                                style={{ width: w, height: h }}
-                              />
-                            </span>
-                            <span className="text-[14px] font-semibold leading-[1.1] text-spark-ink">{title}</span>
-                          </span>
-                          <span className="text-[12px] leading-[1.2] text-spark-ink-muted">{sub}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {locLength === "long" && (
-                    <p className="mt-2 text-[12.5px] leading-[1.4] text-spark-ink-faint">
-                      Longform runs up to 8 minutes and you read it yourself on camera. It
-                      doesn&apos;t use a video from your plan. Horizontal only.
-                    </p>
-                  )}
-                </div>
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* The Next button itself now lives in the fixed footer below, so it
-              stays reachable without scrolling to the bottom of the brief.
-              This spacer keeps the last card clear of it. */}
-          <div className="h-2 lg:hidden" />
-
-        </div>
-      )}
-
-      </div>
-      </div>
-
-      {/* Everything below the two columns (each route's own forms, the
-          camera, a listing) keeps the reading width it was designed at. */}
-      <div className="mx-auto w-full max-w-3xl">
-      {/* ── Fixed action bar ──
-          v2 pins the primary action to the bottom of the screen with the
-          status line beside it, so "what do I do next" never scrolls away.
-          The Back slot is held open but empty: this page is step 1, and step 2
-          is a different route, so there is nowhere back to go yet. */}
-      {showActionBar && (
-        <StepFooter
-          wide={twoCols}
-          onBack={tabPage ? backToStart : undefined}
-          hint={
-            // Nothing to run out of on the blog route, so the out-of-videos
-            // warning does not belong on it.
-            topicChat
-              ? (chatReady.ready ? "" : "Pick a version, or tell Sparklee what to change.")
-              : outOfVideos && !blogOnly
-              ? "You have no videos left this month. Filming it yourself is still free."
-              : locGenerating
-                ? "Researching the area and writing. This takes about a minute."
-                : !locationOk
-                  // Said nothing here since the owner took the line out. The
-                  // button beside it stays dim until there is a city and state.
-                  ? ""
-                  // The import route has no topic field on screen — the
-                  // attachment is the topic — so the line has to ask for the
-                  // thing that is actually missing.
-                  : blogOnly && blogSrcOpen && !blogSourceReady
-                    ? "Paste, upload, link or forward the piece above to carry on."
-                  : !locCustomTopic.trim() && !blogSrcText.trim()
-                    ? `Say or pick what the ${blogOnly ? "article" : "video"} is about to carry on.`
-                    : blogOnly
-                      // What this button is about to do, which is now two
-                      // different things: publish what they attached, or write
-                      // something new.
-                      // Shorter than they were: the bar is a status line beside
-                      // a button, not a paragraph, and the detail is already on
-                      // the cards above.
-                      ? (importingAsIs
-                          ? "Saved as you wrote it. We add the headline, description and hashtags."
-                          : "1,000 to 1,500 words with headings and FAQs, ready to paste into your site.")
-                      : "We'll write the script first, then you pick how it looks."
-          }
-        >
-          <Button
-            // Wrapped: bare, the click event would arrive as the spoken overrides.
-            // On the blog route with an article attached and "use it as it is"
-            // chosen, the primary action is saving that article — the footer
-            // has to do what the panel above says, or the two disagree about
-            // what pressing the big button means.
-            onClick={goNext}
-            loading={locGenerating || blogImporting || chatMaking}
-            disabled={topicChat ? !chatReady.ready : !canContinue}
-            size="lg"
-            className="gap-2"
-          >
-            {topicChat && !chatMaking
-              ? (topicChat.asBlog || topicChat.draftId
-                  ? <>{topicChat.asBlog ? "Make my blog" : "Make my video"} <ArrowRight size={18} /></>
-                  : <>Next<span className="hidden sm:inline"> · video setup</span> <ArrowRight size={18} /></>)
-              : locGenerating || blogImporting
-              ? <>Sparking<span className="hidden sm:inline"> your {blogOnly ? "article" : "script"}</span>…</>
-              : importingAsIs
-                ? <>Save<span className="hidden sm:inline"> the article</span> <ArrowRight size={18} /></>
-                : blogOnly
-                  ? <>Write<span className="hidden sm:inline"> the blog</span> <ArrowRight size={18} /></>
-                  : <>Next<span className="hidden sm:inline"> · video setup</span> <ArrowRight size={18} /></>}
-          </Button>
-          {/* The way out, beside the thing they cannot do. Sending someone to
-              billing as a redirect is a worse welcome than offering it here. */}
-          {outOfVideos && (
-            <a
-              href="/billing"
-              className="text-[13px] font-semibold text-spark-blue underline underline-offset-2 hover:text-spark-blue-deep"
-            >
-              Get more videos
-            </a>
-          )}
-        </StepFooter>
-      )}
-
-      {/* My Material. Its CTA sat at the bottom of a two-column page that is
-          taller than the viewport on arrival, so the thing you came to press
-          was never on screen when you needed it. */}
-      {inputMode === "paste" && step === "input" && (
-        <StepFooter
-          wide={twoCols}
-          // Back to Spark Studio with "AI writes it" (2026-10-18, the owner's
-          // ask): this was the one Create screen without a Back.
-          onBack={pasteGenerating ? undefined : backToStart}
-          hint={
-            pasteGenerating
-              ? "Saving your script…"
-              : !pasteScript.trim()
-                ? "Paste or write your script above to carry on."
-                : `${pasteWordCount} words. We'll set the video up next.`
-          }
-        >
-          <Button
-            onClick={handlePasteScript}
-            loading={pasteGenerating}
-            disabled={!pasteScript.trim()}
-            size="lg"
-            className="gap-2"
-          >
-            {pasteGenerating
-              ? <>Saving…</>
-              : <>Next<span className="hidden sm:inline"> · video setup</span> <ArrowRight size={18} /></>}
-          </Button>
-        </StepFooter>
-      )}
-
-      {/* My Camera. Four ways in, and the bar follows whichever was chosen
-          rather than offering one action that is wrong for the other three.
-          Each route keeps its own sub-action inside its own card; the bar is
-          for the step, not for the card. */}
-      {inputMode === "camera" && step === "input" && (
-        <StepFooter
-          wide={twoCols}
-          onBack={backToStart}
-          hint={
-            // Uploading footage is the one route with no script and no Open
-            // Camera, so every hint below it was wrong there — the bar told
-            // you to type a script and press a button that isn't on screen.
-            // Recorded already. Every hint below names something still to do,
-            // so the bar was telling someone to press Open Camera underneath
-            // the video they had just made with it.
-            cameraPhase === "done"
-              ? "Saved to My Sparks. Download it, share it, or record another take."
-              : cameraMode === "brand" && canBrandClips
-              ? "Pick a clip above, choose what gets burned in, then render it."
-              // Nothing to write and nothing to wait for — the only hint this
-              // route needs is that the button below is already the next step.
-              : cameraSource === "freestyle"
-              ? "No script to write. Set your shape and branding below, then press Open Camera and talk."
-              : cameraScriptGenerating
-              ? "Writing your teleprompter script…"
-              : readyToContinue
-                ? "We'll transcribe your recording, then you can edit it."
-                : cameraGeneratedScript.trim()
-                  ? "Script ready. Press Open Camera to record it."
-                  : cameraSource === "speak"
-                    ? (cameraTopicText
-                        ? "We'll write your teleprompter script from your topic."
-                        : "Say or type what the video is about in step 1, and we'll write the script.")
-                    : cameraSource === "uploads"
-                      ? "Attach a PDF or URL, then write the script from it."
-                      : cameraSource === "audio"
-                        ? "Drop a recording of yourself talking, audio or video, and we'll turn what you said into a script."
-                        : cameraSource === "like"
-                          ? "Add a video you love and your topic, then Read the video."
-                          : "Type your script below, then press Open Camera."
-          }
-        >
-          {/* Three ways into this tab, and the footer used to know about two.
-              With a script already written from uploads there is no topic to
-              spark from, so it showed a disabled Spark script — a dead primary
-              beside a hint telling you to look elsewhere. It now carries an
-              action only when it has one, and Open Camera in the card below is
-              left to be the next step it already is. */}
-          {/* Nothing for this bar to do on the upload route either: the render
-              button lives in the card, and Spark script was appearing beside a
-              clip brander with no topic to spark from. */}
-          {/* Transcribe & continue is the only action this bar owns.
-              It used to carry a second Spark script button as well — on the
-              spoken route, which is the one route where the brief panel
-              already has one. Two amber primaries with the same label and the
-              same effect were on screen together, one of them a full page
-              away from the brief it acted on. The panel's stays, because it
-              sits beside the thing it reads. */}
-          {/* And one more, on the topic route. The brief panel's own button
-              went when the footer on the avatar side took the job over, which
-              left this side with a brief that said "That's everything I need"
-              and no button anywhere: the go-ahead words were the only way to
-              get a script. The panel is at the top of the page now, so the bar
-              is the one place this is always in reach. Only until a script
-              exists — after that it would overwrite one that may have been
-              edited, a tap away from Open Camera. */}
-          {cameraMode === "brand" && canBrandClips ? null : readyToContinue ? (
-            <Button onClick={handleContinue} size="lg" className="gap-2">
-              Transcribe<span className="hidden sm:inline"> &amp; continue</span>{" "}
-              <ArrowRight size={18} />
-            </Button>
-          ) : cameraFromTopic && cameraPhase === "script" && !cameraGeneratedScript.trim() ? (
-            <Button
-              onClick={() => void handleCameraScriptFromTopic(cameraTopicText)}
-              loading={cameraScriptGenerating}
-              disabled={!cameraTopicText}
-              size="lg"
-              className="gap-2"
-            >
-              {cameraScriptGenerating
-                ? <>Writing<span className="hidden sm:inline"> your script</span>…</>
-                : <>Write<span className="hidden sm:inline"> my script</span> <ArrowRight size={18} /></>}
-            </Button>
-          ) : null}
-        </StepFooter>
-      )}
-
-      {/* ══════════════════════════════════════════
-          LIKE A VIDEO I LOVE (Make one like this, 2026-11-16)
-          The panel carries its own Read the video and Spark It; the bar
-          below is for Back.
-      ══════════════════════════════════════════ */}
-      {inputMode === "like" && step === "input" && (
-        <div className="mt-3 max-w-3xl">
+  /** Make one like this. Moved out of the page's JSX (2026-12-12) so Spark Studio's steps use the same block. */
+  function renderLikePanel() {
+    return (
           <LikeVideoPanel
             mode="render"
             city={locCity.trim()}
@@ -4533,16 +3353,12 @@ function CreatePageInner() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-        </div>
-      )}
-      {inputMode === "like" && step === "input" && (
-        <StepFooter wide={twoCols} onBack={backToStart}>{null}</StepFooter>
-      )}
+    );
+  }
 
-      {/* ══════════════════════════════════════════
-          PASTE SCRIPT TAB
-      ══════════════════════════════════════════ */}
-      {inputMode === "paste" && step === "input" && (
+  /** My Content/Forwarded in: a script, article, PDF, link or email. Moved out of the page's JSX (2026-12-12) so Spark Studio's steps use the same block. */
+  function renderPastePanel() {
+    return (
         <div id="spark-source" className="mt-7 max-w-3xl scroll-mt-20">
           {/* Fourth section of this page, counted with the other three. The step
               count it used to carry belongs to the whole page and is in the
@@ -5067,7 +3883,1660 @@ function CreatePageInner() {
               enough that the primary action was below the fold on arrival. */}
           </div>
         </div>
+    );
+  }
+
+  // ═══════════════════ Spark Studio (2026-12-12) ═══════════════════
+  // Every route the steps don't cover is the page as it was, with
+  // "Back to choices" at its top.
+  const studioOn = studio !== "off" && step === "input" && !cameraHandoff && !blogOnly
+    && inputMode !== "camera" && inputMode !== "listing";
+  const firstName = (ctaProfile?.full_name ?? "").trim().split(/\s+/)[0] ?? "";
+  const studioVertical = locPlatform === "reel";
+  const studioWhoPreview: "circle" | "full" | "camera" | "voice" =
+    studioWho === "camera" ? "camera" : studioWho === "voice" ? "voice" : videoKind === "avatar" ? "full" : "circle";
+  const studioWhoLabel = studioWho === "camera" ? "Me on camera" : studioWho === "voice" ? "Just my voice"
+    : videoKind === "avatar" ? "My AI avatar · Full screen" : "My AI avatar · In a circle";
+  const studioScriptLabel = inputMode === "paste" ? "My own script" : inputMode === "like" ? "Like a video I love" : "Sparklee writes it";
+  const studioShapeLabel = studioVertical ? "Vertical 9:16" : "Horizontal 16:9";
+  const firstSentence = (s: string) => (s.trim().match(/^[^.!?]+[.!?]?/)?.[0] ?? "").trim();
+  const reviewValue: ReviewText = inputMode === "paste"
+    ? { title: pasteTitle, hook: pasteHook, script: pasteScript, caption: "", tags: "" }
+    : reviewText;
+  const studioLine = reviewValue.hook.trim() || firstSentence(reviewValue.script);
+  const studioTitle = (inputMode === "paste" ? pasteTitle : reviewText.title).trim() || locCustomTopic.trim();
+  /** What the draft on Review was written from; a change means writing it again. */
+  const studioSig = (topic: string) => JSON.stringify([
+    topic, locCity.trim(), locState.trim(), locAudience, locTone, locPurpose, locCta,
+    locCommunity, locPlatform, videoKind === "avatar" ? "avatar" : "circle",
+  ]);
+
+  function backToChoices() {
+    backToStart();
+    setStudio("start");
+  }
+
+  function setPlatforms(next: StudioPlatform[]) {
+    setStudioPlatforms(next);
+    try { localStorage.setItem("sr_studio_platforms", JSON.stringify(next)); } catch { /* storage unavailable */ }
+  }
+
+  function setShape(vertical: boolean) {
+    setLocPlatform(vertical ? "reel" : "youtube");
+    setLocLength("standard");
+    setFormatTouched(true);
+  }
+
+  /** How they show up: each runs what its Create card does today. */
+  function pickWho(who: "camera" | "avatar" | "voice", kind?: "avatar" | "circle") {
+    setStudioWho(who);
+    if (who === "avatar") setVideoKind(kind ?? (videoKind === "avatar" ? "avatar" : "circle"));
+  }
+
+  /** Next, step by step. Camera and Just my voice leave for their own pages here. */
+  function studioNext() {
+    if (studio === "topic" || studio === "speak") {
+      if (!locCustomTopic.trim()) { toast.error("Say or pick what the video is about."); return; }
+      setStudio("you");
+      return;
+    }
+    if (studio === "you") {
+      if (studioWho === "camera") { pickCreateCard("film"); return; }
+      if (studioWho === "voice") { startScenes(null); return; }
+      setStudio("script");
+      return;
+    }
+    if (studio === "script") {
+      if (inputMode === "paste" && !pasteScript.trim()) { toast.error("Paste or write your script first."); return; }
+      setStudio("where");
+      return;
+    }
+    if (studio === "where") { goReview(); return; }
+  }
+
+  /** On to Review, writing the draft first when there is none for this brief. */
+  function goReview(topicOverride?: string) {
+    if (inputMode === "paste") { setStudio("review"); return; }
+    if (!locationOk) {
+      setStudioCustomize(true);
+      setStudio("where");
+      toast.error("Add your city and state first.");
+      return;
+    }
+    const topic = (topicOverride ?? locCustomTopic).trim();
+    if (!topic) { setStudio("topic"); return; }
+    setStudio("review");
+    const sig = studioSig(topic);
+    if (topicChat && reviewSig.current === sig) return;
+    reviewSig.current = sig;
+    setTopicChat(null);
+    setChatReady({ ready: false, changed: false });
+    // The same writer as Next on the Create page, with the kind of avatar chosen.
+    void handleGenerateScript({
+      topic,
+      onScreen: "avatar",
+      ...(videoKind !== "avatar" && { avatarStyle: "circle" as const }),
+      platform: locPlatform,
+      length: "standard",
+    });
+  }
+
+  /**
+   * Do it for me: an idea it hasn't used lately, the agent's saved choices,
+   * straight to Review. The full idea library comes with Part 2.
+   */
+  function doItForMe() {
+    if (locGenerating) return;
+    let recent: string[] = [];
+    try { recent = JSON.parse(localStorage.getItem("sr_forme_recent") ?? "[]") as string[]; } catch { /* none */ }
+    const fresh = quickIdeas.filter((i) => !recent.includes(i));
+    const pool = fresh.length ? fresh : quickIdeas;
+    const idea = pool[Math.floor(Math.random() * pool.length)];
+    try { localStorage.setItem("sr_forme_recent", JSON.stringify([idea, ...recent.filter((r) => r !== idea)].slice(0, Math.max(1, quickIdeas.length - 1)))); } catch { /* storage unavailable */ }
+    setInputMode("script");
+    setLastSparkTab("script");
+    setLocCustomTopic(idea);
+    setBriefWords(idea);
+    setTopicTemplateRaw(null);
+    setStudioWho("avatar");
+    if (videoKind !== "avatar") setVideoKind("circle");
+    goReview(idea);
+  }
+
+  async function studioSpark() {
+    if (inputMode === "paste") { await handlePasteScript(); return; }
+    if (!topicChat || studioSparking) return;
+    setStudioSparking(true);
+    try {
+      if (!(await saveReviewText(topicChat.projectId, reviewText))) return;
+      await makeFromChat("video", reviewText.script.trim() !== reviewOriginal.script.trim(), { setup: true });
+    } finally {
+      setStudioSparking(false);
+    }
+  }
+
+  function renderStudio() {
+    const stepNo = { topic: 1, speak: 1, you: 2, script: 3, where: 4, review: 5 } as Record<string, number>;
+    const at = studio === "speak" ? "topic" : (studio as StudioStep);
+    const preview = (
+      <StudioPreview
+        title={studioTitle}
+        line={studioLine}
+        who={studioWhoPreview}
+        vertical={studioVertical}
+        platforms={studioPlatforms}
+        shapeLabel={studioShapeLabel}
+      />
+    );
+    const wantsVertical = !studioVertical && studioPlatforms.some((p) => p === "instagram" || p === "tiktok");
+    return (
+      <div className="min-h-full bg-[#fbf3e4]">
+        <div className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-5 sm:px-6">
+          {onboardingDone === false && (
+            <button type="button" onClick={() => router.push("/settings")}
+              className="mb-4 flex w-full items-center gap-3 rounded-[18px] bg-[#151517] px-4 py-3 text-left">
+              <span className="font-display text-[17px] font-bold text-[#D4A24C]">Set up your profile first</span>
+              <span className="ml-auto text-[14px] font-bold text-[#D4A24C]">Go to Settings →</span>
+            </button>
+          )}
+
+          {studio === "start" ? (
+            <StudioStart
+              name={firstName}
+              onSpeak={() => { setInputMode("script"); setLastSparkTab("script"); setStudio("speak"); }}
+              onForMe={doItForMe}
+              onMyself={() => { setInputMode("script"); setLastSparkTab("script"); setStudio("topic"); }}
+              forMeBusy={locGenerating}
+              others={[
+                { key: "blog", title: "Blog", desc: "A full article for your site.", img: "/studio/blog.webp", onClick: () => pickCreateCard("blog"), locked: blogLocked },
+                { key: "listing", title: "Listings & photos", desc: "A reel from your photos.", img: "/studio/listings.webp", onClick: () => pickCreateCard("listing") },
+                ...(account?.sparkPodcast ? [{ key: "podcast", title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", onClick: () => router.push("/podcast") }] : []),
+                ...(account?.videoTemplates ? [{ key: "templates", title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", onClick: () => router.push("/templates") }] : []),
+              ] satisfies StartTile[]}
+            />
+          ) : (
+            <>
+              <BackToChoices onClick={backToChoices} />
+              <StudioStepper current={at} onJump={(s) => (s === "review" ? goReview() : setStudio(s))} />
+              <StudioLayout preview={preview}>
+                {(studio === "speak" || studio === "topic") && (
+                  <div className="flex flex-col gap-4">
+                    {studio === "speak" ? (
+                      <div className="rounded-[28px] bg-[#151517] p-5 sm:p-7">
+                        <h2 className="font-display text-[28px] font-bold text-[#D4A24C] sm:text-[32px]">Just talk. Sparklee listens.</h2>
+                        <p className="mb-4 mt-1 text-[16px] text-[#f3e6cf]">Say the topic, the town, and who it&apos;s for.</p>
+                        <div className="rounded-[20px] bg-[#fffdf8] p-2">{renderComposer({ studio: true })}</div>
+                      </div>
+                    ) : (
+                      <StudioCard title="What's your video about?" lead="Type it, say it, or pick an idea.">
+                        {renderComposer({ studio: true })}
+                      </StudioCard>
+                    )}
+                    {showIdeas && <div className="flex flex-col gap-3">{renderIdeasInner()}</div>}
+                  </div>
+                )}
+
+                {studio === "you" && (
+                  <StudioCard title="How do you want to show up?" lead="Pick one. You can change it later.">
+                    <div className="grid grid-cols-1 items-stretch gap-3.5 sm:grid-cols-3">
+                      <ChoiceCard selected={studioWho === "camera"} img="/studio/camera.webp" title="Me on camera"
+                        desc={cameraLocked ? "Locked on your plan." : "Read it on the teleprompter."} onClick={() => pickWho("camera")} />
+                      <ChoiceCard selected={studioWho === "avatar"} img="/studio/avatar.webp" title="My AI avatar"
+                        desc="Your avatar says it for you." onClick={() => pickWho("avatar")}>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          <StudioPill small selected={studioWho === "avatar" && videoKind !== "avatar"} onClick={() => pickWho("avatar", "circle")}>In a circle</StudioPill>
+                          <StudioPill small selected={studioWho === "avatar" && videoKind === "avatar"} onClick={() => pickWho("avatar", "avatar")}>Full screen</StudioPill>
+                        </div>
+                      </ChoiceCard>
+                      <ChoiceCard selected={studioWho === "voice"} img="/studio/voice.webp" title="Just my voice"
+                        desc="Your voice over scenes." onClick={() => pickWho("voice")} />
+                    </div>
+                    <p className="mb-2 mt-5 text-[13px] font-bold text-[#6b6254]">Or make something different</p>
+                    <div className="flex flex-wrap gap-2">
+                      <StudioPill onClick={() => { setInputMode("like"); setLastSparkTab("like"); setStudio("script"); }}>Like a video I love</StudioPill>
+                      <StudioPill onClick={() => pickCreateCard("listing")}>Listing photo reel</StudioPill>
+                      <StudioPill onClick={() => pickCreateCard("blog")}>Blog article</StudioPill>
+                    </div>
+                  </StudioCard>
+                )}
+
+                {studio === "script" && (
+                  <div className="flex flex-col gap-4">
+                    <StudioCard title="Who writes the script?" lead="Sparklee can write it, or bring your own.">
+                      <div className="grid grid-cols-1 items-stretch gap-3.5 sm:grid-cols-3">
+                        <ChoiceCard selected={inputMode === "script"} img="/studio/sparklee-writes.webp" title="Sparklee writes it"
+                          desc="From your topic and town." onClick={() => { setInputMode("script"); setLastSparkTab("script"); }} />
+                        <ChoiceCard selected={inputMode === "paste"} img="/studio/paste-own.webp" title="Paste my own"
+                          desc="A script, article, PDF or link." onClick={() => { setInputMode("paste"); setLastSparkTab("paste"); }} />
+                        <ChoiceCard selected={inputMode === "like"} img="/studio/copy-video.webp" title="Copy a video I love"
+                          desc="Same style, your words." onClick={() => { setInputMode("like"); setLastSparkTab("like"); }} />
+                      </div>
+                    </StudioCard>
+                    {inputMode === "paste" && <div className="rounded-[22px] border border-[#ecdcbd] bg-[#fffdf8] p-3 sm:p-5">{renderPastePanel()}</div>}
+                    {inputMode === "like" && <div className="rounded-[22px] border border-[#ecdcbd] bg-[#fffdf8] p-3 sm:p-5">{renderLikePanel()}</div>}
+                  </div>
+                )}
+
+                {studio === "where" && (
+                  <StudioCard title="Where will it post?" lead="Pick every place it goes.">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                      {STUDIO_PLATFORMS.map((p) => {
+                        const on = studioPlatforms.includes(p.id);
+                        return (
+                          <button key={p.id} type="button" aria-pressed={on}
+                            onClick={() => setPlatforms(on ? studioPlatforms.filter((x) => x !== p.id) : [...studioPlatforms, p.id])}
+                            className={`relative flex flex-col items-center gap-2 rounded-[16px] border-2 px-2 py-4 text-[14px] font-bold text-[#151517] ${
+                              on ? "border-[#BA7517] bg-[#fff4dc] shadow-[0_0_0_3px_rgba(212,162,76,.35)]" : "border-[#ecdcbd] bg-[#fffdf8] hover:border-[#D4A24C]"
+                            }`}>
+                            <PlatformLogo id={p.id} size={30} />
+                            {p.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <p className="mb-2 mt-6 text-[13px] font-bold text-[#6b6254]">Shape</p>
+                    <div className="grid grid-cols-2 items-stretch gap-3">
+                      {([false, true] as const).map((v) => (
+                        <ChoiceCard key={String(v)} selected={studioVertical === v} onClick={() => setShape(v)}
+                          title={v ? "Vertical" : "Horizontal"} desc={v ? "Reels, Shorts, TikTok" : "YouTube, Facebook, websites"}
+                          media={<div className="flex h-full items-center justify-center"><span className={`rounded-[6px] border-[3px] border-[#151517] ${v ? "h-[54px] w-[30px]" : "h-[38px] w-[64px]"}`} /></div>} />
+                      ))}
+                    </div>
+                    {wantsVertical && (
+                      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-[#fff4dc] px-4 py-3 text-[14px] text-[#151517]">
+                        <span className="flex-1">Posting to {studioPlatforms.includes("instagram") ? "Instagram" : "TikTok"}? Vertical fits best.</span>
+                        <button type="button" onClick={() => setShape(true)} className="rounded-full bg-[#151517] px-3.5 py-1.5 text-[13px] font-bold text-[#D4A24C]">Use vertical</button>
+                      </div>
+                    )}
+
+                    <button type="button" onClick={() => setStudioCustomize((o) => !o)} aria-expanded={studioCustomize}
+                      className="mt-6 flex w-full items-center justify-between rounded-[14px] border-2 border-[#ecdcbd] bg-[#fffaf0] px-4 py-3 text-left text-[15px] font-bold text-[#151517]">
+                      <span>Town, audience and tone{locationSet ? <span className="ml-2 font-medium text-[#6b6254]">{locCity}, {locState.toUpperCase()}</span> : null}</span>
+                      <ChevronDown size={18} className={studioCustomize ? "rotate-180" : ""} />
+                    </button>
+                    {studioCustomize && (
+                      <div className="mt-3 flex flex-col gap-3 rounded-[14px] border-[1.5px] border-[#ecdcbd] bg-[#fffdf8] p-4">
+                        <div className="flex gap-3">
+                          <label className="flex-1 text-[13px] font-bold text-[#6b6254]">City or area
+                            <input value={locCity} onChange={(e) => setLocCity(e.target.value)} placeholder="Your city or area"
+                              className="mt-1 block w-full rounded-[12px] border-2 border-[#ecdcbd] bg-white px-3 py-2.5 text-[16px] font-normal text-[#151517] focus:border-[#D4A24C] focus:outline-none" />
+                          </label>
+                          <label className="w-24 text-[13px] font-bold text-[#6b6254]">State
+                            <input value={locState} onChange={(e) => setLocState(e.target.value)} placeholder="ST" maxLength={2}
+                              className="mt-1 block w-full rounded-[12px] border-2 border-[#ecdcbd] bg-white px-3 py-2.5 text-[16px] font-normal uppercase text-[#151517] focus:border-[#D4A24C] focus:outline-none" />
+                          </label>
+                        </div>
+                        {renderBriefPickers(true)}
+                      </div>
+                    )}
+                  </StudioCard>
+                )}
+
+                {studio === "review" && (
+                  <div className="flex flex-col gap-4">
+                    {outOfVideos && (
+                      <div className="flex flex-wrap items-center gap-3 rounded-[16px] bg-[#151517] px-4 py-3 text-[14px] text-[#f3e6cf]">
+                        <span className="flex-1">You have no videos left this month. Filming it yourself is still free.</span>
+                        <a href="/billing" className="font-bold text-[#D4A24C] underline">Get more videos</a>
+                      </div>
+                    )}
+                    {inputMode !== "paste" && !topicChat && !locGenerating ? (
+                      <StudioCard title="That didn't work" lead="Sparklee couldn't write it this time.">
+                        <button type="button" onClick={() => { reviewSig.current = ""; goReview(); }}
+                          className="rounded-full bg-[linear-gradient(135deg,#D4A24C,#BA7517)] px-6 py-3 text-[16px] font-bold text-[#151517]">
+                          Try again
+                        </button>
+                      </StudioCard>
+                    ) : (
+                    <StudioReview
+                      rows={[
+                        { label: "Topic", value: studioTitle || "—", step: "topic" },
+                        { label: "You", value: studioWhoLabel, step: "you" },
+                        { label: "Script", value: studioScriptLabel, step: "script" },
+                        { label: "Where", value: `${studioPlatforms.map((p) => STUDIO_PLATFORMS.find((s) => s.id === p)?.label).join(", ") || "Nowhere yet"} · ${studioShapeLabel}`, step: "where" },
+                      ]}
+                      onEdit={(s) => setStudio(s)}
+                      projectId={inputMode === "paste" ? null : topicChat?.projectId ?? null}
+                      writing={inputMode !== "paste" && locGenerating}
+                      value={reviewValue}
+                      original={inputMode === "paste" ? reviewValue : reviewOriginal}
+                      onChange={(v) => {
+                        if (inputMode === "paste") { setPasteTitle(v.title); setPasteHook(v.hook); setPasteScript(v.script); }
+                        else setReviewText(v);
+                      }}
+                      platforms={studioPlatforms}
+                      withPosts={inputMode !== "paste"}
+                      onSpark={() => void studioSpark()}
+                      sparking={studioSparking || chatMaking || pasteGenerating}
+                    />
+                    )}
+                  </div>
+                )}
+              </StudioLayout>
+
+              {studio !== "review" && !(studio === "script" && inputMode === "like") && (
+                <StudioActionBar
+                  onBack={() => setStudio(
+                    studio === "speak" || studio === "topic" ? "start"
+                      : studio === "you" ? "topic" : studio === "script" ? "you" : "script",
+                  )}
+                  info={`Step ${stepNo[studio] ?? 1} of 5`}
+                  onNext={studioNext}
+                  nextDisabled={(studio === "topic" || studio === "speak") && !locCustomTopic.trim()}
+                  busy={locGenerating}
+                  nextLabel={studio === "you" && studioWho === "camera" ? <>Open the camera <ArrowRight size={17} /></>
+                    : studio === "you" && studioWho === "voice" ? <>Write my scenes <ArrowRight size={17} /></>
+                    : studio === "where" ? <>Review <ArrowRight size={17} /></> : undefined}
+                />
+              )}
+              {studio === "review" && (
+                <StudioActionBar onBack={() => setStudio("where")} info="Step 5 of 5" />
+              )}
+              {studio === "script" && inputMode === "like" && (
+                <StudioActionBar onBack={() => setStudio("you")} info="Step 3 of 5 · Spark It is in the panel" />
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Listings keep their own submit inside ListingVideoForm, which owns that
+  // form's validity; the other three tabs put their primary action on the bar.
+  const anyActionBar =
+    step === "input" && (inputMode === "script" || inputMode === "paste" || inputMode === "like" || inputMode === "camera" || inputMode === "listing");
+
+  if (studioOn) return renderStudio();
+
+  return (
+    // Every tab fills the full content width — the AI-script step lays out as
+    // two equal columns, the other tabs flow full-width single column.
+    // The bottom padding clears the fixed action bar so the last card is not
+    // trapped underneath it.
+    // One centred column with its own gutters, matching the design and the
+    // step footer's width. The route opts out of the shared page padding, so
+    // without this the content ran edge to edge — flush against the sidebar on
+    // desktop and touching both screen edges on a phone.
+    <div className={`mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6 ${twoCols ? "lg:max-w-none lg:px-6" : ""} ${anyActionBar ? "pb-28" : "pb-6"}`}>
+
+      {/* Settings banner — shown until profile is saved. Sparklee says it
+          since 2026-10-15 (the owner's pick from the mock): she shakes hello
+          when it appears, and "Ask me how" starts a conversation with her so
+          she can talk them through Settings. */}
+      {onboardingDone === false && (
+        <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-[#0f0d0b] py-2.5 pl-2.5 pr-4">
+          <span className="sparklee-badge sparklee-buzz block h-[56px] w-[56px] shrink-0">
+            <Image src="/sparklee.webp" alt="" width={56} height={56} className="h-full w-full" unoptimized />
+          </span>
+          <div className="min-w-0 flex-1 basis-[240px]">
+            <p className="bg-gradient-to-b from-[#ffe39a] via-[#e7a92c] to-[#b9780f] bg-clip-text font-display text-[19px] font-bold leading-[1.15] text-transparent">
+              Hi, I&apos;m Sparklee! Let&apos;s set up your profile first.
+            </p>
+            <p className="mt-0.5 text-[12.5px] text-[#f3e6cf]">
+              Your headshot, avatar photo, voice, logo and contact info go into every video.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(ASK_SPARKLEE_EVENT))}
+              className="whitespace-nowrap rounded-[10px] border border-[#e7a92c] px-3 py-[7px] text-[13px] font-semibold text-[#e7a92c] transition-colors hover:bg-white/5"
+            >
+              Ask me how
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/settings")}
+              className="whitespace-nowrap rounded-[10px] bg-gradient-to-r from-[#e7a92c] to-[#a3660f] px-3.5 py-2 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+            >
+              Go to Settings →
+            </button>
+          </div>
+        </div>
       )}
+
+      {/* Voice clone prompt.
+          Cloning is opt-in and buried in Settings, and a video renders fine
+          without it — just in a stock voice — so agents had no way to discover
+          the feature or to notice they were missing it. Held back until the
+          profile banner above is gone so a new user only ever sees one nudge. */}
+      {onboardingDone !== false && hasVoiceClone === false && (
+        <button
+          type="button"
+          onClick={() => router.push("/settings#voice")}
+          className="w-full text-left flex items-start gap-3 bg-spark-blue/10 border border-spark-blue/25 rounded-xl px-4 py-3 mb-5 hover:bg-spark-blue/10 transition-colors group"
+        >
+          <Mic size={17} className="text-spark-blue shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-spark-ink">Your videos are using a stock voice</p>
+            <p className="text-xs text-spark-blue mt-0.5">
+              Record about 30 seconds once, and every video you make from then on speaks in your own voice.
+            </p>
+          </div>
+          <span className="text-spark-blue text-sm font-semibold shrink-0 group-hover:underline">Clone my voice →</span>
+        </button>
+      )}
+
+      {/* ── Step 1 · the whole brief ──
+          Mode, place, optional audience and tone, and the topic are one step.
+          They are all answers to "what video am I making", so splitting them
+          across screens made the flow feel longer than the work. Next carries
+          on to format, avatar and music in the editor. */}
+      {/* ── Hero ──
+          The one display-type moment on the page. Playfair is opted into here
+          rather than inherited by every heading, per the brand guide, and the
+          three tagline verbs carry the four-stop gradient.
+          It asks the question the two rows below it answer. "Hit the Mic. Be
+          Visible." was a slogan sitting above a set of controls it did not
+          introduce — and it named the microphone, which is one route in out
+          of several. */}
+      {/* Centred as a block, headline and subhead together. Centring the
+          headline alone over left-aligned lines reads as a mistake rather
+          than a choice. The rows below stay left-aligned — a centred hero
+          over left-aligned controls is the ordinary shape. */}
+      {/* Not when a script arrived with the agent. The hero asks what they
+          will make and offers a mic to say it — a question already answered,
+          and a second brief that would overwrite the script they came to
+          record. */}
+      {/* Back to Spark Studio's Start screen (2026-12-12). */}
+      {step === "input" && !cameraHandoff && <BackToChoices onClick={backToChoices} />}
+      {tabPage && (
+        <h1 className="font-display text-[28px] font-bold leading-[1.15] text-[#A3660F] sm:text-[34px]">
+          {tabTitle}
+        </h1>
+      )}
+      {twoCols && (
+        <div>
+          {/* Only where a topic is asked for: on Listings & photos, your own
+              content or a document the owner found them out of place
+              (2026-10-15). */}
+          {/* From the owner's mock (2026-10-15): her two lines as one, above
+              the steps; the steps; then the question, in the display face. */}
+          {/* The studio tagline line was here; the owner removed it
+              (2026-10-31): "What do you want to create?" says it. */}
+          {/* The steps bar, and Ask Sparklee beside it rather than inside it
+              (the owner's markup, 2026-10-15): the bar loses the height her
+              card gave it, and the steps are bigger. */}
+          {/* Centred and only as wide as the steps, with less padding
+              (2026-10-20, the owner's ask): stretched across the page the
+              last step sat far off at the right edge. */}
+          <div className="mt-2 flex justify-center">
+          <div className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-[12px] border border-spark-rule bg-[#faf7f0] px-3 py-1 text-[15px]">
+            {stepsShown.map((label, i) => (
+              <span key={label} className="contents">
+                {i > 0 && <span className="hidden h-px w-8 bg-spark-rule sm:block" />}
+                <span className={`flex items-center gap-2 ${i === 0 ? "font-semibold text-spark-ink" : "text-spark-ink-muted"}`}>
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] ${
+                    i === 0 ? "bg-[#A3660F] text-white" : "border border-spark-rule-dim text-spark-ink-muted"
+                  }`}>{i + 1}</span>
+                  {sectionLabel(label)}
+                </span>
+              </span>
+            ))}
+          </div>
+            {/* Ask Sparklee moved up into the top bar (2026-10-18, the owner's
+                mockup), so the steps use the full width. */}
+          </div>
+          {/* "What do you want to Spark today?" came off (2026-10-21, the
+              owner's ask: the top felt busy); the steps bar and section 1
+              say it. Named for screen readers only. */}
+          <h1 className="sr-only">What do you want to Spark today?</h1>
+        </div>
+      )}
+
+      {/* Phones only: put SparkReels on the Home Screen (2026-10-17). */}
+      <HomeScreenTip />
+
+      {/* ── Your topic ──
+          One card, per the v2 composer. The speak-or-type choice used to be
+          two large tiles in a section of their own, above a second section
+          holding the actual input — two headings and a rule between the
+          decision and the thing it changed. It is now a segmented control in
+          this card's header, next to the input it switches.
+
+          Trending and templates stay below the card rather than inside it:
+          they are other ways to fill the same field, not part of the composer,
+          and folding them in would have made the card the whole page. */}
+      {/* First, at the owner's ask, directly under the hero mic. It was the
+          third section, under the cards and the source row, which put the box
+          the mic fills two rows of tiles away from the mic. Only the box and
+          the ideas moved: where, who and what shape stay at the bottom as
+          section 4, or the four cards would sit two screens down. */}
+      {/* It only feeds the route where AI writes from a topic. On the others
+          (your own content, your camera, a listing) it used to disappear,
+          which was fine at the bottom of the page. Up here it would vanish
+          above the tile just pressed and pull the page up under the finger, so
+          it stays where it is, dimmed, with a line saying why. */}
+      {/* Two columns on a computer, at the owner's ask (2026-10-14): section 1
+          on the left, sections 2 to 4 on the right. The right is the wider of
+          the two so the four Create cards still fit on one line. Stacked, in
+          the same order, below that width.
+          Then even, at the owner's markup (2026-10-14): the same width, and the
+          same height, the topic card running down to meet the bottom of the
+          right-hand column. */}
+      <div className={twoCols ? "lg:grid lg:grid-cols-2 lg:gap-6" : ""}>
+      <div className="min-w-0 lg:flex lg:flex-col">
+      {step === "input" && !cameraHandoff && topicApplies && (
+        // Less space above (2026-10-21): 28px → 12px under the steps bar.
+        <div className="mt-3 flex flex-col gap-3 lg:mt-3 lg:flex-1">
+          <SectionHead
+            // The owner's name for it, and no question under it any more.
+            eyebrow={`${sectionNo("Topic")} · Topic`}
+          />
+          {!topicApplies && (
+            <p className="text-[14px] leading-[1.4] text-spark-ink-muted">
+              {inputMode === "camera"
+                ? (cameraSource !== "speak"
+                    ? "Not used with this script source. Choose AI writes it in step 3 to start from a topic."
+                    : cameraMode === "brand" && canBrandClips
+                      ? "Not used while you're branding a clip you already shot."
+                      : "Set for this take. Start over to change the topic.")
+                : inputMode === "listing"
+                  ? "Not needed here. Your listing sets the topic."
+                  : "Not needed here. Your content sets the topic."}
+            </p>
+          )}
+          {/* Dimmed part by part, not as a block: the mic in the card can
+              stay live when the box under it is switched off. */}
+          <div className="flex flex-col gap-3 lg:flex-1">
+          {/* Named so the hero mic can bring what it heard into view. */}
+          <div id="spark-composer" className="-mb-3 scroll-mt-20" />
+          {renderComposer()}
+
+          {/* The six quick chips used to sit here, above the panel — a second
+              template picker stacked on the one below it, under a label
+              ("Start with a template or idea") that said almost exactly what
+              the panel's own title says. Every one of the six was already
+              inside it, one tab away. They are in the panel now, under its
+              title; the label moved up to the section question, where it
+              points at them. */}
+
+          {/* ── Spark an idea ──
+              Flush against the composer above it. The -mt-3 cancels this
+              column's gap: the card rounds at the top, the panel rounds at the
+              bottom, and between them there is a single shared rule. They fill
+              the same field, so a gap made choosing an idea look like a
+              different exercise from typing one. */}
+          {/* Under the mic card, from the owner's mock (2026-10-14): the
+              first-video quick win, then what buyers ask AI with the topic
+              ideas at its foot. */}
+          {/* The bottom half of step 1's one card (2026-10-18, the owner's
+              option A): the composer above is open at the bottom, -mt-3
+              cancels the column's gap, and a thin line divides the two. */}
+          <div className={`-mt-3 flex flex-col gap-3 rounded-b-[22px] border-[1.5px] border-t-0 border-spark-rule bg-white px-4 pb-4 shadow-[0_2px_14px_rgba(44,44,42,0.05)] lg:flex-1 ${topicOffClass} ${tabPage ? "hidden" : ""}`} {...topicOffProps}>
+          {/* Folded: the chips are up under the box now, so this is just the
+              card's rounded foot. Open: every idea (More ideas). */}
+          {/* SparkReels mode (2026-11-01): every feature as an idea instead. */}
+          {renderIdeasInner()}
+          </div>
+
+          {/* Something they already have, on the video route.
+              The blog route has had this since it had a source tile; a video
+              could only start from a topic, so a forwarded market report could
+              become an article and never a script. Same control, same
+              attachment. One line until it is wanted: opened, its first tab is
+              a box to paste into, and a second empty box under the topic box
+              reads as a second thing to fill in. */}
+          {/* Something attached while this topic box is up: an email named to
+              the mic ("from my Ambler market report email"), or a piece
+              carried over from the other route. Shown so it can be seen and
+              taken off. There is no way to ATTACH from here any more: on the
+              video route that lives in "Use my content", and on
+              the blog route under its own source tile. Offering it here as
+              well was the same thing in two places. */}
+          {blogSrcText && topicApplies && (
+            <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 p-3">
+              <Mail size={16} className="shrink-0 text-green-600" />
+              <span className="min-w-0 flex-1 truncate text-sm text-green-800">
+                Writing from: {blogSrcName}
+              </span>
+              <button type="button" onClick={clearSource} aria-label="Remove attachment" className="rounded p-0.5 hover:bg-green-100">
+                <X size={14} className="text-green-700" />
+              </button>
+            </div>
+          )}
+          </div>
+
+        </div>
+      )}
+
+      </div>
+      {/* Both columns always the same width and height, at the owner's
+          repeated ask (2026-10-15). The grid makes them the same height; the
+          spacers below share the right column's spare room out between its
+          sections, so its last section ends level with the left card. */}
+      <div className={`min-w-0 ${twoCols ? "lg:flex lg:flex-col" : ""}`}>
+      {/* Sections 2 and 3 as one block, its top level with the topic card. */}
+      <div ref={createSourceRef} style={besideCard ? { marginTop: besideCard.top } : undefined}>
+      {/* ── Row 1 · how it gets made ──
+          One row used to ask two questions: three tiles chose where the words
+          come from and the fourth chose who does the filming. That mix is why
+          the camera tab had to ask about the script a second time once you
+          were inside it. Split in two, each row asks one thing.
+
+          It is you either way, live or as your avatar speaking in your cloned
+          voice. What differs is whether you press record or we render it —
+          which is also the whole of what it costs, so each tile says so. */}
+      {/* Now that the nav verb is Create, this row is what you are creating
+          rather than only how you appear — so the blog belongs in it, beside
+          the two videos, not in the source row below where it was the odd one
+          out among three answers to "where do the words come from". */}
+      {/* "Sparking", not "making" — the product's own verb, the one in the
+          headline above and on the button at the end. */}
+      {/* Back in a section of their own. They were moved into the Topic card,
+          between the box and Send, and the owner found that too busy. */}
+      {/* Setup left for later (2026-10-23, the owner's ask): a reminder until it's done. */}
+      {showCreate && ctaProfile?.onboarding_done === false && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f1d29a] bg-spark-amber-tint px-4 py-3">
+          <p className="text-[13.5px] leading-[1.45] text-spark-ink">
+            Your studio isn&apos;t finished. Add your headshot, market and voice so your videos look and sound like you.
+          </p>
+          <Link href="/onboarding" className="shrink-0 rounded-lg bg-spark-amber px-3.5 py-2 text-[13px] font-semibold text-white hover:opacity-90">
+            Finish setup →
+          </Link>
+        </div>
+      )}
+      {showCreate && <SectionHead className={besideCard ? "mt-0" : "mt-7 lg:mt-4"} eyebrow={`${sectionNo("Create")} · Create`} />}
+      {showCreate && (
+        <div id="make-cards" className="mt-2.5 flex scroll-mt-24 flex-wrap gap-2 rounded-[14px] lg:flex-nowrap lg:gap-1.5">
+          {/* One line on a computer (2026-10-21, the owner's markup): the
+              lines under the names made the row too wide, and Listings &
+              photos dropped to a row of its own. The four now share the width
+              and their names wrap inside them; phones still wrap the cards. */}
+          {/* Avatar first, because avatar is what the page opens on.
+              inputMode starts at "script", so this tile is already lit when
+              you arrive — and a selected control sitting second, to the right
+              of an unselected one, reads as something you changed rather than
+              the default you were given. First position and highlighted say
+              the same thing; second position and highlighted disagree. */}
+          {([
+            {
+              key: "spark" as const,
+              // Both video tiles share the "Video —" prefix so they read as two
+              // kinds of one thing, which is what they are. They stay separate
+              // tiles because what differs is cost and gating, not format: this
+              // one spends a video from the plan, the other is free, and the
+              // trial lock hits one and not the other. A single Video tile
+              // would push that choice into a second step and move the price
+              // away from the moment of choosing.
+              // Named as things you do, not as kinds of video. "Video — My
+              // Avatar" and "Video — My Camera" shared a prefix so they would
+              // read as two of one thing; as verbs each says what happens
+              // when you choose it, which is what someone arriving wants.
+              // Short, at the owner's choice: four across leaves each card
+              // about 174px, and the longer names ("Create an avatar video")
+              // each wrapped to two or three lines.
+              // One card for both kinds of rendered video, at the owner's ask
+              // (2026-10-10): which of the two is chosen on the page after.
+              label: "Video / Reel",
+              Icon: Clapperboard,
+              desc: "Avatar or voice over",
+              free: false,
+              cost: "Uses 1 video",
+            },
+            {
+              key: "film" as const,
+              // The owner's name for it (2026-10-13). It was "Record yourself"
+              // with "Camera + teleprompter" under it; this says both.
+              // Broken after the slash on purpose. With no space in it the
+              // name could not wrap, and on a wide screen it ran over its
+              // arrow and into the card beside it.
+              label: "Camera/\nTeleprompter",
+              Icon: Camera,
+              // Said here because the alternative is finding out at the end.
+              // Nothing checks the window before the camera opens, so a locked
+              // user could record fifteen minutes, watch the upload succeed,
+              // and meet the 403 only at the save — with the take gone and no
+              // copy anywhere but the tab they are about to close.
+              // "Your voice" rather than "your camera": the camera is implied
+              // by the label, and what actually differs from the other tile is
+              // whose voice comes out of the video.
+              desc: !cameraLocked
+                ? "Camera + teleprompter"
+                : trialNotStarted ? "More with your free video" : "Free trial ended — pick a plan",
+              free: true,
+              // "1 free" before the free video: the one take a new account has.
+              cost: cameraLocked ? "Locked" : freeRecordingNow ? "1 free" : "Free",
+            },
+            {
+              key: "blog" as const,
+              label: "Blog",
+              Icon: FileText,
+              // Said on the tile, before a minute is spent writing a script
+              // that arrives with no article attached and nothing explaining
+              // the gap. The 30-day window is the same one camera recording
+              // and the AI Tools run on.
+              // Kept as "Blog post" rather than given a "Video —" prefix: it is
+              // the one output on this row that is not a video, and the odd one
+              // out is the point.
+              desc: !blogLocked
+                ? "New, or paste your own"
+                : trialNotStarted ? "More with your free video" : "Free trial ended — pick a plan",
+              free: true,
+              cost: blogLocked ? "Locked" : freeBlogNow ? "1 free" : "Included",
+            },
+            {
+              // A fourth thing to create, at the owner's direction. It sat in
+              // the row below as an answer to "How should your script begin?",
+              // which it is not: a photo reel has no script at all, and a
+              // listing video's is written from the listing, not chosen here.
+              key: "listing" as const,
+              label: "Listings & photos",
+              Icon: Building2,
+              desc: "Listing video or photo reel",
+              free: true,
+              // Not "Free". A Classic reel is; a Cinematic reel and a listing
+              // video each use one video. The card under it says which.
+              // Short enough for one of five cards: "Free or 1 video" ran
+              // under the arrow beside it.
+              cost: "From free",
+            },
+          ]).map(({ key, label, Icon, free, cost }) => {
+            const active = key === "blog"
+              ? blogOnly
+              : blogOnly ? false
+                : key === "film" ? inputMode === "camera"
+                  : key === "listing" ? inputMode === "listing" && listingMode !== "scenes"
+                    // Video / Reel: the avatar route, or a Scenes Reel under way.
+                    : scenesRoute || (inputMode !== "camera" && inputMode !== "listing");
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => pickCreateCard(key)}
+                aria-pressed={active}
+                // As wide as its name. They were four equal columns, which
+                // left a short name like "Blog" in a card mostly of white
+                // space; the owner asked for only enough room to fit the word.
+                // Trimmed so the four sit on one line in this column. At
+                // the sizes before, they added up to about 739px in a 720px
+                // column and "Listings & photos" dropped to a row of its own.
+                // Measured from the owner's screenshot, they now come to
+                // about 685. On a phone they still wrap, as they must.
+                className={`flex min-w-0 items-center rounded-[14px] px-2.5 py-2.5 text-left transition-colors lg:flex-1 lg:justify-between lg:rounded-[12px] lg:px-2.5 lg:py-1.5 ${
+                  active
+                    ? "border-[1.5px] border-spark-amber bg-white"
+                    : "border-[1.5px] border-spark-rule bg-white/60 hover:border-spark-rule-dim"
+                }`}
+              >
+                {/* An icon again, at the owner's request, but in the line with
+                    the name rather than above it. Above, three glyphs were a
+                    row of decoration competing with the labels and pushing
+                    them down the card. Beside the name, each one is part of
+                    the label it belongs to and costs no height. */}
+                {/* The name, and nothing under it. Each card had a line saying
+                    what it was and a tag saying what it cost; the owner struck
+                    both on all four (2026-10-13), with the reasoning that what
+                    How It Works explains does not need saying here too. The
+                    one tag kept is "Locked", which is not an explanation: it
+                    is the only sign that pressing this card will not open it. */}
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-[15px] font-bold leading-[1.2] text-spark-ink sm:text-[16px] lg:text-[14.5px]">
+                    <Icon strokeWidth={1.9} className="h-[18px] w-[18px] flex-none text-[#A3660F]" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block whitespace-pre-line">{label}</span>
+                      {/* What makes each video, under its name (2026-10-21, the
+                          owner's words). */}
+                      {(key === "spark" || key === "film") && (
+                        <span className="mt-0.5 block text-[11px] font-medium leading-tight text-spark-ink-muted">
+                          {key === "spark" ? "Avatar + cloned voice" : "You Live"}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  {cost === "Locked" && <CostPill free={free} emphasis>{cost}</CostPill>}
+                  <ArrowRight strokeWidth={2} className="h-[15px] w-[15px] flex-none text-[#A3660F]" aria-hidden />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {/* Spark Podcast, for the accounts it's switched on for (2026-10-30). */}
+      {step === "input" && account?.sparkPodcast && (
+        <Link href="/podcast" className="mt-2 inline-flex items-center gap-1.5 rounded-[12px] border-[1.5px] border-spark-rule bg-white/60 px-3 py-1.5 text-[14.5px] font-bold text-spark-ink hover:border-spark-amber">
+          🎙 Spark Podcast <span className="text-[12px] font-medium text-spark-ink-muted">you and a co-host</span>
+        </Link>
+      )}
+      {/* Video templates, while being tested (2026-11-02). */}
+      {step === "input" && account?.videoTemplates && (
+        <Link href="/templates" className="ml-2 mt-2 inline-flex items-center gap-1.5 rounded-[12px] border-[1.5px] border-spark-rule bg-white/60 px-3 py-1.5 text-[14.5px] font-bold text-spark-ink hover:border-spark-amber">
+          🏷 Quick Reels Templates <span className="text-[12px] font-medium text-spark-ink-muted">Just Listed, Market Update…</span>
+        </Link>
+      )}
+
+      {/* Which kind of video, under the Video / Reel card it belongs to.
+          It was a page of its own after Send ("Choose your video"); the owner
+          asked for it here. Shown where the question applies: a video written
+          from a topic, not a long one (only the avatar makes those) and not
+          one written from something attached. Pressing one marks it, and if
+          Send or Next is waiting on the answer, goes straight on. */}
+      {step === "input" && !cameraHandoff && !blogOnly && videoKindOpen
+        && ((inputMode === "script" && locLength !== "long" && !blogSrcText.trim()) || scenesRoute) && (
+        <div
+          id="video-kind"
+          className={`mt-2 scroll-mt-24 rounded-[14px] border-[1.5px] bg-[#f4f2e8] px-3 py-3 ${
+            videoChooser ? "border-spark-amber" : "border-spark-rule"
+          }`}
+        >
+          {videoChooser && (
+            <p className="mb-2 text-[13.5px] font-semibold text-[#A3660F]">Choose your video to continue</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {([
+              // The owner's names for the three (2026-10-10).
+              // Names only. "Avatar full video" lost its "full", and each lost
+              // the line under it, at the owner's direction (2026-10-13).
+              // AI Avatar in Circle first (2026-11-25, the owner's ask).
+              { kind: "circle" as const, Icon: CircleUser, label: "AI Avatar in Circle" },
+              { kind: "avatar" as const, Icon: SquareUser, label: "Full AI Avatar" },
+              { kind: "scenes" as const, Icon: Clapperboard, label: "Voice over only" },
+            ]).map(({ kind, Icon, label }) => {
+              const on = scenesRoute ? kind === "scenes" : videoKind === kind;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  disabled={locGenerating || scenesWriting}
+                  onClick={() => chooseVideoKind(kind)}
+                  aria-pressed={on}
+                  className={`flex items-center rounded-[12px] border-[1.5px] bg-white px-3 py-2.5 text-left transition-colors disabled:opacity-60 ${
+                    on ? "border-spark-amber" : "border-spark-rule hover:border-spark-rule-dim"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-[15px] font-bold leading-tight text-spark-ink">
+                    <Icon strokeWidth={1.9} className="h-[18px] w-[18px] flex-none text-[#A3660F]" aria-hidden />
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {locGenerating && (
+            <p className="mt-2.5 flex items-center gap-2 text-[14px] font-medium text-spark-ink">
+              <Loader2 size={15} className="animate-spin" /> Writing your script, about a minute.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* "Record yourself / Record your screen" came off (2026-10-21, the
+          owner's simpler Camera page): the Camera/Teleprompter card already
+          means you, and the screen is a link under the script choices. */}
+
+      {/* What has been emailed in used to be a line of its own here, under the
+          cards. It is the last tile of the source row below now (emailTile),
+          at the owner's ask. The one place that leaves it out of reach is a
+          listing on the video route, which has no source row. */}
+
+      {/* ── Row 2 · where the script comes from ──
+          Filming it yourself. This is the row that used to sit inside the
+          camera card, under a heading about the script, one level below the
+          tab that had already been chosen — up here it stops reading as the
+          same question asked twice. Once you are recording it dims instead of
+          disappearing — see cameraSourceLocked. */}
+      {step === "input" && inputMode === "camera" && !cameraHandoff && (
+        <>
+          <SectionHead className={besideCard ? "mt-6" : "mt-7 lg:mt-4"} eyebrow={`${sectionNo("Script Source")} · Script Source`} />
+          <div className={`mt-2.5 flex flex-wrap gap-2 ${cameraSourceLocked ? "opacity-45" : ""}`}>
+            {/* Chips with plain names (2026-10-21, the owner's simpler Camera
+                page): "A recording of me" read like "Brand a clip". */}
+            {([
+              { key: "speak" as const,     label: "AI writes it" },
+              { key: "uploads" as const,   label: "From a document" },
+              { key: "audio" as const,     label: "From a voice memo" },
+              { key: "own" as const,       label: "Paste my own script" },
+              { key: "like" as const,      label: "Like a video I love" },
+              { key: "freestyle" as const, label: "No script" },
+            ]).map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                disabled={cameraSourceLocked}
+                onClick={() => setCameraSource(key)}
+                aria-pressed={cameraSource === key}
+                className={`rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors disabled:cursor-default ${
+                  cameraSource === key
+                    ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]"
+                    : "border-spark-rule bg-white text-spark-ink hover:border-spark-rule-dim"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {/* The two other ways to record: your screen, or a video you
+              already shot posted as it is. Chips on their own row since
+              2026-10-22 (the owner's ask); tap again to go back to recording
+              yourself. Computers only. */}
+          {cameraPhase === "script" && (
+            canBrandClips ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {([
+                  // Record my screen: paid plans only (2026-10-28, the owner's
+                  // call); the save route refuses it for a free account too.
+                  ...(account?.paid ? [{
+                    key: "screen",
+                    label: "Record my screen",
+                    on: screenRecord && cameraMode !== "brand",
+                    toggle: () => { setCameraMode("record"); setScreenRecord((v) => !v); },
+                  }] : []),
+                  {
+                    key: "brand",
+                    label: "Post a video as is",
+                    on: cameraMode === "brand",
+                    toggle: () => { setScreenRecord(false); setCameraMode(cameraMode === "brand" ? "record" : "brand"); },
+                  },
+                ]).map(({ key, label, on, toggle }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={toggle}
+                    aria-pressed={on}
+                    className={`rounded-full border px-3.5 py-1.5 text-[13.5px] font-semibold transition-colors ${
+                      on
+                        ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]"
+                        : "border-spark-rule bg-white text-spark-ink hover:border-spark-rule-dim"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-[11.5px] text-spark-ink-faint">
+                Record your screen, or post a video you already shot, on a computer.
+              </p>
+            )
+          )}
+          {/* Dimmed type on its own says "unavailable" but not why. One line,
+              and only while it is actually locked. */}
+          {cameraSourceLocked && (
+            <p className="mt-1.5 text-[11px] leading-[1.4] text-spark-ink-faint">
+              {cameraMode === "brand" && canBrandClips
+                ? "Not used while you're branding a clip you already shot."
+                : "Set for this take. Start over to change where the script comes from."}
+            </p>
+          )}
+
+        </>
+      )}
+
+      {/* The same question on the render-it-for-me side. Three of the four
+          original tabs, minus the camera one that row 1 now owns. */}
+      {/* Not for a listing on the video route: that card above is the whole
+          choice, and the panel it opens asks its own (listing video or photo
+          reel). On the blog route a listing is still a source, so it stays. */}
+      {twoCols && (moreOpen || townNeeded) && (
+        <button
+          type="button"
+          onClick={() => setMoreOpen((o) => !o)}
+          aria-expanded={moreOpen}
+          className="mt-5 flex w-full items-center justify-between gap-3 rounded-[14px] border border-spark-rule bg-white px-4 py-3 text-left hover:border-spark-amber"
+        >
+          <span className="min-w-0">
+            <span className="block text-[15px] font-semibold text-spark-ink">More options</span>
+            <span className="block truncate text-[12.5px] text-spark-ink-muted">Topic ideas · script source · town · shape · length · audience · tone</span>
+          </span>
+          <span className="shrink-0 text-[13px] font-semibold text-[#A3660F]">{moreOpen ? "Hide ▴" : "Show ▾"}</span>
+        </button>
+      )}
+      {twoCols && moreOpen && !showIdeas && (
+        <button type="button" onClick={() => setShowIdeas(true)} className="mt-2 text-[13px] font-semibold text-[#A3660F] underline">
+          Show all topic ideas
+        </button>
+      )}
+      {step === "input" && inputMode !== "camera" && (blogOnly || inputMode !== "listing") && (!twoCols || moreOpen) && (
+        <>
+        <SectionHead
+          className={besideCard ? "mt-6" : "mt-7 lg:mt-4"}
+          eyebrow={`${sectionNo("Script Source")} · ${blogOnly ? "Source" : "Script Source"}`}
+        />
+        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {([
+            // Its blog subtitle used to read "From a topic, or from an
+            // article you already have" — back when the second half had no
+            // tile of its own. It has one now, two across, so the subtitle
+            // stops describing its neighbour.
+            // The name only: "Fastest" over it and the line under it were
+            // struck by the owner (2026-10-13).
+            { mode: "script" as InputMode, label: "AI writes it" },
+            // Only the two routes that write an article. A pasted script is
+            // words you already have, so there is nothing for us to research
+            // and nothing to expand — and it is the one route that has never
+            // produced a blog.
+            ...(blogOnly ? [] : [
+              // The one home for material that already exists. It was called
+              // "Paste my script", which named one of the three things it does
+              // and hid the other two: it has always taken an article to
+              // shorten, and a PDF, link or email for AI to write from.
+              // "Use my content" and "Imported content" in one, under the
+              // owner's name for it. What it takes is said under the name,
+              // where it was over it.
+              { mode: "paste" as InputMode, label: "My Content/Forwarded in", desc: "Script, article, PDF, URL or email", content: true },
+              // Make one like this (2026-11-16, the owner's mockup).
+              { mode: "like" as InputMode, label: "Like a video I love", desc: "Upload it or paste a link", isNew: true },
+            ]),
+            // Blog route only. On the video route this was "My listings/My
+            // photos", and it is now the fourth card in the row above: a reel
+            // or a listing video is a thing you make, not where a script
+            // begins. A property article does begin with the listing.
+            ...(blogOnly ? [
+              { mode: "listing" as InputMode, kicker: "Zillow or MLS", label: "My listings", desc: "Turn a listing into a property article" },
+            ] : []),
+            // The third answer to "where should the article come from", which
+            // for months was true of the page and absent from the row. It runs
+            // the same route as the first tile — hence the shared mode — and
+            // differs only in what it starts from.
+            ...(blogOnly ? [{
+              mode: "script" as InputMode,
+              label: "My Content/Forwarded in",
+              desc: "PDF, URL or email",
+              source: true,
+              content: true,
+            }] : []),
+          ] as { mode: InputMode; label: string; kicker?: string; desc?: string; source?: boolean; content?: boolean; isNew?: boolean }[]).map(({ mode, kicker, label, desc, ...rest }) => {
+            // Two tiles share a mode on the blog route, so `active` cannot be
+            // the mode alone: without this, picking either lights both.
+            const isSource = "source" in rest;
+            const active = blogOnly && mode === "script"
+              ? inputMode === "script" && blogSrcOpen === isSource
+              : inputMode === mode;
+            return (
+            <SourceTile
+              // Not the mode: two blog tiles share one.
+              key={label}
+              kicker={kicker}
+              label={label}
+              desc={desc}
+              // Something forwarded in since the last look, on the tile that
+              // now holds it. The "Free" tag the blog tiles carried went the
+              // way of the cost tags on the cards above.
+              cost={rest.content && newEmails > 0 ? <CostPill free={false}>{newEmails} new</CostPill>
+                : rest.isNew ? <CostPill free={false}>New</CostPill> : undefined}
+              active={active}
+              onClick={() => {
+                setInputMode(mode);
+                setLastSparkTab(mode);
+                if (rest.content) {
+                  // With something new forwarded in, open on it rather than
+                  // on an empty paste box with the email two taps away.
+                  if (newEmails > 0) {
+                    if (blogOnly) setBlogSrcMode("email");
+                    else { setPasteSource("ai"); setPastePdfMode("email"); }
+                  }
+                  sawEmails();
+                }
+                if (!blogOnly) return;
+                setBlogSrcOpen(isSource);
+                // Leaving this route puts the attachment away with it.
+                // Attached-but-hidden is the worst of both: the page would
+                // still write from a document nobody can see or clear.
+                if (!isSource) clearSource();
+              }}
+            />
+            );
+          })}
+          {/* The blog tile lived here for one commit. It is in row 1 now,
+              beside the two videos: this row answers where the WORDS come
+              from, and "a blog post" is not an answer to that — it is what
+              comes out at the other end. */}
+        </div>
+        </>
+      )}
+
+      {/* Puts the price beside the choice that sets it — otherwise it only
+          surfaces three steps later, after a script has been written.
+
+          Row 1 is now almost the whole rule: filming it yourself is free,
+          rendering spends from your plan. The photo reel is the one
+          exception, and it is named rather than left to be discovered.
+
+          "Costs one credit" was this screen's own word for it. Billing has
+          never sold credits — plans hold a short-video allowance and a long-
+          video allowance, counted separately — so the only place the word
+          appeared was the one place it would set the wrong expectation. */}
+      {/* Nothing on the blog route uses a video, so the line explaining what
+          "uses 1 video" means has nothing to explain there. Nor on a handed-off
+          take: the pills it explains are hidden, recording is free, and the
+          banner above already says so. */}
+      {/* A line explaining "Uses 1 video" sat here. Taken out at the owner's
+          request (2026-10-10), with the section questions: too much text. */}
+
+      {/* What the lit tile cannot say: what you actually end up with. Leaving
+          the mode needs no instructions now that it is one of three tiles in
+          a row — pressing another one is the way out. */}
+      {step === "input" && blogOnly && (
+        <p className="mt-2 text-[12.5px] leading-[1.45] text-spark-ink-muted">
+          <strong className="font-semibold text-spark-ink">No video will be made.</strong>{" "}
+          You&rsquo;ll get an article of usually 1,000 to 1,500 words with headings and six FAQs, ready to paste into your site — plus
+          the title, description and hashtags to go with it.
+        </p>
+      )}
+
+      {/* What the third tile opens.
+          It used to sit at the bottom of the topic section, six hundred
+          pixels below the row that asks where the article comes from — so
+          the answer "from something I already have" was not among the
+          answers, it was a footnote under a question about topics. It is a
+          tile now, and this is what that tile reveals, directly under it. */}
+      {blogOnly && blogSrcOpen && (
+        <div id="spark-source" className="mt-2 scroll-mt-20 rounded-[18px] border border-spark-rule bg-white px-5 py-4">
+          <ArticleSource
+            purpose="article"
+            // The tile above already made this offer by name, so the block
+            // does not make it again.
+            heading={false}
+            doc={sourceDoc}
+          />
+          {/* Said where it is decided, not discovered in the output. The
+              writer is told to keep the source's facts and angle and to
+              write its own sentences — this is that promise, in the words
+              an agent would use for it. */}
+          {/* The question the attachment raises and the page used to answer
+              for you: an article already written does not need a second one
+              writing about it. Asked here, once something is attached,
+              because before that it is a choice about nothing. */}
+          {blogSrcText && (
+            <div className="mt-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {([
+                  {
+                    key: "asis" as const,
+                    label: "Use it as it is",
+                    desc: "Published unchanged. We add the headline, description, hashtags and header image.",
+                    note: "Seconds",
+                  },
+                  {
+                    key: "rewrite" as const,
+                    label: "Write a new article from it",
+                    desc: `Covers the same ground, researched and written fresh for ${locCity.trim() || "your market"}.`,
+                    note: "About a minute",
+                  },
+                ]).map(({ key, label, desc, note }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setBlogSrcUse(key)}
+                    aria-pressed={blogSrcUse === key}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                      blogSrcUse === key
+                        ? "border-spark-amber bg-spark-amber-tint"
+                        : "border-spark-rule bg-white hover:border-spark-rule-dim"
+                    }`}
+                  >
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[12.5px] font-bold text-brand-text">{label}</span>
+                      <span className="text-[10px] uppercase tracking-[0.08em] text-spark-ink-faint">{note}</span>
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-[1.45] text-spark-ink-muted">{desc}</span>
+                  </button>
+                ))}
+              </div>
+
+              {blogSrcUse === "asis" ? (
+                /* The one way this feature could put an agent in real
+                   trouble, said where the decision is made rather than in
+                   terms nobody reads. Quiet on purpose: most of what lands
+                   here is their own writing. The button is the footer's —
+                   two primaries for one action is how a page gets pressed
+                   twice. */
+                <p className="mt-2 text-[11px] leading-[1.5] text-spark-ink-faint">
+                  Your words are kept exactly as they are
+                  {blogSrcMode === "text" ? "" : ", and headings are added only if it has none"}.
+                  Publish it as your own only if you wrote it — a newsletter someone else
+                  wrote is theirs, and <strong>Write a new article from it</strong> is the
+                  option for those. Press <strong>Save the article</strong> below.
+                </p>
+              ) : (
+                <p className="mt-2 text-[11px] leading-[1.5] text-spark-ink-muted">
+                  Your article will cover what this covers, written for{" "}
+                  {locCity.trim() ? `${locCity.trim()}${locState.trim() ? `, ${locState.trim().toUpperCase()}` : ""}` : "your market"}
+                  {/* Somebody else's piece and your own draft need different
+                      promises. "Not a copy of the original" is reassurance
+                      about a newsletter and an insult about your own writing. */}
+                  {blogSrcMode === "text"
+                    ? " — built out into a full article with headings, not just tidied up."
+                    : " in your voice — not a copy of the original."}
+                  {" "}Press <strong>Write the blog</strong> below when the rest is set.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      </div>
+      {/* ══════════════════════════════════════════
+          AI SCRIPT TAB
+      ══════════════════════════════════════════ */}
+      {twoCols && inputMode === "script" && step === "input" && (moreOpen || townNeeded) && <div aria-hidden className="hidden lg:block lg:flex-1" />}
+      {/* Folded (2026-10-26, usability sweep #6): what's already chosen, in one
+          card that runs down to end level with the topic card beside it. */}
+      {twoCols && inputMode === "script" && step === "input" && !moreOpen && !townNeeded && (
+        <div className="mt-5 flex flex-col rounded-[22px] border-[1.5px] border-spark-rule bg-white px-5 py-4 shadow-[0_2px_14px_rgba(44,44,42,0.05)] lg:flex-1">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[15px] font-semibold text-spark-ink">More options</span>
+            <button type="button" onClick={() => setMoreOpen(true)} className="text-[13px] font-semibold text-[#A3660F]">
+              Show ▾
+            </button>
+          </div>
+          <p className="mt-0.5 text-[12.5px] text-spark-ink-muted">Already set. Change any of it under More options.</p>
+          <dl className="mt-2">
+            {([
+              ["Script", "AI writes it"],
+              ["Town", locCity.trim() ? `${locCity.trim()}${locState.trim() ? `, ${locState.trim().toUpperCase()}` : ""}` : "Not set"],
+              ["Shape", locLength === "long" ? "Longform 16:9" : locPlatform === "reel" ? "Vertical 9:16" : "Horizontal 16:9"],
+              ["Audience", locAudience || "Any"],
+              ["Tone", locTone || "Any"],
+              ["Call to action", locCta ? "Your choice" : "Your default"],
+            ] as const).map(([k, v]) => (
+              <div key={k} className="flex items-center justify-between gap-3 border-t border-spark-rule/60 py-1.5 text-[13.5px]">
+                <dt className="text-spark-ink-muted">{k}</dt>
+                <dd className="truncate font-medium text-spark-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      {inputMode === "script" && step === "input" && (!twoCols || moreOpen || townNeeded) && (
+        <div className={`mt-7 flex flex-col gap-3 lg:mt-4 lg:gap-2 ${twoCols ? "lg:flex-1" : ""}`}>
+
+          {/* What is left of the old third section now that its topic box is
+              section 1: the place, the audience and the shape. It had no
+              heading of its own because it sat directly under that box. */}
+          <SectionHead eyebrow={`${sectionNo("Details")} · Details`} />
+
+          {/* ── Where / Who / What ──
+              One shaded panel of questions, as in the design, rather than a
+              two-column grid of loose fields.
+
+              Where is per video, not per account: one agent covers several
+              areas and will make a different video for each, so this is a
+              question the page has to ask rather than a profile setting it can
+              assume. It seeds the trending list too. */}
+          {/* White like step 1's card (2026-10-18, the owner's ask); was paper. */}
+          <section className={`rounded-[22px] border-[1.5px] border-spark-rule bg-white px-5 py-5 shadow-[0_2px_14px_rgba(44,44,42,0.05)] lg:px-4 lg:py-3 ${twoCols ? "lg:flex lg:flex-1 lg:flex-col" : ""}`}>
+          <div id="brief-town" className="flex scroll-mt-24 flex-col gap-3 lg:gap-2">
+            {/* A "City + State" heading sat here, over two fields labelled
+                "City or area" and "State". Taken off by the owner as saying
+                it twice. Whether the town is set shows on its chip above. */}
+
+            {/* The saved markets were a row of chips here. Crossed out by the owner
+                with the rest, and confirmed (2026-10-10). The towns are still
+                saved: typing one of them fills in its state. */}
+
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <label className="mb-1.5 block text-[13px] font-medium text-spark-ink-soft lg:mb-1">City or area</label>
+                <div className="flex items-center rounded-[9px] border border-spark-rule bg-white focus-within:ring-2 focus-within:ring-spark-amber">
+                  <input
+                    type="text"
+                    value={locCity}
+                    onChange={(e) => setLocCity(e.target.value)}
+                    // Deliberately not a real town. Naming one puts a single
+                    // market in front of every user in the country, and this
+                    // field is the whole subject of the video.
+                    placeholder="Your city or area"
+                    className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[15px] text-spark-ink placeholder:text-spark-ink-faint lg:py-2 focus:outline-none"
+                  />
+                  <FieldMic onTranscript={(t) => setLocCity(t.replace(/[.,]\s*$/, "").trim())} title="Say the city" />
+                </div>
+              </div>
+              <div className="w-24">
+                <label className="mb-1.5 block text-[13px] font-medium text-spark-ink-soft lg:mb-1">State</label>
+                <div className="flex items-center rounded-[9px] border border-spark-rule bg-white focus-within:ring-2 focus-within:ring-spark-amber">
+                  <input
+                    type="text"
+                    value={locState}
+                    onChange={(e) => setLocState(e.target.value)}
+                    placeholder="ST"
+                    maxLength={2}
+                    className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-[15px] uppercase text-spark-ink lg:py-2 placeholder:text-spark-ink-faint focus:outline-none"
+                  />
+                  <FieldMic onTranscript={(t) => setLocState(toStateAbbr(t))} title="Say the state" />
+                </div>
+              </div>
+            </div>
+
+            {locationSet && !isMarketSaved && (
+              <button
+                type="button"
+                onClick={() => addMarket(locCity, locState)}
+                className="self-start text-[13px] font-medium text-spark-amber hover:text-spark-blue"
+              >
+                + Save {locCity}, {locState.toUpperCase()} so it is one tap next time
+              </button>
+            )}
+          </div>
+          {twoCols && <div aria-hidden className="hidden lg:block lg:flex-1" />}
+
+          {/* Audience, style and CTA are optional and Length is the only
+              required one (it already defaults to Standard, so it is never
+              empty) — but all four stay visible and pickable up front rather
+              than behind an Edit toggle. Hiding them made "optional" read as
+              "hidden", and the user should see what they can set without a
+              click to find out.
+
+              No card of its own now: these sit inside the shaded ask panel
+              with Where, so the page asks its questions in one place. */}
+          <div className={`mt-6 lg:mt-4 ${twoCols ? "lg:flex lg:flex-1 lg:flex-col" : ""}`}>
+            <div className={`flex flex-col gap-3 ${twoCols ? "lg:flex-1 lg:gap-0" : ""}`}>
+              {renderBriefPickers(true)}
+              {twoCols && !blogOnly && <div aria-hidden className="hidden lg:block lg:flex-1" />}
+
+                {/* ── What? · Shorts or Longform ──
+                    Shape and length together, because they are one decision
+                    to say out loud ("a short vertical one", "a longform video")
+                    and because the script is written to the length — by the
+                    time you reach the editor the words already exist.
+
+                    Shorts run either way up; longform is horizontal only. That
+                    is not a UI choice — the render refuses long form for
+                    vertical (see isLongForm in api/video/create-blog), so a
+                    vertical longform tile would quietly clamp the script back
+                    to the three-minute short cap. */}
+                {/* Not on the blog route: no video is made there, and this
+                    choice was quietly deciding how long the hidden script got.
+                    A Longform script can be written from the article later. */}
+                {!blogOnly && (
+                <div id="brief-format" className={`mt-6 scroll-mt-24 ${twoCols ? "lg:mt-4" : "lg:mt-1"}`}>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-spark-ink-muted">
+                      Choose format
+                    </p>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {([
+                      // Where it gets posted, not just what shape it is. Both
+                      // Shorts tiles are called Shorts, so the sub-line is the
+                      // only thing telling them apart — and "9:16" says less
+                      // about which to pick than "Reels, Shorts + TikTok".
+                      // "+ TikTok" came off: it pushed this one tile onto a
+                      // second line, which made it taller than its neighbours
+                      // and dropped their titles out of line with it.
+                      { p: "reel", l: "standard", title: "Vertical 9:16", sub: "Reels, Shorts", w: "11px", h: "17px" },
+                      { p: "youtube", l: "standard", title: "Horizontal 16:9", sub: "YouTube + websites", w: "20px", h: "12px" },
+                      // Long AI videos retired 2026-11-13: Longform is read on camera.
+                      { p: "youtube", l: "long", title: "Longform 16:9", sub: "Up to 8 min · you on camera", w: "20px", h: "12px" },
+                    ] as const).map(({ p, l, title, sub, w, h }) => {
+                      const on = locPlatform === p && locLength === l;
+                      return (
+                        <button
+                          key={`${p}-${l}`}
+                          type="button"
+                          onClick={() => { setLocPlatform(p); setLocLength(l); setFormatTouched(true); }}
+                          aria-pressed={on}
+                          // From the top, not centred: if a line ever does wrap,
+                          // the titles still sit level across the row.
+                          className={`relative flex min-h-[58px] flex-col justify-start gap-1 rounded-[12px] border bg-white px-3 py-2.5 text-left transition-colors lg:min-h-0 lg:gap-0.5 lg:py-2 ${
+                            on ? "border-spark-amber" : "border-spark-rule hover:border-spark-rule-dim"
+                          }`}
+                        >
+                          {on && (
+                            <span className="pointer-events-none absolute -inset-px rounded-[13px] border-[2.5px] border-spark-amber" />
+                          )}
+                          <span className="flex items-center gap-1.5">
+                            {/* One box for all three shapes. The tall one is
+                                17px high and the wide ones 12, which gave the
+                                title rows different heights and the titles
+                                different left edges. */}
+                            <span className="flex h-[18px] w-[22px] flex-none items-center justify-center">
+                              <span
+                                className={`rounded-[3px] border-[1.5px] ${on ? "border-spark-amber" : "border-spark-ink-faint"}`}
+                                style={{ width: w, height: h }}
+                              />
+                            </span>
+                            <span className="text-[14px] font-semibold leading-[1.1] text-spark-ink">{title}</span>
+                          </span>
+                          <span className="text-[12px] leading-[1.2] text-spark-ink-muted">{sub}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {locLength === "long" && (
+                    <p className="mt-2 text-[12.5px] leading-[1.4] text-spark-ink-faint">
+                      Longform runs up to 8 minutes and you read it yourself on camera. It
+                      doesn&apos;t use a video from your plan. Horizontal only.
+                    </p>
+                  )}
+                </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* The Next button itself now lives in the fixed footer below, so it
+              stays reachable without scrolling to the bottom of the brief.
+              This spacer keeps the last card clear of it. */}
+          <div className="h-2 lg:hidden" />
+
+        </div>
+      )}
+
+      </div>
+      </div>
+
+      {/* Everything below the two columns (each route's own forms, the
+          camera, a listing) keeps the reading width it was designed at. */}
+      <div className="mx-auto w-full max-w-3xl">
+      {/* ── Fixed action bar ──
+          v2 pins the primary action to the bottom of the screen with the
+          status line beside it, so "what do I do next" never scrolls away.
+          The Back slot is held open but empty: this page is step 1, and step 2
+          is a different route, so there is nowhere back to go yet. */}
+      {showActionBar && (
+        <StepFooter
+          wide={twoCols}
+          onBack={tabPage ? backToStart : undefined}
+          hint={
+            // Nothing to run out of on the blog route, so the out-of-videos
+            // warning does not belong on it.
+            topicChat
+              ? (chatReady.ready ? "" : "Pick a version, or tell Sparklee what to change.")
+              : outOfVideos && !blogOnly
+              ? "You have no videos left this month. Filming it yourself is still free."
+              : locGenerating
+                ? "Researching the area and writing. This takes about a minute."
+                : !locationOk
+                  // Said nothing here since the owner took the line out. The
+                  // button beside it stays dim until there is a city and state.
+                  ? ""
+                  // The import route has no topic field on screen — the
+                  // attachment is the topic — so the line has to ask for the
+                  // thing that is actually missing.
+                  : blogOnly && blogSrcOpen && !blogSourceReady
+                    ? "Paste, upload, link or forward the piece above to carry on."
+                  : !locCustomTopic.trim() && !blogSrcText.trim()
+                    ? `Say or pick what the ${blogOnly ? "article" : "video"} is about to carry on.`
+                    : blogOnly
+                      // What this button is about to do, which is now two
+                      // different things: publish what they attached, or write
+                      // something new.
+                      // Shorter than they were: the bar is a status line beside
+                      // a button, not a paragraph, and the detail is already on
+                      // the cards above.
+                      ? (importingAsIs
+                          ? "Saved as you wrote it. We add the headline, description and hashtags."
+                          : "1,000 to 1,500 words with headings and FAQs, ready to paste into your site.")
+                      : "We'll write the script first, then you pick how it looks."
+          }
+        >
+          <Button
+            // Wrapped: bare, the click event would arrive as the spoken overrides.
+            // On the blog route with an article attached and "use it as it is"
+            // chosen, the primary action is saving that article — the footer
+            // has to do what the panel above says, or the two disagree about
+            // what pressing the big button means.
+            onClick={goNext}
+            loading={locGenerating || blogImporting || chatMaking}
+            disabled={topicChat ? !chatReady.ready : !canContinue}
+            size="lg"
+            className="gap-2"
+          >
+            {topicChat && !chatMaking
+              ? (topicChat.asBlog || topicChat.draftId
+                  ? <>{topicChat.asBlog ? "Make my blog" : "Make my video"} <ArrowRight size={18} /></>
+                  : <>Next<span className="hidden sm:inline"> · video setup</span> <ArrowRight size={18} /></>)
+              : locGenerating || blogImporting
+              ? <>Sparking<span className="hidden sm:inline"> your {blogOnly ? "article" : "script"}</span>…</>
+              : importingAsIs
+                ? <>Save<span className="hidden sm:inline"> the article</span> <ArrowRight size={18} /></>
+                : blogOnly
+                  ? <>Write<span className="hidden sm:inline"> the blog</span> <ArrowRight size={18} /></>
+                  : <>Next<span className="hidden sm:inline"> · video setup</span> <ArrowRight size={18} /></>}
+          </Button>
+          {/* The way out, beside the thing they cannot do. Sending someone to
+              billing as a redirect is a worse welcome than offering it here. */}
+          {outOfVideos && (
+            <a
+              href="/billing"
+              className="text-[13px] font-semibold text-spark-blue underline underline-offset-2 hover:text-spark-blue-deep"
+            >
+              Get more videos
+            </a>
+          )}
+        </StepFooter>
+      )}
+
+      {/* My Material. Its CTA sat at the bottom of a two-column page that is
+          taller than the viewport on arrival, so the thing you came to press
+          was never on screen when you needed it. */}
+      {inputMode === "paste" && step === "input" && (
+        <StepFooter
+          wide={twoCols}
+          // Back to Spark Studio with "AI writes it" (2026-10-18, the owner's
+          // ask): this was the one Create screen without a Back.
+          onBack={pasteGenerating ? undefined : backToStart}
+          hint={
+            pasteGenerating
+              ? "Saving your script…"
+              : !pasteScript.trim()
+                ? "Paste or write your script above to carry on."
+                : `${pasteWordCount} words. We'll set the video up next.`
+          }
+        >
+          <Button
+            onClick={handlePasteScript}
+            loading={pasteGenerating}
+            disabled={!pasteScript.trim()}
+            size="lg"
+            className="gap-2"
+          >
+            {pasteGenerating
+              ? <>Saving…</>
+              : <>Next<span className="hidden sm:inline"> · video setup</span> <ArrowRight size={18} /></>}
+          </Button>
+        </StepFooter>
+      )}
+
+      {/* My Camera. Four ways in, and the bar follows whichever was chosen
+          rather than offering one action that is wrong for the other three.
+          Each route keeps its own sub-action inside its own card; the bar is
+          for the step, not for the card. */}
+      {inputMode === "camera" && step === "input" && (
+        <StepFooter
+          wide={twoCols}
+          onBack={backToStart}
+          hint={
+            // Uploading footage is the one route with no script and no Open
+            // Camera, so every hint below it was wrong there — the bar told
+            // you to type a script and press a button that isn't on screen.
+            // Recorded already. Every hint below names something still to do,
+            // so the bar was telling someone to press Open Camera underneath
+            // the video they had just made with it.
+            cameraPhase === "done"
+              ? "Saved to My Sparks. Download it, share it, or record another take."
+              : cameraMode === "brand" && canBrandClips
+              ? "Pick a clip above, choose what gets burned in, then render it."
+              // Nothing to write and nothing to wait for — the only hint this
+              // route needs is that the button below is already the next step.
+              : cameraSource === "freestyle"
+              ? "No script to write. Set your shape and branding below, then press Open Camera and talk."
+              : cameraScriptGenerating
+              ? "Writing your teleprompter script…"
+              : readyToContinue
+                ? "We'll transcribe your recording, then you can edit it."
+                : cameraGeneratedScript.trim()
+                  ? "Script ready. Press Open Camera to record it."
+                  : cameraSource === "speak"
+                    ? (cameraTopicText
+                        ? "We'll write your teleprompter script from your topic."
+                        : "Say or type what the video is about in step 1, and we'll write the script.")
+                    : cameraSource === "uploads"
+                      ? "Attach a PDF or URL, then write the script from it."
+                      : cameraSource === "audio"
+                        ? "Drop a recording of yourself talking, audio or video, and we'll turn what you said into a script."
+                        : cameraSource === "like"
+                          ? "Add a video you love and your topic, then Read the video."
+                          : "Type your script below, then press Open Camera."
+          }
+        >
+          {/* Three ways into this tab, and the footer used to know about two.
+              With a script already written from uploads there is no topic to
+              spark from, so it showed a disabled Spark script — a dead primary
+              beside a hint telling you to look elsewhere. It now carries an
+              action only when it has one, and Open Camera in the card below is
+              left to be the next step it already is. */}
+          {/* Nothing for this bar to do on the upload route either: the render
+              button lives in the card, and Spark script was appearing beside a
+              clip brander with no topic to spark from. */}
+          {/* Transcribe & continue is the only action this bar owns.
+              It used to carry a second Spark script button as well — on the
+              spoken route, which is the one route where the brief panel
+              already has one. Two amber primaries with the same label and the
+              same effect were on screen together, one of them a full page
+              away from the brief it acted on. The panel's stays, because it
+              sits beside the thing it reads. */}
+          {/* And one more, on the topic route. The brief panel's own button
+              went when the footer on the avatar side took the job over, which
+              left this side with a brief that said "That's everything I need"
+              and no button anywhere: the go-ahead words were the only way to
+              get a script. The panel is at the top of the page now, so the bar
+              is the one place this is always in reach. Only until a script
+              exists — after that it would overwrite one that may have been
+              edited, a tap away from Open Camera. */}
+          {cameraMode === "brand" && canBrandClips ? null : readyToContinue ? (
+            <Button onClick={handleContinue} size="lg" className="gap-2">
+              Transcribe<span className="hidden sm:inline"> &amp; continue</span>{" "}
+              <ArrowRight size={18} />
+            </Button>
+          ) : cameraFromTopic && cameraPhase === "script" && !cameraGeneratedScript.trim() ? (
+            <Button
+              onClick={() => void handleCameraScriptFromTopic(cameraTopicText)}
+              loading={cameraScriptGenerating}
+              disabled={!cameraTopicText}
+              size="lg"
+              className="gap-2"
+            >
+              {cameraScriptGenerating
+                ? <>Writing<span className="hidden sm:inline"> your script</span>…</>
+                : <>Write<span className="hidden sm:inline"> my script</span> <ArrowRight size={18} /></>}
+            </Button>
+          ) : null}
+        </StepFooter>
+      )}
+
+      {/* ══════════════════════════════════════════
+          LIKE A VIDEO I LOVE (Make one like this, 2026-11-16)
+          The panel carries its own Read the video and Spark It; the bar
+          below is for Back.
+      ══════════════════════════════════════════ */}
+      {inputMode === "like" && step === "input" && (
+        <div className="mt-3 max-w-3xl">
+          {renderLikePanel()}
+        </div>
+      )}
+      {inputMode === "like" && step === "input" && (
+        <StepFooter wide={twoCols} onBack={backToStart}>{null}</StepFooter>
+      )}
+
+      {/* ══════════════════════════════════════════
+          PASTE SCRIPT TAB
+      ══════════════════════════════════════════ */}
+      {inputMode === "paste" && step === "input" && renderPastePanel()}
 
       {/* ══════════════════════════════════════════
           LISTING TAB

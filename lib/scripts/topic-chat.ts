@@ -25,7 +25,15 @@ import type { ServiceResult } from "@/lib/content/service-result";
  */
 
 export interface Version { title: string; hook: string; script: string }
-export type TopicChatAction = "second" | "pick" | "refine" | "again";
+export type TopicChatAction = "second" | "pick" | "refine" | "again" | "edit";
+
+/**
+ * Spark Studio's Review step (2026-12-12): what the agent typed into the
+ * script and the post. Their own words, so no rewriting; only the title/hook
+ * repeat rule. The caption and hashtags go where Publish reads them
+ * (seo_data first), as the project page's own save does.
+ */
+export interface ReviewEdit { title?: string; hook?: string; script?: string; caption?: string; hashtags?: string[] }
 
 const WRITER = (voice: string, words: number) => `You write short spoken video scripts for a real estate agent, in first person, to camera.
 ${voice}
@@ -56,14 +64,50 @@ async function write(system: string, prompt: string, label: string): Promise<Rec
 
 export async function topicChat(
   userId: string,
-  b: { action?: string; projectId?: string; which?: number; message?: string },
+  b: { action?: string; projectId?: string; which?: number; message?: string; edit?: ReviewEdit },
 ): Promise<ServiceResult> {
   const admin = createAdminClient();
 
-  const { data: row } = await admin.from("projects").select("id, title, ai_script").eq("id", b.projectId ?? "").eq("user_id", userId).maybeSingle();
-  const project = row as { id: string; title: string | null; ai_script: Record<string, unknown> | null } | null;
+  const { data: row } = await admin.from("projects").select("id, title, ai_script, seo_data").eq("id", b.projectId ?? "").eq("user_id", userId).maybeSingle();
+  const project = row as { id: string; title: string | null; ai_script: Record<string, unknown> | null; seo_data: Record<string, unknown> | null } | null;
   if (!project?.ai_script) return { status: 404, body: { error: "That draft isn't there any more. Start again." } };
   const ai = project.ai_script;
+
+  if (b.action === "edit") {
+    const e = b.edit ?? {};
+    const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
+    const title = text(e.title, 150);
+    const hook = text(e.hook, 400);
+    const rawScript = text(e.script, 20_000);
+    const caption = text(e.caption, 5_000);
+    const tags = Array.isArray(e.hashtags)
+      ? e.hashtags.filter((t): t is string => typeof t === "string").map((t) => t.replace(/^#/, "").trim()).filter(Boolean).slice(0, 30)
+      : undefined;
+    const hookNow = hook ?? String(ai.hook ?? "");
+    const script = rawScript ? scriptWithoutRepeats(rawScript, hookNow) : undefined;
+    if (script !== undefined && words(script) < 5) return { status: 400, body: { error: "The script needs a few sentences." } };
+    const original: Version = (ai.chat_original as Version | undefined) ?? {
+      title: String(ai.title ?? project.title ?? ""), hook: String(ai.hook ?? ""), script: String(ai.script ?? ""),
+    };
+    const nextAi = {
+      ...ai,
+      chat_original: original,
+      ...(title && { title }),
+      ...(hook !== undefined && { hook }),
+      ...(script && { script, chat_changed: script !== original.script }),
+      ...(caption !== undefined && { description: caption }),
+      ...(tags && { hashtags: tags }),
+    };
+    const seo = project.seo_data ?? {};
+    const nextSeo = {
+      ...seo,
+      ...(caption !== undefined && { youtube_description: caption }),
+      ...(tags && { hashtags: tags }),
+    };
+    const { error } = await admin.from("projects").update({ ai_script: nextAi, seo_data: nextSeo }).eq("id", project.id);
+    if (error) return { status: 500, body: { error: "Couldn't save your changes. Try again." } };
+    return { status: 200, body: { ok: true } };
+  }
 
   // The research draft, kept as the facts every later version is written from.
   const original: Version = (ai.chat_original as Version | undefined) ?? {

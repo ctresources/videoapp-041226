@@ -203,8 +203,8 @@ type VideoChoice = VideoType | "youtube_long";
 // the two apart — it has to be on the button itself, while the rest of the
 // detail only has to be true of the one you have actually picked.
 const videoTypes: { value: VideoChoice; label: string; ratio: string; desc: string; proOnly?: boolean; credits: number }[] = [
-  { value: "reel_9x16", label: "Shorts", ratio: "9:16", desc: "Up to 2 min · vertical · automatic b-roll", credits: 1 },
-  { value: "youtube_16x9", label: "Shorts", ratio: "16:9", desc: "Up to 2 min · horizontal · automatic b-roll", credits: 1 },
+  { value: "reel_9x16", label: "Shorts", ratio: "9:16", desc: "Vertical · automatic b-roll", credits: 1 },
+  { value: "youtube_16x9", label: "Shorts", ratio: "16:9", desc: "Horizontal · automatic b-roll", credits: 1 },
   { value: "youtube_long", label: "Longform", ratio: "16:9", desc: "Up to 8 min · horizontal · uses your photos for visuals", proOnly: true, credits: 1 },
 ];
 
@@ -832,6 +832,12 @@ export default function ProjectEditorPage() {
       setEditorStep(3);
     }
     if (searchParams.get("record") === "1" && editedScript) {
+      landingStepApplied.current = true;
+      setEditorStep(3);
+    }
+    // Spark it on Spark Studio's Review (2026-12-12): the script and post were
+    // read and edited there, so this opens on the look and music.
+    if (searchParams.get("step") === "3" && editedScript) {
       landingStepApplied.current = true;
       setEditorStep(3);
     }
@@ -2745,7 +2751,7 @@ export default function ProjectEditorPage() {
               mode: "avatar_voice" as const,
               style: "full" as const,
               label: "Full AI Avatar",
-              desc: twinFullLocked ? "Producer plan" : fullBlocked ? "Up to 2 minutes" : "B-roll and graphics made for you",
+              desc: twinFullLocked ? "Producer plan" : fullBlocked ? "Script too long" : "B-roll and graphics made for you",
               blocked: fullBlocked,
             },
             {
@@ -2754,7 +2760,7 @@ export default function ProjectEditorPage() {
               mode: "avatar_voice" as const,
               style: null,
               label: "Cinematic AI Avatar",
-              desc: !twinFullOk ? "Producer plan" : baseTwinIds.length === 0 ? "Needs your Digital Twin" : tooLongForShort ? "Up to 2 minutes" : "Your Digital Twin in a new place for each line",
+              desc: !twinFullOk ? "Producer plan" : baseTwinIds.length === 0 ? "Needs your Digital Twin" : tooLongForShort ? "Script too long" : "Your Digital Twin in a new place for each line",
               blocked: cineBlocked,
             },
             {
@@ -2919,7 +2925,7 @@ export default function ProjectEditorPage() {
               <p className="min-w-0 flex-1 text-[12.5px] text-amber-900">
                 {/* Both looks since 2026-10-24: the circle is held to 2 minutes too,
                     and an over-length script would lose its ending there. */}
-                Full AI Avatar and AI Avatar in Circle take up to {standardMaxWords()} words (about 2 minutes),
+                Full AI Avatar and AI Avatar in Circle take up to {standardMaxWords()} words,
                 counting your closing line. Yours are {total}.
               </p>
               <button

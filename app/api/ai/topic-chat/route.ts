@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { topicChat } from "@/lib/scripts/topic-chat";
+import { topicChat, type ReviewEdit } from "@/lib/scripts/topic-chat";
 import { toResponse } from "@/lib/content/service-result";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const b = (await req.json().catch(() => ({}))) as { action?: string; projectId?: string; which?: number; message?: string };
+  // edit: Spark Studio's Review step (2026-12-12); checked field by field in the service.
+  const b = (await req.json().catch(() => ({}))) as { action?: string; projectId?: string; which?: number; message?: string; edit?: ReviewEdit };
   return toResponse(await topicChat(user.id, b));
 }
