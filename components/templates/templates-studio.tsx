@@ -91,10 +91,11 @@ export function TemplatesStudio() {
   const camera = (own || cele) && onScreen === "camera";
 
   const d = setup?.designs.find((x) => x.id === design) ?? null;
-  const pickedLook = design === "agent_intro" || (cele && onScreen === "avatar") ? looks?.find((l) => l.id === lookId) ?? null : null;
+  // Which photo is in the circle: every template with the avatar on screen (2026-12-13, the owner's ask).
+  const pickedLook = !camera ? looks?.find((l) => l.id === lookId) ?? null : null;
 
   useEffect(() => {
-    if ((design !== "agent_intro" && design !== "celebration") || looks !== null || !setup) return;
+    if (looks !== null || !setup) return;
     fetch("/api/avatar/looks").then((r) => (r.ok ? r.json() : null)).then((b) => {
       if (!b) { setLooks([]); return; }
       const ids: string[] = Array.isArray(b.twinLookIds) ? b.twinLookIds : [];
@@ -524,14 +525,14 @@ export function TemplatesStudio() {
             </>
           )}
 
-          {own || cele ? null : d.id === "agent_intro" && looks && looks.length > 0 ? (
+          {cele || camera ? null : looks && looks.length > 0 ? (
             <>
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">Your photo</p>
               <div className="flex flex-wrap gap-2">
                 <LookPicker looks={looks} twinLookId={twinLookId} twinLookIds={twinIds} fitShape={shape === "vertical" ? "portrait" : "landscape"} value={lookId} onChange={setLookId} />
               </div>
             </>
-          ) : setup.faces?.twin && setup.faces.avatar && d.id !== "agent_intro" && (
+          ) : !own && setup.faces?.twin && setup.faces.avatar && d.id !== "agent_intro" && (
             <>
               <p className="mb-1.5 mt-4 text-[17px] font-bold text-spark-ink">On screen</p>
               <div className="flex flex-wrap gap-2">

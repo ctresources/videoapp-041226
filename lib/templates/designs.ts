@@ -150,6 +150,11 @@ export interface Layout { circle: Circle; svg: string; ring: string }
  * Everything for one design in one shape: the agent's circle and the words.
  * accent: the agent's first brand color, or gold.
  */
+/** How much of the old shading is kept over the photo (2026-12-13). */
+const SHADE_LIGHTER = 0.65;
+/** The shading and background layers: no word shadow on these. */
+const SHADE_GROUPS = new Set(["fade", "top", "panel", "foot", "band", "bg"]);
+
 export function layout(id: DesignId, shape: Shape, f: Record<string, string>, accent = "#e7b84a",
   /** Where the circle already is in a made video (its face is part of the picture), for Edit the words. */
   at?: Circle | null): Layout {
@@ -356,7 +361,7 @@ export function layout(id: DesignId, shape: Shape, f: Record<string, string>, ac
       contact(W / 2, H * 0.93, "middle", W * 0.88, 24);
     } else {
       defs.push(`<linearGradient id="pan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${sh("#0e121a")}" stop-opacity="0.96"/><stop offset="0.72" stop-color="${sh("#0e121a")}" stop-opacity="0.92"/><stop offset="1" stop-color="${sh("#0e121a")}" stop-opacity="0"/></linearGradient>`);
-      put("panel", `<rect x="0" y="0" width="${W * 0.62}" height="${H}" fill="url(#pan)"/>`);
+      put("panel", `<rect x="0" y="0" width="${W * 0.58}" height="${H}" fill="url(#pan)"/>`);
       const x = W * 0.045, maxW = W * 0.5;
       put("kicker", line(g("headline").toUpperCase(), x, H * 0.14, fit(g("headline").toUpperCase(), maxW, 24, 14, "text", 3), accent, "text", "start", 3));
       const t = wrap(g("title"), maxW, 58, 30, 2, "display");
@@ -479,7 +484,7 @@ export function layout(id: DesignId, shape: Shape, f: Record<string, string>, ac
     } else {
       const [o0, o1] = right ? ["0", "1"] : ["1", "0"];
       defs.push(`<linearGradient id="pan" x1="${o0}" y1="0" x2="${o1}" y2="0"><stop offset="0" stop-color="${sh("#0e121a")}" stop-opacity="0.92"/><stop offset="0.72" stop-color="${sh("#0e121a")}" stop-opacity="0.85"/><stop offset="1" stop-color="${sh("#0e121a")}" stop-opacity="0"/></linearGradient>`);
-      groups.panel.push(`<rect x="${right ? 0 : W * 0.38}" y="0" width="${W * 0.62}" height="${H}" fill="url(#pan)"/>`);
+      groups.panel.push(`<rect x="${right ? 0 : W * 0.42}" y="0" width="${W * 0.58}" height="${H}" fill="url(#pan)"/>`);
       const cd = W * 0.22;
       circle = { cx: right ? W - W * 0.035 - cd / 2 : W * 0.035 + cd / 2, cy: H - W * 0.035 - cd / 2, d: cd };
       contact(x, H * 0.885, "start", maxW, 20);
@@ -525,7 +530,7 @@ export function layout(id: DesignId, shape: Shape, f: Record<string, string>, ac
     } else {
       const [o0, o1] = right ? ["0", "1"] : ["1", "0"];
       defs.push(`<linearGradient id="pan" x1="${o0}" y1="0" x2="${o1}" y2="0"><stop offset="0" stop-color="${dark}" stop-opacity="${photos ? 0.9 : 0.72}"/><stop offset="0.7" stop-color="${dark}" stop-opacity="${photos ? 0.82 : 0.6}"/><stop offset="1" stop-color="${dark}" stop-opacity="0"/></linearGradient>`);
-      groups.panel.push(`<rect x="${right ? 0 : W * 0.22}" y="0" width="${W * 0.78}" height="${H}" fill="url(#pan)"/>`);
+      groups.panel.push(`<rect x="${right ? 0 : W * 0.28}" y="0" width="${W * 0.72}" height="${H}" fill="url(#pan)"/>`);
       const cd = W * 0.24;
       circle = { cx: right ? W - W * 0.04 - cd / 2 : W * 0.04 + cd / 2, cy: H - W * 0.045 - cd / 2, d: cd };
       contact(x, H * 0.885, "start", maxW, 22);
@@ -563,8 +568,17 @@ export function layout(id: DesignId, shape: Shape, f: Record<string, string>, ac
   // The ring around the agent's circle, drawn with the words.
   const rw = Math.max(4, Math.round(circle.d * 0.025));
   const ringSvg = `<circle id="ring" cx="${circle.cx}" cy="${circle.cy}" r="${circle.d / 2 + rw / 2}" fill="none" stroke="${ring}" stroke-width="${rw}" transform="rotate(-90 ${circle.cx} ${circle.cy})"/>`;
-  const body = order.map((gid) => `<g id="${gid}">${groups[gid].join("")}</g>`).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${defs.join("")}</defs>${body}${ringSvg}</svg>`;
+  /**
+   * Lighter shading over the photo (2026-12-13, the owner's ask: the overlay
+   * made the videos too dark). Every shade behind the words is about a third
+   * lighter, and the words carry a soft shadow instead so they still read.
+   */
+  const shadeDefs = defs.map((d) => (/id="(fade|top|pan|foot|lxband)"/.test(d)
+    ? d.replace(/stop-opacity="([\d.]+)"/g, (_, n: string) => `stop-opacity="${Math.round(Number(n) * SHADE_LIGHTER * 100) / 100}"`)
+    : d));
+  shadeDefs.push(`<filter id="wsh" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="2" stdDeviation="6" flood-color="#000" flood-opacity="0.55"/></filter>`);
+  const body = order.map((gid) => `<g id="${gid}"${SHADE_GROUPS.has(gid) ? "" : ' filter="url(#wsh)"'}>${groups[gid].join("")}</g>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${shadeDefs.join("")}</defs>${body}${ringSvg}</svg>`;
   return { circle, svg, ring: ringSvg };
 }
 
