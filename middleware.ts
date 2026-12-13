@@ -23,7 +23,9 @@ const isPublic = (pathname: string) =>
   // Video Business Cards and their contact file and counts (2026-10-30).
   || pathname.startsWith("/card/") || pathname.startsWith("/api/card/")
   // OAuth discovery for the MCP server (2026-11-22): read by AI clients, signed out.
-  || pathname.startsWith("/.well-known/");
+  || pathname.startsWith("/.well-known/")
+  // SparkReels' own sign-in file for BoldTrail's MCP (2026-12-13): read by BoldTrail, signed out.
+  || pathname.startsWith("/oauth/");
 
 // 60-day last-click attribution window for affiliate referrals.
 const REF_COOKIE_MAX_AGE = 60 * 60 * 24 * 60;
