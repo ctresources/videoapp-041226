@@ -24,6 +24,7 @@ import { openaiChatJson } from "@/lib/api/openai-chat";
 import { glyphPathData } from "@/lib/utils/glyph-path-data";
 import { beatsFromSrt } from "@/lib/utils/script-beats";
 import { formatPhone } from "@/lib/utils/format-phone";
+import { probeVideoSize } from "@/lib/utils/fit-frame";
 import { STUDIO_IDEAS, type CardKind } from "@/lib/studio/ideas";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -963,6 +964,19 @@ export async function testCards(video: Buffer, plan: Record<string, unknown>, sr
   const end = sentences[sentences.length - 1].end + 0.5;
   const th = cardTheme(brand);
   return overlay(video, framesFor(plan as unknown as Plan, sentences, end, th), dim.width, dim.height, backdrop, th, aac);
+}
+
+/** A video's picture size and length, from its bytes. */
+export async function videoSize(video: Buffer): Promise<{ width: number; height: number; seconds: number }> {
+  const dir = join(tmpdir(), `size-${randomUUID()}`);
+  await fs.mkdir(dir, { recursive: true });
+  try {
+    const p = join(dir, "v");
+    await fs.writeFile(p, video);
+    return await probeVideoSize(p);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 /** The card a library idea carries, if any. */

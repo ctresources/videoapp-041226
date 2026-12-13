@@ -10,7 +10,8 @@ import { freeRedoFor, REDO_CREDIT_SOURCE } from "@/lib/utils/free-redo";
 import { standardMaxWords } from "@/lib/utils/video-length";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { joinClipAudio, renderPhotoSlideshow, type VideoType } from "@/lib/api/ffmpeg-render";
-import { transcribeToWords } from "@/lib/utils/srt";
+import { buildSrt, transcribeToWords } from "@/lib/utils/srt";
+import { addStudioCards, videoSize } from "@/lib/studio/cards";
 import { lineIsWaiting } from "@/lib/video/render-queue";
 import { twinApprovedAtHeyGen } from "@/lib/api/heygen";
 import { announceVideoReady } from "@/lib/video/ready-notice";
@@ -265,8 +266,23 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
       videoType,
     );
 
+    // The idea's cards or chart (2026-12-13), timed by the words each shot
+    // actually said. Skipped for a video not made from one; a failure leaves it as made.
+    let finished = mp4;
+    let carded: Awaited<ReturnType<typeof addStudioCards>> = null;
+    const saidWords = made.flatMap((x, i) => x.words.map((w) => ({ text: w.word, start: w.start + starts[i], end: w.end + starts[i] })));
+    if (saidWords.length > 0) {
+      try {
+        const dim = await videoSize(mp4);
+        carded = dim.width && dim.height ? await addStudioCards(admin, videoId, mp4, buildSrt(saidWords), dim, false) : null;
+        if (carded) finished = carded.buf;
+      } catch (err) {
+        console.warn(`[cinematic] ${videoId} cards skipped:`, err instanceof Error ? err.message : err);
+      }
+    }
+
     const storagePath = `camera-recordings/${user.id}/cinematic-${Date.now()}.mp4`;
-    const { error: upErr } = await admin.storage.from("assets").upload(storagePath, mp4, { contentType: "video/mp4", upsert: false });
+    const { error: upErr } = await admin.storage.from("assets").upload(storagePath, finished, { contentType: "video/mp4", upsert: false });
     if (upErr) throw new Error(`Could not save the finished video: ${upErr.message}`);
     const { data: { publicUrl } } = admin.storage.from("assets").getPublicUrl(storagePath);
 
@@ -287,6 +303,7 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
           motion: "cinematic-avatar",
           scenes: made.length,
           cinematic_seconds: Math.round(total),
+          ...(carded && { studio_cards: { kind: carded.kind, states: carded.cards } }),
           ...(charged && { credit_cost: 1, credit_kind: "short", credit_source: charged.source }),
           ...(redoFree && redoCredit),
         },

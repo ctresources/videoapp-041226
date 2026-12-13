@@ -12,15 +12,10 @@
  *
  * Server only.
  */
-import { promises as fs } from "fs";
-import { join } from "path";
-import { tmpdir } from "os";
-import { randomUUID } from "crypto";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { transcribeToSrt } from "@/lib/utils/srt";
 import { captionLanguageFor } from "@/lib/api/writer-rules";
-import { probeVideoSize } from "@/lib/utils/fit-frame";
-import { addStudioCards, cardOfIdea } from "@/lib/studio/cards";
+import { addStudioCards, cardOfIdea, videoSize } from "@/lib/studio/cards";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -50,16 +45,7 @@ export async function addCameraCards(
       return;
     }
 
-    const dir = join(tmpdir(), `camcards-${randomUUID()}`);
-    await fs.mkdir(dir, { recursive: true });
-    let dim: { width: number; height: number; seconds: number };
-    try {
-      const p = join(dir, "take");
-      await fs.writeFile(p, buf);
-      dim = await probeVideoSize(p);
-    } finally {
-      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
-    }
+    const dim = await videoSize(buf);
     if (!dim.width || !dim.height) throw new Error("no picture size");
     if (dim.seconds > MAX_SECONDS) {
       console.warn(`${tag}: ${Math.round(dim.seconds)} s is too long for cards; left as recorded`);
