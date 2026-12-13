@@ -1,0 +1,14 @@
+{
+  "client_id": "https://www.sparkreels.ai/oauth/boldtrail-client.json",
+  "client_name": "SparkReels",
+  "client_uri": "https://www.sparkreels.ai",
+  "logo_uri": "https://www.sparkreels.ai/icon-512.png",
+  "redirect_uris": [
+    "https://www.sparkreels.ai/api/boldtrail/callback",
+    "http://localhost:3999/callback"
+  ],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "scope": "mcp:access crm:listings:read"
+}
