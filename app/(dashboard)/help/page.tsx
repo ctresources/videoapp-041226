@@ -664,6 +664,18 @@ function FullGuide() {
                 your sentence already said which, such as &ldquo;with my avatar&rdquo; or
                 &ldquo;voice over only&rdquo;, it isn&apos;t asked.
               </span>
+              {/* 2026-12-14, the owner's approved wording. */}
+              <span className="block mt-1.5 scroll-mt-20" id="scenes-follow-words">
+                <strong>Scenes that follow your words.</strong> Every sentence gets its own scene, with no
+                repeats. The busiest moments move; the rest are pictures that slowly pan. Lines about your
+                website or posting show a phone or laptop.
+              </span>
+              <span className="block mt-1.5 scroll-mt-20" id="cards-charts-maps">
+                <strong>Cards, charts and maps.</strong> Say a price, a number, a place or a date, and it
+                shows on screen as you say it: a price card, a market chart, an open house pin, or drive
+                times to nearby places. One per video, in your brand colour, added by itself to AI Avatar
+                videos, camera takes and Scenes Reels.
+              </span>
               {/* Sparks are named here because everything below refers to them,
                   and because one now exists the moment a project does — someone
                   who saves an idea and leaves will find it waiting. */}

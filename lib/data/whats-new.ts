@@ -31,6 +31,26 @@ export type WhatsNewItem = {
 
 const ITEMS: WhatsNewItem[] = [
   {
+    id: "cards-charts-maps",
+    title: "Cards, charts and maps on their own",
+    description:
+      "Say a price, a number, a place or a date and it shows on screen as you say it: a price card, a market chart, an open house pin or drive times. Added by itself to AI Avatar videos, camera takes and Scenes Reels.",
+    releaseDate: "2026-12-14",
+    howItWorksAnchor: "cards-charts-maps",
+    badge: "NEW",
+    freeHref: "/create",
+    freeLabel: "Open Spark Studio",
+  },
+  {
+    id: "scenes-follow-words",
+    title: "Scenes that follow every sentence",
+    description:
+      "Every sentence in AI Avatar in Circle gets its own scene, with no repeats. The busiest moments move; the rest slowly pan. Lines about your website or posting show a phone or laptop.",
+    releaseDate: "2026-12-14",
+    howItWorksAnchor: "scenes-follow-words",
+    badge: "IMPROVED",
+  },
+  {
     id: "birthday-reminders",
     title: "Birthdays & home anniversaries from BoldTrail",
     description:
