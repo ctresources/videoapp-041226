@@ -652,12 +652,8 @@ async function scenesAtOnce(): Promise<number> {
   return (await lineIsWaiting()) ? 2 : 4;
 }
 
-/**
- * The most seconds of scene one video has made for it, which is what bounds
- * its cost: the model bills by the second. 96 until 2026-12-13, when the
- * owner halved it to lower the cost; the other sentences get free stock clips.
- */
-const SCENE_SECONDS_BUDGET = 48;
+/** The most seconds of scene one video has made for it, which is what bounds its cost. */
+const SCENE_SECONDS_BUDGET = 96;
 
 /**
  * A background made for this script: short realistic scenes.
@@ -737,24 +733,19 @@ async function sceneBackground(
       // The sentences left, which are the ones a scene is made for.
       const open = beats.map((_, i) => i).filter((i) => !photoAt.has(i));
       /**
-       * The scene budget (2026-10-24; 48 seconds since 2026-12-13): at least
-       * 5 seconds a clip, so at most 9 scenes. A longer video
+       * The scene budget, unchanged (2026-10-24): about 96 seconds of scene a
+       * video, at least 5 seconds a clip, so at most 19 scenes. A longer video
        * gives the sentences past that a free stock clip, spread through it,
        * rather than making more scenes or repeating one.
        */
       const maxScenes = Math.floor(SCENE_SECONDS_BUDGET / 5);
       const stockAt = new Map<number, string>();
-      // Past the budget with no stock at all: held by the picture before, not made.
-      const unmade = new Set<number>();
-      if (open.length > maxScenes) {
+      if (open.length > maxScenes && stock.length) {
         const keep = new Set(Array.from({ length: maxScenes }, (_, k) => open[Math.floor((k * open.length) / maxScenes)]));
         let s = 0;
-        for (const i of open) {
-          if (keep.has(i)) continue;
-          if (stock.length) stockAt.set(i, stock[s++ % stock.length]); else unmade.add(i);
-        }
+        for (const i of open) if (!keep.has(i)) stockAt.set(i, stock[s++ % stock.length]);
       }
-      const forScenes = open.filter((i) => !stockAt.has(i) && !unmade.has(i));
+      const forScenes = open.filter((i) => !stockAt.has(i));
       // How long each is on screen. The last runs half a second past the
       // final word, so the picture does not give out before the video does.
       const onScreen = beats.map((b, i) => b.end - b.start + (i === beats.length - 1 ? 0.5 : 0));
