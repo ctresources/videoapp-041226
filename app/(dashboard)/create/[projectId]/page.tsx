@@ -533,6 +533,9 @@ export default function ProjectEditorPage() {
   const [twinFullOk, setTwinFullOk] = useState(true);
   const [looksLoading, setLooksLoading] = useState(false);
   const [selectedLookId, setSelectedLookId] = useState<string>("");
+  // A look saved with the draft (Spark Studio's "Which you?"): the looks list
+  // arriving later must not pick over it.
+  const draftLookRef = useRef(false);
   /**
    * The headshot's wide and tall looks, so the right one is picked for the
    * video's shape (2026-10-26, the owner's ask: #3). The full grid shows only
@@ -963,8 +966,10 @@ export default function ProjectEditorPage() {
           const ready = all.filter((l) => !l.status || l.status === "completed" || l.status === "active");
           const fl = (data.formatLooks ?? {}) as { wide?: string | null; tall?: string | null };
           setFormatLooks(fl);
+          // A look saved with the draft stands.
           const shaped = ready.find((l) => l.id === fl.wide) ?? ready.find((l) => l.id === fl.tall);
-          if (shaped) setSelectedLookId(shaped.id);
+          if (draftLookRef.current) { /* kept */ }
+          else if (shaped) setSelectedLookId(shaped.id);
           else if (ready.length > 0) setSelectedLookId(ready[0].id);
         }
         // Auto-poll while any look is still generating; stop and notify when done
@@ -1226,6 +1231,7 @@ export default function ProjectEditorPage() {
       if (typeof aiS.draft_music_url === "string") setMusicUrl(aiS.draft_music_url);
       if (typeof aiS.draft_captions === "boolean") setBurnCaptions(aiS.draft_captions);
       if (typeof aiS.draft_look_id === "string" && aiS.draft_look_id) {
+        draftLookRef.current = true;
         setSelectedLookId(aiS.draft_look_id);
       }
       // What Settings says now, for "Use my saved CTA" and for a draft that
@@ -3963,8 +3969,10 @@ export default function ProjectEditorPage() {
           before, with the market and status reduced to a single sub-line, so
           the script below is the loudest thing on the page. */}
       {/* Pinned while scrolling, with Save on the right (2026-10-29, the
-          owner's ask: a Save on top when editing and remaking). */}
-      <div className="sticky top-0 z-20 -mx-1 mb-5 flex items-center gap-3.5 border-b border-spark-rule bg-white/95 px-1 pb-3.5 pt-2 backdrop-blur">
+          owner's ask: a Save on top when editing and remaking). Under the
+          46px black menu bar, which sticks here too: at top-0 it covered the
+          menu (2026-12-13, the owner's screenshot). */}
+      <div className="sticky top-[46px] z-20 -mx-1 mb-5 flex items-center gap-3.5 border-b border-spark-rule bg-white/95 px-1 pb-3.5 pt-2 backdrop-blur">
         <Link href="/create" aria-label="Back to Create">
           <span className="flex h-6 w-6 items-center justify-center rounded-md border border-spark-rule text-spark-ink-soft transition-colors hover:border-spark-amber hover:text-spark-amber">
             <ArrowLeft size={13} strokeWidth={1.8} />
@@ -4945,6 +4953,8 @@ export default function ProjectEditorPage() {
                 : "16:9 (horizontal)";
             const market = [project.location_city, project.location_state].filter(Boolean).join(", ");
             return (
+              // In the middle of the screen, not just under the header (2026-12-13, the owner's ask).
+              <div className="flex min-h-[calc(100vh-15rem)] items-center"><div className="w-full">
               <RenderPipeline
                 queueLabel={[
                   selectedVideoType === "youtube_long" ? "Longform" : "Shorts",
@@ -4974,6 +4984,7 @@ export default function ProjectEditorPage() {
                 // Usability sweep #9 (2026-10-26): how long, and that an email follows.
                 note={`About ${eta.range}. We'll email you when it's ready. You can close this page.`}
               />
+              </div></div>
             );
           })()}
 

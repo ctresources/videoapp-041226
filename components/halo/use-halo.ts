@@ -58,6 +58,23 @@ export interface HaloDraft {
 export interface HaloPageItem { id: string; url: string; kind: string; title: string | null; image_url: string | null }
 export interface Look { id: string; name: string; preview_image_url: string | null; status: string | null; shape?: "landscape" | "portrait" | "square" | null }
 
+/**
+ * /api/avatar/looks' answer as the pickers show it: ready looks only, twins
+ * first (both twins and their outfits, 2026-10-29). The picker used to show
+ * only the first 8 looks, and photo looks come first, so the owner's twin was
+ * cut off the end. Also Spark Studio's You step (2026-12-13).
+ */
+export function readyLooks(b: Record<string, unknown>): { looks: Look[]; twinLookIds: string[]; twinLookId: string | null; formatLooks: { wide?: string | null; tall?: string | null } } {
+  const twinIds: string[] = Array.isArray(b.twinLookIds) ? (b.twinLookIds as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  const ready = ((b.looks ?? []) as Look[]).filter((l) => !l.status || l.status === "completed" || l.status === "active");
+  return {
+    looks: [...ready.filter((l) => twinIds.includes(l.id)), ...ready.filter((l) => !twinIds.includes(l.id))],
+    twinLookIds: twinIds,
+    twinLookId: typeof b.twinLookId === "string" ? b.twinLookId : null,
+    formatLooks: (b.formatLooks ?? {}) as { wide?: string | null; tall?: string | null },
+  };
+}
+
 async function post(url: string, body: unknown, method = "POST") {
   const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const out = await res.json().catch(() => ({}));
@@ -189,14 +206,10 @@ export function useHalo(userId: string | undefined) {
     void loadAll();
     fetch("/api/avatar/looks").then((r) => (r.ok ? r.json() : null)).then((b) => {
       if (!b) return;
-      // Twins first (both twins and their outfits, 2026-10-29): the picker
-      // used to show only the first 8 looks, and photo looks come first, so
-      // the owner's twin was cut off the end.
-      const twinIds: string[] = Array.isArray(b.twinLookIds) ? b.twinLookIds : [];
-      const ready = ((b.looks ?? []) as Look[]).filter((l) => !l.status || l.status === "completed" || l.status === "active");
-      setLooks([...ready.filter((l) => twinIds.includes(l.id)), ...ready.filter((l) => !twinIds.includes(l.id))]);
-      setTwinLookIds(twinIds);
-      setTwinLookId(typeof b.twinLookId === "string" ? b.twinLookId : null);
+      const r = readyLooks(b);
+      setLooks(r.looks);
+      setTwinLookIds(r.twinLookIds);
+      setTwinLookId(r.twinLookId);
     }).catch(() => {});
     fetch("/api/social/accounts").then((r) => (r.ok ? r.json() : null)).then((b) => {
       if (!b) { setConnected([]); return; }

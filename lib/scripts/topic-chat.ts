@@ -43,6 +43,8 @@ export interface ReviewEdit {
   idea?: string | null;
   /** The recent sales the agent left ticked, for the map (lib/studio/comps.ts). Null: none. */
   comps?: unknown;
+  /** The You step's photo or twin (2026-12-13): the video page starts on it. */
+  look?: string;
 }
 
 const WRITER = (voice: string, words: number) => `You write short spoken video scripts for a real estate agent, in first person, to camera.
@@ -96,6 +98,7 @@ export async function topicChat(
     const platforms = cleanPostPlatforms(e.platforms);
     const idea = e.idea === null ? null : STUDIO_IDEAS.some((i) => i.id === e.idea) ? (e.idea as string) : undefined;
     const comps = cleanComps(e.comps);
+    const look = typeof e.look === "string" && /^[\w-]{4,80}$/.test(e.look) ? e.look : undefined;
     const hookNow = hook ?? String(ai.hook ?? "");
     const script = rawScript ? scriptWithoutRepeats(rawScript, hookNow) : undefined;
     if (script !== undefined && words(script) < 5) return { status: 400, body: { error: "The script needs a few sentences." } };
@@ -113,6 +116,7 @@ export async function topicChat(
       ...(platforms && { post_platforms: platforms }),
       ...(idea !== undefined && { studio_idea: idea }),
       ...(comps !== undefined && { studio_comps: comps }),
+      ...(look && { draft_look_id: look }),
     };
     const seo = project.seo_data ?? {};
     const nextSeo = {

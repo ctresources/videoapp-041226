@@ -63,6 +63,8 @@ import {
 import { StudioStart, type StartTile } from "@/components/studio/studio-start";
 import { StudioReview, listToTags, saveReviewText, type ReviewText } from "@/components/studio/studio-review";
 import type { CompsSet } from "@/lib/studio/comps";
+import { LookPicker } from "@/components/halo/halo-sites-card";
+import { readyLooks } from "@/components/halo/use-halo";
 import { IdeasForWeek, IdeasLibrary } from "@/components/studio/studio-ideas";
 import { STUDIO_IDEAS, ideaText, shuffleIdeas, type StudioIdea } from "@/lib/studio/ideas";
 import { catImg } from "@/components/studio/studio-ideas";
@@ -390,6 +392,10 @@ function CreatePageInner() {
   const [studioIdea, setStudioIdea] = useState<{ id: string; text: string } | null>(null);
   // The recent sales the agent left ticked on Review, for the comps map (2026-12-13).
   const studioCompsRef = useRef<CompsSet | null>(null);
+  // "Which you?" on the You step (2026-12-13, docs/mockups/studio-you-look.html):
+  // their photos and twins; a tap is saved with the draft as its look.
+  const [studioLooks, setStudioLooks] = useState<ReturnType<typeof readyLooks> | null>(null);
+  const [studioLookId, setStudioLookId] = useState<string | null>(null);
   const [locCity, setLocCity] = useState("");
   const [locState, setLocState] = useState("");
   const [profileHomeState, setProfileHomeState] = useState("");
@@ -3954,6 +3960,21 @@ function CreatePageInner() {
     setFormatTouched(true);
   }
 
+  useEffect(() => {
+    if (studio !== "you" || studioWho !== "avatar" || studioLooks) return;
+    let live = true;
+    fetch("/api/avatar/looks").then((r) => (r.ok ? r.json() : null))
+      .then((b) => { if (live && b) setStudioLooks(readyLooks(b)); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [studio, studioWho, studioLooks]);
+  /** The look that starts picked: the headshot made for the shape, as the video page picks it. */
+  const studioDefaultLook = studioLooks
+    ? ((locPlatform === "reel" ? studioLooks.formatLooks.tall : studioLooks.formatLooks.wide)
+      ?? studioLooks.looks.find((l) => l.shape === (locPlatform === "reel" ? "portrait" : "landscape"))?.id
+      ?? studioLooks.looks[0]?.id ?? null)
+    : null;
+
   /** How they show up: each runs what its Create card does today. */
   function pickWho(who: "camera" | "avatar" | "voice", kind?: "avatar" | "circle") {
     setStudioWho(who);
@@ -4065,7 +4086,8 @@ function CreatePageInner() {
       // The idea goes with it only while the topic is still its words; null clears an old one.
       const ideaId = studioIdea && studioIdea.text === locCustomTopic.trim() ? studioIdea.id : null;
       const withComps = !!ideaId && STUDIO_IDEAS.find((i) => i.id === ideaId)?.card === "comps";
-      if (!(await saveReviewText(topicChat.projectId, reviewText, studioPlatforms, ideaId, withComps ? studioCompsRef.current : null))) return;
+      if (!(await saveReviewText(topicChat.projectId, reviewText, studioPlatforms, ideaId, withComps ? studioCompsRef.current : null,
+        studioWho === "avatar" ? studioLookId : null))) return;
       await makeFromChat("video", reviewText.script.trim() !== reviewOriginal.script.trim(), { setup: true, web: studioWebsite });
     } finally {
       setStudioSparking(false);
@@ -4176,6 +4198,16 @@ function CreatePageInner() {
                       <ChoiceCard selected={studioWho === "voice"} img="/studio/voice.webp" title="Just my voice"
                         desc="Your voice over scenes." onClick={() => pickWho("voice")} />
                     </div>
+                    {studioWho === "avatar" && studioLooks && studioLooks.looks.length > 0 && (
+                      <div className="mt-5 rounded-[18px] border-2 border-[#ecdcbd] bg-[#fffaf0] px-4 py-3.5">
+                        <h3 className="mb-2.5 font-display text-[22px] font-bold text-[#151517]">Which you?</h3>
+                        <div className="flex flex-wrap items-start gap-2.5">
+                          <LookPicker looks={studioLooks.looks} twinLookId={studioLooks.twinLookId} twinLookIds={studioLooks.twinLookIds}
+                            fitShape={locPlatform === "reel" ? "portrait" : "landscape"}
+                            value={studioLookId ?? studioDefaultLook} onChange={setStudioLookId} />
+                        </div>
+                      </div>
+                    )}
                     <p className="mb-2 mt-5 text-[13px] font-bold text-[#6b6254]">Or make something different</p>
                     <div className="flex flex-wrap gap-2">
                       <StudioPill onClick={() => { setInputMode("like"); setLastSparkTab("like"); setStudio("script"); }}>Like a video I love</StudioPill>

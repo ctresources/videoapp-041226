@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Studio You step: pick your look</title>
+<style>
+  body{margin:0;background:#fbf3e4;font-family:Inter,system-ui,sans-serif;color:#151517;padding:32px}
+  h1{font-family:"Playfair Display",Georgia,serif;font-size:38px;margin:0 0 6px}
+  .lead{color:#6b6254;font-size:18px;margin:0 0 22px}
+  .label{font-size:13px;font-weight:700;color:#6b6254;margin:28px 0 10px;text-transform:uppercase;letter-spacing:.04em}
+  .card{background:#fffdf8;border:1px solid #ecdcbd;border-radius:26px;padding:34px;max-width:990px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .choice{border:2px solid #ecdcbd;border-radius:22px;overflow:hidden;background:#fff;text-align:center}
+  .choice.on{border-color:#D4A24C;box-shadow:0 0 0 4px #f6e3bd;background:#fff6e5}
+  .choice .img{height:150px;background:linear-gradient(135deg,#e9d6b4,#c9a46a)}
+  .choice h3{font-family:"Playfair Display",Georgia,serif;font-size:28px;margin:16px 0 4px}
+  .choice p{color:#6b6254;margin:0 0 14px}
+  .pills{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+  .pill{border:2px solid #ecdcbd;border-radius:999px;padding:7px 15px;font-weight:700;font-size:15px;background:#fff}
+  .pill.on{background:#151517;color:#D4A24C;border-color:#151517}
+  .who{margin-top:20px;border:2px solid #ecdcbd;border-radius:18px;background:#fffaf0;padding:16px 18px}
+  .who h4{font-family:"Playfair Display",Georgia,serif;font-size:22px;margin:0 0 12px}
+  .looks{display:flex;gap:16px;flex-wrap:wrap}
+  .look{display:flex;flex-direction:column;align-items:center;gap:5px;width:74px}
+  .face{position:relative;width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 1px #ecdcbd;background:linear-gradient(160deg,#d9b98a,#8c6a43)}
+  .look.on .face{box-shadow:0 0 0 3px #BA7517}
+  .tag{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:800;text-align:center}
+  .shape{font-size:12px;font-weight:700;color:#9a8f7c}.shape.fit{color:#2f7a3a}
+  .note{font-size:14px;color:#6b6254;margin-top:8px}
+  .page{height:520px;display:flex;align-items:center;justify-content:center;border:1px dashed #d9c7a3;border-radius:18px;background:#fbf3e4}
+  .pipe{width:80%;background:#fff;border:1px solid #ecdcbd;border-radius:22px;padding:26px 32px}
+  .pipe b{font-size:22px}.bar{height:7px;border-radius:9px;background:linear-gradient(90deg,#D4A24C 80%,#eee 80%);margin:16px 0 10px}
+  .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0e6d3;color:#6b6254}
+</style></head><body>
+
+<div class="label">1 · You step: pick which you (shows once My AI avatar is picked)</div>
+<div class="card">
+  <h1>How do you want to show up?</h1>
+  <p class="lead">Pick one. You can change it later.</p>
+  <div class="grid">
+    <div class="choice"><div class="img"></div><h3>Me on camera</h3><p>Read it on the teleprompter.</p></div>
+    <div class="choice on"><div class="img"></div><h3>My AI avatar</h3><p>Your avatar says it for you.</p>
+      <div class="pills"><span class="pill on">In a circle</span><span class="pill">Full screen</span></div></div>
+    <div class="choice"><div class="img"></div><h3>Just my voice</h3><p>Your voice over scenes.</p></div>
+  </div>
+  <div class="who">
+    <h4>Which you?</h4>
+    <div class="looks">
+      <div class="look on"><div class="face"><span class="tag">TWIN</span></div><span class="shape fit">✓ Wide</span></div>
+      <div class="look"><div class="face"><span class="tag">TWIN</span></div><span class="shape">Vertical</span></div>
+      <div class="look"><div class="face"></div><span class="shape fit">✓ Wide</span></div>
+      <div class="look"><div class="face"></div><span class="shape">Vertical</span></div>
+      <div class="look"><div class="face"></div><span class="shape fit">✓ Wide</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="label">2 · Making your video: card in the middle of the screen</div>
+<div class="page"><div class="pipe">
+  <div style="font:12px monospace;letter-spacing:.1em;color:#6b6254">SHORTS · 16:9 (HORIZONTAL) · PLYMOUTH MEETING, PA</div>
+  <b>How to Create a Weekly Homes Sold Video</b>
+  <div class="bar"></div>
+  <div class="row"><span>✓ Spoke</span><span>DONE</span></div>
+  <div class="row"><span>✓ Sparked</span><span>DONE</span></div>
+  <div class="row" style="border:0"><span>● Generating</span><span>WORKING</span></div>
+</div></div>
+</body></html>

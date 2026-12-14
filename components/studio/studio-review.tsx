@@ -23,12 +23,12 @@ export const listToTags = (l: string[]) => l.map((t) => `#${t.replace(/^#/, "")}
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 /** Saves the Review's text onto the draft. False when it could not. */
-export async function saveReviewText(projectId: string, v: ReviewText, platforms?: StudioPlatform[], idea?: string | null, comps?: CompsSet | null): Promise<boolean> {
+export async function saveReviewText(projectId: string, v: ReviewText, platforms?: StudioPlatform[], idea?: string | null, comps?: CompsSet | null, look?: string | null): Promise<boolean> {
   const res = await fetch("/api/ai/topic-chat", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       action: "edit", projectId,
-      edit: { title: v.title, hook: v.hook, script: v.script, caption: v.caption, hashtags: tagsToList(v.tags), ...(platforms && { platforms }), ...(idea !== undefined && { idea }), ...(comps !== undefined && { comps }) },
+      edit: { title: v.title, hook: v.hook, script: v.script, caption: v.caption, hashtags: tagsToList(v.tags), ...(platforms && { platforms }), ...(idea !== undefined && { idea }), ...(comps !== undefined && { comps }), ...(look && { look }) },
     }),
   }).catch(() => null);
   if (!res?.ok) {
