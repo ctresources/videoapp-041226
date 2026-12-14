@@ -253,9 +253,11 @@ const RATE_PER_SECOND_USD: Record<string, Record<string, number>> = {
  * Video Agent ("Avatar video"), corrected 2026-10-19 from the owner's HeyGen
  * usage page: 156 s charged $14.37 (Oct 18) and 189 s charged $16.98 (Oct 16),
  * about $0.09/sec, where $0.0333 recorded $5.19 and $6.29. HeyGen support
- * quotes $0.097/sec flat, the same for a photo avatar or a twin.
+ * quotes $0.097/sec flat, the same for a photo avatar or a twin. Set to that
+ * on 2026-12-13: 107 s charged $10.38 on her usage page ($0.097/sec), where
+ * $0.09 recorded $9.63.
  */
-const AGENT_RATE_PER_SECOND = Number(process.env.HEYGEN_RATE_AGENT || "") || 0.09;
+const AGENT_RATE_PER_SECOND = Number(process.env.HEYGEN_RATE_AGENT || "") || 0.097;
 const TRANSLATE_RATE_PER_SECOND = Number(process.env.HEYGEN_RATE_TRANSLATE || "") || 0.0333;
 
 /**
