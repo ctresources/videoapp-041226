@@ -331,6 +331,40 @@ function shortPrice(p: string): string {
 }
 interface MapContext { town: string; comps: CompsSet | null }
 
+/**
+ * The cards a video may get on its own, with no library idea picked
+ * (2026-12-14, the owner's yes): the lines a picture can't show, which are
+ * numbers, prices, places and dates. What each one needs said, for the picker.
+ */
+const AUTO_CARDS: Partial<Record<Exclude<CardKind, "name">, string>> = {
+  stat: "one to four key market numbers said with their values (median price, days on market, homes for sale)",
+  sold: "specific homes sold, each with its address and price",
+  gauge: "a mortgage rate as a number",
+  needle: "whether it is a buyer's, seller's or balanced market, or months of inventory",
+  trend: "one number at several points in time (prices over the years)",
+  bars: "two to five numbers compared side by side",
+  gap: "two prices and the difference between them (appraisal and offer)",
+  stack: "the parts of one total, each with an amount (closing costs)",
+  timeline: "steps in order, each with when it happens (Day 1, Week 2)",
+  pin: "an open house with its address, day or time",
+  route: "named real places near a home (a school, a park, shops, a station)",
+};
+
+/** Which one card, if any, shows facts this script says; null for general advice. */
+async function autoCardKind(sentences: Sentence[]): Promise<Exclude<CardKind, "name"> | null> {
+  const kinds = Object.keys(AUTO_CARDS) as Exclude<CardKind, "name">[];
+  const raw = await openaiChatJson(
+    `You decide whether a real estate agent's video gets one on-screen card. A card shows facts the agent actually says: numbers, prices, places or dates.
+Pick the one card below whose facts are said most clearly. Only pick one when the sentences say the specific values it needs; general advice with no such values gets none.
+${kinds.map((k) => `- ${k}: ${AUTO_CARDS[k]}`).join("\n")}
+Return ONLY JSON: {"kind": one of ${kinds.map((k) => `"${k}"`).join(", ")} or "none"}`,
+    [{ role: "user", content: sentences.map((s, i) => `${i + 1}. ${s.text}`).join("\n").slice(0, 12_000) }],
+    { maxTokens: 60, label: "studio-cards-auto", timeoutMs: 20_000 },
+  ).catch(() => null);
+  const k = raw?.kind as Exclude<CardKind, "name"> | undefined;
+  return k && kinds.includes(k) ? k : null;
+}
+
 /** A card's words, picked from the sentences and checked (a map's, found on the map). */
 export async function cardPlan(kind: Exclude<CardKind, "name">, sentences: Sentence[], phone: string, ctx: MapContext = { town: "", comps: null }): Promise<Plan | null> {
   if (kind === "pin" || kind === "route" || kind === "comps") return mapPlan(kind, sentences, ctx);
@@ -1153,14 +1187,20 @@ export async function addStudioCards(
       : { data: null };
     const project = proj as { ai_script: Record<string, unknown> | null; location_city: string | null; location_state: string | null } | null;
     if (!ideaId) ideaId = (project?.ai_script?.studio_idea ?? null) as string | null;
-    const kind = cardOfIdea(ideaId);
-    if (!kind) return null;
+    let kind = cardOfIdea(ideaId);
+    // A camera take gets a card only from its idea; a made video may get one on its own.
+    if (!kind && camera) return null;
     if (!srt) {
-      console.warn(`[studio-cards] ${videoId}: no captions to time the ${kind} card by; left off`);
+      if (kind) console.warn(`[studio-cards] ${videoId}: no captions to time the ${kind} card by; left off`);
       return null;
     }
     const sentences = beatsFromSrt(srt, 0, 500);
     if (sentences.length === 0) return null;
+    if (!kind) {
+      kind = await autoCardKind(sentences);
+      if (!kind) return null;
+      console.log(`[studio-cards] ${videoId}: no idea picked; the script suits a ${kind} card`);
+    }
     const end = sentences[sentences.length - 1].end + 0.5;
 
     const { data: prof } = await admin.from("profiles").select("full_name, company_name, phone, company_phone, brand_colors, location_city, location_state").eq("id", row.user_id).maybeSingle();
@@ -1187,7 +1227,12 @@ export async function addStudioCards(
     const th = cardTheme(pr.brand_colors);
     const frames = framesFor(plan, sentences, end, th);
     if (frames.length === 0) return null;
-    const buf = await overlay(video, frames, dim.width, dim.height, backdrop, th, camera);
+    // Placed on the picture as it really is (2026-12-14): a wide video with
+    // b-roll comes out of compositing at 1280x720 while its record says
+    // 1920x1080, which put the card off the right edge.
+    const real = await videoSize(video).catch(() => null);
+    const [w, h] = real?.width && real?.height ? [real.width, real.height] : [dim.width, dim.height];
+    const buf = await overlay(video, frames, w, h, backdrop, th, camera);
     console.log(`[studio-cards] ${videoId}: ${kind}, ${frames.length} card state(s), in ${Math.round((Date.now() - startedAt) / 1000)}s`);
     return { buf, kind, cards: frames.length };
   } catch (err) {

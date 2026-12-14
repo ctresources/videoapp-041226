@@ -475,7 +475,30 @@ More rules:
 - Read the whole narration first so you know what the video is about, then picture each part.
 - When a part names a local event, place or activity, show it happening there: a Halloween parade is children in costumes walking down the town's decorated main street; a named park is that park's paths and trees; a volunteer planting day is people from behind planting by the creek it names; a historic log house is that old log cabin. Never an empty room or hallway standing in for it.
 - An address, a date, a price or a phone number is not a picture: show the thing the part is about instead.
-- Each part is only a few seconds long. Show the one thing being said in it.`;
+- Each part is only a few seconds long. Show the one thing being said in it.
+- When a part is about a website, an app, a video, posting online, social media, email or a blog, show a person using a phone or laptop in a real place, seen from behind or the side, the screen only a soft glow. Never a newspaper, book, magazine or paper standing in for it.`;
+
+/**
+ * Which scenes move (2026-12-14, the owner's yes): the ones with the most
+ * movement in them, people doing things, traffic, water, crowds, plus the
+ * first, which opens the video. The rest are shown as pictures with a pan,
+ * where a still loses least. Null when it can't be asked: the caller spreads
+ * them evenly instead.
+ */
+export async function pickMovingScenes(scenes: string[], n: number): Promise<number[] | null> {
+  if (scenes.length <= n) return scenes.map((_, i) => i);
+  const raw = await openaiChatJson(
+    `These are the scenes of a short video, one per line. ${n - 1} of them will be moving video clips; the rest will be still photos with a slow pan.
+Pick the ${n - 1} scenes (not counting scene 1, which always moves) that lose the most as a still photo: people doing something, vehicles, water, crowds, hands at work, anything where the motion is the point. Calm views, rooms and objects lose least.
+Return ONLY JSON: {"moving": [scene numbers]}`,
+    [{ role: "user", content: scenes.map((s, i) => `${i + 1}. ${s.slice(0, 240)}`).join("\n") }],
+    { maxTokens: 120, label: "scene-moving-pick", timeoutMs: 20_000 },
+  ).catch(() => null);
+  const picked = Array.isArray(raw?.moving) ? (raw!.moving as unknown[]).map((v) => Math.round(Number(v)) - 1) : [];
+  const out = new Set<number>([0]);
+  for (const i of picked) if (Number.isFinite(i) && i > 0 && i < scenes.length && out.size < n) out.add(i);
+  return out.size === n ? Array.from(out).sort((a, b) => a - b) : null;
+}
 
 /** Marks a refusal because HeyGen is running its ten jobs, with the wait it asked for. */
 const AT_CAPACITY = "AT_CAPACITY:";

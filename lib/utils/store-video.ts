@@ -5,7 +5,7 @@ import { compositePhotos, burnSubtitles, flattenCutout, prependClip, type Backgr
 import { makeAgentOpener, type OpenerStyle } from "@/lib/api/agent-opener";
 import { ensureFaststart } from "@/lib/utils/faststart";
 import { transcribeToSrt } from "@/lib/utils/srt";
-import { makeSceneClips, planScenes, planScenesForBeats, SCENES_MIN } from "@/lib/api/scene-clips";
+import { makeSceneClips, pickMovingScenes, planScenes, planScenesForBeats, SCENES_MIN } from "@/lib/api/scene-clips";
 import { beatsFromSrt } from "@/lib/utils/script-beats";
 import { recentBroll } from "@/lib/video/recent-broll";
 import { captionLanguageFor } from "@/lib/api/writer-rules";
@@ -659,14 +659,6 @@ const SCENE_SECONDS_BUDGET = 96;
 /** Moving scenes a video gets when the rest are panning pictures (2026-12-13). */
 const MOVING_SCENES = 6;
 
-/** Six moving scenes + panning pictures: admin and staff accounts only while it is tested. */
-async function panStillsOn(userId?: string): Promise<boolean> {
-  if (!userId) return false;
-  const { data } = await createAdminClient().from("profiles").select("role").eq("id", userId).maybeSingle();
-  const role = (data as { role: string | null } | null)?.role;
-  return role === "admin" || role === "staff";
-}
-
 /**
  * A background made for this script: short realistic scenes.
  *
@@ -760,13 +752,18 @@ async function sceneBackground(
       const forScenes = open.filter((i) => !stockAt.has(i));
       /**
        * Six moving scenes, the rest pictures with a slow pan (2026-12-13, the
-       * owner's ask, on admin accounts first to test). The moving ones open
-       * the video and are spread evenly after; every other sentence still has
-       * its own picture, so nothing repeats.
+       * owner's ask; tested on her video, for everyone since 2026-12-14). The
+       * first sentence moves, and the five with the most movement in them
+       * (pickMovingScenes); spread evenly if that can't be asked. Every other
+       * sentence still has its own picture, so nothing repeats.
        */
-      const moving = (await panStillsOn(userId)) && forScenes.length > MOVING_SCENES
-        ? new Set(Array.from({ length: MOVING_SCENES }, (_, k) => forScenes[Math.floor((k * forScenes.length) / MOVING_SCENES)]))
-        : null;
+      let moving: Set<number> | null = null;
+      if (forScenes.length > MOVING_SCENES) {
+        const picked = await pickMovingScenes(forScenes.map((i) => plan[i]), MOVING_SCENES);
+        moving = new Set(picked
+          ? picked.map((k) => forScenes[k])
+          : Array.from({ length: MOVING_SCENES }, (_, k) => forScenes[Math.floor((k * forScenes.length) / MOVING_SCENES)]));
+      }
       const stillOnly = forScenes.map((i) => !!moving && !moving.has(i));
       // How long each is on screen. The last runs half a second past the
       // final word, so the picture does not give out before the video does.
