@@ -1188,8 +1188,6 @@ export async function addStudioCards(
     const project = proj as { ai_script: Record<string, unknown> | null; location_city: string | null; location_state: string | null } | null;
     if (!ideaId) ideaId = (project?.ai_script?.studio_idea ?? null) as string | null;
     let kind = cardOfIdea(ideaId);
-    // A camera take gets a card only from its idea; a made video may get one on its own.
-    if (!kind && camera) return null;
     if (!srt) {
       if (kind) console.warn(`[studio-cards] ${videoId}: no captions to time the ${kind} card by; left off`);
       return null;

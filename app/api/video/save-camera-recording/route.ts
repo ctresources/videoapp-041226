@@ -508,7 +508,9 @@ export async function POST(req: NextRequest) {
 
   // The idea's cards or chart (2026-12-13), after the reply: transcribed for
   // the timing, laid over the take, and the video pointed at the new file.
-  if (studioIdea && !isScreen) {
+  // Every take since 2026-12-14 (the owner's call): with no idea, a card is
+  // added only when the take says the numbers, prices, places or dates for one.
+  if (!isScreen) {
     waitUntil(addCameraCards(admin, videoId, publicUrl, storagePath, aiScenes || cameraPhotos.length > 0));
   }
 

@@ -15,7 +15,7 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { transcribeToSrt } from "@/lib/utils/srt";
 import { captionLanguageFor } from "@/lib/api/writer-rules";
-import { addStudioCards, cardOfIdea, videoSize } from "@/lib/studio/cards";
+import { addStudioCards, videoSize } from "@/lib/studio/cards";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -35,7 +35,8 @@ export async function addCameraCards(
     const { data } = await admin.from("generated_videos").select("user_id, metadata").eq("id", videoId).maybeSingle();
     const row = data as { user_id: string; metadata: Record<string, unknown> | null } | null;
     const meta = row?.metadata ?? {};
-    if (!row || !cardOfIdea(meta.studio_idea as string | undefined)) return;
+    // Every take (2026-12-14): its idea's card, else one picked from what it says.
+    if (!row) return;
 
     const res = await fetch(fileUrl);
     if (!res.ok) throw new Error(`fetch ${res.status}`);
