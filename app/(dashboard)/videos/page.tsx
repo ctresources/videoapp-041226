@@ -16,7 +16,7 @@ import { isHeygenUrl, posterFrameUrl, downloadAsset } from "@/lib/utils/video-ur
 import {
   Plus, Video, Share2, Download, RefreshCw, Clock, CheckCircle,
   XCircle, Send, Pencil, Sparkles, Play, Trash2, AlertTriangle, Film, Globe, Camera, FileText, Mail, Home,
-  ListChecks,
+  ListChecks, ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -31,7 +31,6 @@ import { VideoStatusLine } from "@/components/ui/video-status-line";
 import { ThumbnailEditButton } from "@/components/social/thumbnail-edit-button";
 import { SendToWebsiteButton } from "@/components/website/send-to-website";
 import { BlogSocialButton } from "@/components/social/blog-social";
-import { OlderList, splitRecent, type OlderItem } from "@/components/videos/older-list";
 import { partnerPlatform } from "@/lib/utils/social-platforms";
 import { RewordButton } from "@/components/templates/reword-dialog";
 import { TakeTipsCard } from "@/components/video/take-tips-card";
@@ -110,6 +109,30 @@ interface GeneratedVideo {
  * are one line with a small image (components/videos/older-list), no player.
  */
 const VIDEO_PAGE_SIZE = 120;
+
+/** The Sunday that starts the week holding this moment, local midnight, as a time. */
+function weekStartOf(iso: string): number {
+  const d = new Date(iso);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay());
+  return d.getTime();
+}
+
+/** "This week" / "Last week" with their dates, or the dates alone. */
+function weekLabel(key: number): { label: string; dates: string } {
+  const s = new Date(key);
+  const e = new Date(key);
+  e.setDate(e.getDate() + 6);
+  const md = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const year = s.getFullYear() !== new Date().getFullYear() ? `, ${s.getFullYear()}` : "";
+  const range = `${md(s)} – ${s.getMonth() === e.getMonth() ? e.getDate() : md(e)}${year}`;
+  const thisWeek = weekStartOf(new Date().toISOString());
+  const last = new Date(thisWeek);
+  last.setDate(last.getDate() - 7);
+  if (key === thisWeek) return { label: "This week", dates: range };
+  if (key === last.getTime()) return { label: "Last week", dates: range };
+  return { label: range, dates: "" };
+}
 
 const statusConfig: Record<string, { label: string; variant: "default" | "warning" | "success" | "error"; icon: React.ElementType }> = {
   pending:   { label: "In queue",     variant: "default",  icon: Clock },
@@ -575,6 +598,9 @@ function VideosContent() {
    * newsletter, so ticking for one can't delete for the other.
    */
   const [selecting, setSelecting] = useState<"videos" | "blogs" | null>(null);
+  /** My Sparks by week (2026-12-14): the filter, and weeks opened or closed by hand. */
+  const [sparkFilter, setSparkFilter] = useState<"all" | "videos" | "blogs">("all");
+  const [openWeeks, setOpenWeeks] = useState<Record<number, boolean>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [batchConfirm, setBatchConfirm] = useState(false);
   const [batchDeleting, setBatchDeleting] = useState(false);
@@ -725,259 +751,50 @@ function VideosContent() {
   );
   const hasRendering = renderingVideos.length > 0;
 
-  /**
-   * Big cards for the last 10 days, one line each for the rest (2026-10-29,
-   * the owner's pick). A video still being made, or the one just opened by
-   * link, always stays big.
-   */
-  const [recentVideos, olderVideos] = splitRecent(
-    videos,
-    (v) => v.created_at,
-    (v) => v.id === highlightId || v.render_status === "rendering" || v.render_status === "pending" || v.render_status === "storing",
-  );
   const blogItems = drafts.filter((d) => !!d.ai_script?.blog_body?.trim());
-  const [recentBlogs, olderBlogs] = splitRecent(blogItems, (d) => d.created_at);
-  const postedOn = (id: string) => Array.from(new Set(
-    (postsByVideo[id] ?? []).filter((p) => p.post_status === "posted")
-      .map((p) => (p.platform === "youtube" ? "YouTube" : partnerPlatform(p.platform)?.label ?? p.platform)),
-  ));
-  const olderVideoItems: OlderItem[] = olderVideos.map((v) => {
-    const on = postedOn(v.id);
-    const ready = v.render_status === "completed" && !!v.video_url;
-    return {
-      id: v.id,
-      title: (v.projects as { title?: string } | null)?.title || "Untitled Video",
-      at: v.created_at,
-      thumbUrl: v.metadata?.thumbnail_url || ((v.projects as { thumbnail_url?: string | null } | null)?.thumbnail_url ?? null),
-      chip: ready ? (on.length ? { text: `Posted · ${on.join(", ")}`, ok: true } : { text: "Not posted", ok: false })
-        : v.render_status === "failed" ? { text: "Couldn't be made", ok: false } : null,
-      notPosted: ready && on.length === 0,
-      actions: (
-        <>
-          {ready && (
-            <Button size="sm" className="gap-1" onClick={() => setPreviewVideo(v)}><Play size={12} /> Watch</Button>
-          )}
-          {v.project_id && (
-            <Link href={`/create/${v.project_id}`} className="hidden sm:block">
-              <Button size="sm" variant="outline">Edit &amp; remake</Button>
-            </Link>
-          )}
-          <Button size="sm" variant="ghost" title="Delete" onClick={() => setVideoToDelete(v)}
-            disabled={deletingId === v.id} className="text-slate-300 hover:text-red-500">
-            <Trash2 size={13} />
-          </Button>
-        </>
-      ),
-    };
-  });
-  const olderBlogItems: OlderItem[] = olderBlogs.map((d) => ({
-    id: d.id,
-    title: d.title || "Untitled Article",
-    at: d.created_at,
-    actions: (
-      <>
-        <Link href={`/create/${d.id}?step=5`}><Button size="sm" className="gap-1"><FileText size={12} /> Open</Button></Link>
-        <Button size="sm" variant="ghost" title="Delete" onClick={() => handleDeleteDraft(d)}
-          disabled={deletingDraftId === d.id} className="text-slate-300 hover:text-red-500">
-          {deletingDraftId === d.id ? <RefreshCw size={13} className="animate-spin" /> : <Trash2 size={13} />}
-        </Button>
-      </>
-    ),
-  }));
 
-  if (loading) {
-    return (
-      <div className="w-full">
-        <div className="flex items-center justify-between mb-6">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-10 w-36" />
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-          {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-52" />)}
-        </div>
-      </div>
-    );
+  /** Videos and blog posts by the week they were made, newest week first. */
+  const weekMap = new Map<number, { videos: GeneratedVideo[]; blogs: DraftProject[] }>();
+  for (const v of videos) {
+    const k = weekStartOf(v.created_at);
+    (weekMap.get(k) ?? weekMap.set(k, { videos: [], blogs: [] }).get(k)!).videos.push(v);
   }
+  for (const d of blogItems) {
+    const k = weekStartOf(d.created_at);
+    (weekMap.get(k) ?? weekMap.set(k, { videos: [], blogs: [] }).get(k)!).blogs.push(d);
+  }
+  const weeks = Array.from(weekMap.entries()).sort((x, y) => y[0] - x[0]).map(([key, w]) => ({ key, ...w }));
+  const lastWeekKey = (() => { const d = new Date(weekStartOf(new Date().toISOString())); d.setDate(d.getDate() - 7); return d.getTime(); })();
 
-  return (
-    /**
-     * A width, at last.
-     *
-     * This page had none: three columns across whatever the window happened to
-     * be. On a wide monitor each card grew to fill a third of it, and zooming
-     * out made it worse rather than better — browser zoom widens the CSS
-     * viewport, so the three columns simply took twice as much room each.
-     *
-     * Capped here and given a fourth column below, so a card stays the size of
-     * a card and the extra width buys more of them instead.
-     */
-    <div className="w-full">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-5">
-        <div>
-          <h2 className="text-2xl font-bold text-brand-text">My Sparks</h2>
-          {/* Counts what is actually on the page. It said "N videos" over a
-              list that also holds articles and drafts, so the number never
-              matched what you could see.
+  const itemSections = [
+    {
+      key: "blogs",
+      items: drafts.filter((d) => !!d.ai_script?.blog_body?.trim()),
+      heading: "Blog posts — written, no video",
+      badge: "Article",
+      accent: "border-t-emerald-400",
+      iconClass: "text-emerald-500",
+      note: "article ready to paste into your site",
+      cta: "Open the article",
+      href: (id: string) => `/create/${id}?step=5`,
+      deleteTitle: "Delete this project and its article",
+    },
+    {
+      key: "drafts",
+      items: drafts.filter((d) => !d.ai_script?.blog_body?.trim()),
+      heading: "Drafts — script saved, video not generated",
+      badge: "Draft",
+      accent: "border-t-amber-400",
+      iconClass: "text-amber-500",
+      note: "video not generated",
+      cta: "Continue editing",
+      href: (id: string) => `/create/${id}`,
+      deleteTitle: "Delete draft",
+    },
+  ];
 
-              "total" over a query capped at 50: a user with 60 videos was told
-              they had 50, and the ten oldest were unreachable. */}
-          <p className="text-sm text-slate-500 mt-0.5">
-            {[
-              `${videos.length} video${videos.length !== 1 ? "s" : ""}`,
-              articleCount > 0 ? `${articleCount} blog post${articleCount !== 1 ? "s" : ""}` : "",
-              draftCount > 0 ? `${draftCount} draft${draftCount !== 1 ? "s" : ""}` : "",
-            ].filter(Boolean).join(" · ")}
-            {videos.length >= VIDEO_PAGE_SIZE ? " — showing your most recent" : ""}
-          </p>
-        </div>
-        {/* "New Video" named one of the three things this page holds, on the
-            one button that leads to all of them. */}
-        <Link href="/create">
-          <Button size="sm" className="gap-2">
-            <Plus size={15} /> Create
-          </Button>
-        </Link>
-      </div>
-
-      {/* Videos waiting in line to start, and any that could not. */}
-      <RenderQueueNotice />
-
-      {/* Sparklee's Fixed for you / Needs you notes (2026-10-26). */}
-      <SparkleeNotes />
-
-      {/* A post that did not go out. A platform can refuse one minutes after
-          it was sent, when the Publish window is long closed, and until this
-          nothing said so: the agent could reasonably believe it had posted. */}
-      {unposted.length > 0 && (
-        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-red-800">
-            <AlertTriangle size={15} className="shrink-0" />
-            {unposted.length === 1 ? "A post didn't go out" : `${unposted.length} posts didn't go out`}
-          </p>
-          <ul className="mt-2 space-y-2">
-            {unposted.slice(0, 4).map((p) => {
-              const video = p.videoId ? videos.find((v) => v.id === p.videoId) : undefined;
-              return (
-                <li key={p.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-red-900">
-                      <span className="font-semibold">{p.platform}</span>
-                      {p.title ? <span className="text-red-800"> · {p.title}</span> : null}
-                    </p>
-                    {p.reason && <p className="text-[13px] text-red-700">{p.reason}</p>}
-                  </div>
-                  <div className="flex flex-none items-center gap-3">
-                    {/reconnect|expired|connection|log ?in again|permission/i.test(p.reason ?? "") && (
-                      <Link
-                        href="/settings/social"
-                        className="rounded-lg bg-spark-amber px-2.5 py-1 text-[13px] font-semibold text-white"
-                      >
-                        Reconnect {p.platform}
-                      </Link>
-                    )}
-                    {video && (
-                      <button
-                        type="button"
-                        onClick={() => setPublishingVideo(video)}
-                        className="text-[13px] font-semibold text-red-800 underline hover:text-red-950"
-                      >
-                        Open Publish
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => dismissUnposted(p.id)}
-                      className="text-[13px] font-medium text-red-700 hover:text-red-900"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          {unposted.length > 4 && (
-            <p className="mt-2 text-[13px] text-red-700">And {unposted.length - 4} more.</p>
-          )}
-        </div>
-      )}
-
-      {/* "Create another while rendering" banner */}
-      {hasRendering && (
-        <div className="mb-5 flex items-center justify-between bg-primary-50 border border-primary-200 rounded-xl px-4 py-3 gap-3">
-          <div className="flex items-center gap-2.5">
-            <Sparkles size={16} className="text-primary-500 shrink-0" />
-            <p className="text-sm text-primary-800 font-medium">
-              {renderingVideos.length === 1 ? "1 video is" : `${renderingVideos.length} videos are`} rendering in the background —
-              {" "}<span className="text-primary-600">you can create another one right now!</span>
-            </p>
-          </div>
-          <Link href="/create" className="shrink-0">
-            <Button size="sm" variant="outline" className="gap-1.5 text-primary-700 border-primary-300 hover:bg-primary-100">
-              <Plus size={13} /> Create Another
-            </Button>
-          </Link>
-        </div>
-      )}
-
-      {/* Two sections, not one.
-          A project with no video against it used to be filed as a "Draft —
-          Not Generated Yet", told it was unfinished, and offered "Continue
-          Editing". For fifteen of them that was wrong: they hold a finished
-          thousand-word article, written free alongside the script, and there
-          was never a video to generate. Calling a finished thing unfinished is
-          how it stays unread. */}
-      {[
-        {
-          key: "blogs",
-          items: drafts.filter((d) => !!d.ai_script?.blog_body?.trim()),
-          heading: "Blog posts — written, no video",
-          badge: "Article",
-          accent: "border-t-emerald-400",
-          iconClass: "text-emerald-500",
-          note: "article ready to paste into your site",
-          cta: "Open the article",
-          href: (id: string) => `/create/${id}?step=5`,
-          deleteTitle: "Delete this project and its article",
-        },
-        {
-          key: "drafts",
-          items: drafts.filter((d) => !d.ai_script?.blog_body?.trim()),
-          heading: "Drafts — script saved, video not generated",
-          badge: "Draft",
-          accent: "border-t-amber-400",
-          iconClass: "text-amber-500",
-          note: "video not generated",
-          cta: "Continue editing",
-          href: (id: string) => `/create/${id}`,
-          deleteTitle: "Delete draft",
-        },
-      ].filter((s) => s.items.length > 0).map((s) => (
-        <div key={s.key} className="mb-5">
-          <div className="flex items-center gap-2 mb-2">
-            {s.key === "blogs"
-              ? <FileText size={15} className={s.iconClass} />
-              : <Pencil size={15} className={s.iconClass} />}
-            <h3 className="font-semibold text-brand-text">{s.heading}</h3>
-            <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-              {s.items.length}
-            </span>
-            {s.key === "blogs" && !pickingPosts && selecting !== "blogs" && (
-              <div className="ml-auto flex items-center gap-1.5">
-                {s.items.length >= 2 && (
-                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { stopSelecting(); setPickingPosts(true); setPickedPosts([]); }}>
-                    <Mail size={13} /> Make a newsletter
-                  </Button>
-                )}
-                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { setSelecting("blogs"); setSelected([]); }}>
-                  <ListChecks size={13} /> Select
-                </Button>
-              </div>
-            )}
-          </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-            {(s.key === "blogs" ? recentBlogs : s.items).map((d) => {
+  /** One blog post or draft card (as it was before the weeks). */
+  const renderItemCard = (s: (typeof itemSections)[number], d: DraftProject) => {
               const deletePicking = s.key === "blogs" && selecting === "blogs";
               const picking = (s.key === "blogs" && pickingPosts) || deletePicking;
               const picked = deletePicking ? selected.includes(d.id) : picking && pickedPosts.includes(d.id);
@@ -1041,129 +858,10 @@ function VideosContent() {
                 )}
               </Card>
               );
-            })}
-          </div>
-          {s.key === "blogs" && (
-            <OlderList
-              kind="blogs"
-              items={olderBlogItems}
-              checking={selecting === "blogs" || pickingPosts}
-              isChecked={(id) => (selecting === "blogs" ? selected.includes(id) : pickedPosts.includes(id))}
-              onCheck={(id) => (selecting === "blogs" ? toggleSelected(id) : togglePost(id))}
-              onStartSelect={() => { setPickingPosts(false); setPickedPosts([]); setSelecting("blogs"); setSelected([]); }}
-            />
-          )}
-          {s.key === "blogs" && selecting === "blogs" && (
-            <BatchBar
-              count={selected.length}
-              noun="article"
-              total={s.items.length}
-              onSelectAll={() => setSelected(s.items.map((d) => d.id))}
-              onCancel={stopSelecting}
-              onDelete={() => setBatchConfirm(true)}
-            />
-          )}
-          {s.key === "blogs" && pickingPosts && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-spark-ink px-4 py-2.5 text-[14px] text-[#f3e6cf]">
-              <span className="flex-1">
-                {pickedPosts.length === 0 ? "Tick 2 to 5 posts" : `${pickedPosts.length} post${pickedPosts.length === 1 ? "" : "s"} picked`}
-              </span>
-              <button
-                type="button"
-                onClick={() => { setPickingPosts(false); setPickedPosts([]); }}
-                className="rounded-[10px] border border-white/25 px-3 py-1.5 text-[13px] font-semibold text-[#f3e6cf] hover:bg-white/10"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={pickedPosts.length < 2}
-                onClick={() => router.push(`/newsletter?posts=${pickedPosts.join(",")}`)}
-                className="spark-cta-gradient rounded-[10px] px-3.5 py-1.5 text-[13px] font-bold text-white disabled:opacity-50"
-              >
-                Make the newsletter →
-              </button>
-            </div>
-          )}
-        </div>
-      ))}
+  };
 
-      {/* Seller updates: each saved listing and a way into this week's
-          email, which is written in Spark Tools' Seller Update tab
-          (the owner's mock, 2026-10-15). */}
-      {sellerListings !== null && (
-        <div className="mb-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Home size={15} className="text-amber-500" />
-            <h3 className="font-semibold text-brand-text">Seller updates</h3>
-            <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{sellerListings.length}</span>
-            <Link href="/tools?tab=seller&new=1" className="ml-auto">
-              <Button size="sm" variant="outline" className="gap-1.5"><Plus size={13} /> Add a listing</Button>
-            </Link>
-          </div>
-          {sellerListings.length > 0 && (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              {sellerListings.map((l) => (
-                <Card key={l.id} padding="sm" className="border-t-2 border-t-amber-400">
-                  <p className="font-medium text-[13px] leading-snug text-brand-text line-clamp-2">
-                    {l.address}{l.seller_names ? <span className="font-normal text-slate-500"> · {l.seller_names}</span> : null}
-                  </p>
-                  <p className="text-[11px] text-slate-400 mb-2 mt-1">
-                    {l.listed_on ? `Listed ${new Date(`${l.listed_on}T12:00:00`).toLocaleDateString()}` : "List date not set"}
-                    {" · "}
-                    {l.last_update_at ? `last update ${new Date(l.last_update_at).toLocaleDateString()}` : "no update yet"}
-                  </p>
-                  <Link href={`/tools?tab=seller&listing=${l.id}`}>
-                    {/* "New update", not "This week's": updates go out any day (2026-10-15). */}
-                    <Button size="sm" className="w-full">New update</Button>
-                  </Link>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {videos.length === 0 && drafts.length === 0 ? (
-        <Card className="flex flex-col items-center py-16 text-center">
-          <Video className="w-12 h-12 text-slate-300 mb-3" />
-          {/* Not "No videos yet" any more: a blog post lands here too, and it
-              is the one thing on this page you can have without spending
-              anything — worth saying to someone looking at an empty screen. */}
-          <p className="font-semibold text-brand-text">Nothing here yet</p>
-          <p className="text-sm text-slate-400 mt-1 mb-4">
-            Film a video yourself, let SparkReels render one — or write a blog post, which costs
-            nothing from your plan.
-          </p>
-          <Link href="/create">
-            <Button className="gap-2"><Plus size={15} /> Make something</Button>
-          </Link>
-        </Card>
-      ) : (
-        <>
-        {/* Named, like the two sections above it. Blog posts and Drafts each
-            got a heading when they were split apart, which left the videos as
-            a bare grid under two labelled lists — so it read as the drafts
-            spilling downwards rather than as the third thing on the page. */}
-        <div className="flex items-center gap-2 mb-2">
-          <Film size={15} className="text-spark-amber" />
-          <h3 className="font-semibold text-brand-text">Videos — rendered and recorded</h3>
-          <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-            {videos.length}
-          </span>
-          {selecting !== "videos" && videos.length > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="ml-auto gap-1.5"
-              onClick={() => { setPickingPosts(false); setPickedPosts([]); setSelecting("videos"); setSelected([]); }}
-            >
-              <ListChecks size={13} /> Select
-            </Button>
-          )}
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-          {recentVideos.map((video) => {
+  /** One video card (as it was before the weeks). */
+  const renderVideoCard = (video: GeneratedVideo) => {
             const status = statusConfig[video.render_status] || statusConfig.pending;
             const StatusIcon = status.icon;
             const isHighlighted = video.id === highlightId;
@@ -1627,27 +1325,352 @@ function VideosContent() {
                 </div>
               </Card>
             );
-          })}
+  };
+
+  if (loading) {
+    return (
+      <div className="w-full">
+        <div className="flex items-center justify-between mb-6">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-10 w-36" />
         </div>
-        <OlderList
-          kind="videos"
-          items={olderVideoItems}
-          checking={selecting === "videos"}
-          isChecked={(id) => selected.includes(id)}
-          onCheck={toggleSelected}
-          onStartSelect={() => { setPickingPosts(false); setPickedPosts([]); setSelecting("videos"); setSelected([]); }}
-        />
-        {selecting === "videos" && (
-          <BatchBar
-            count={selected.length}
-            noun="video"
-            total={videos.length}
-            onSelectAll={() => setSelected(videos.map((v) => v.id))}
-            onCancel={stopSelecting}
-            onDelete={() => setBatchConfirm(true)}
-          />
-        )}
-        </>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          {[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-52" />)}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    /**
+     * A width, at last.
+     *
+     * This page had none: three columns across whatever the window happened to
+     * be. On a wide monitor each card grew to fill a third of it, and zooming
+     * out made it worse rather than better — browser zoom widens the CSS
+     * viewport, so the three columns simply took twice as much room each.
+     *
+     * Capped here and given a fourth column below, so a card stays the size of
+     * a card and the extra width buys more of them instead.
+     */
+    <div className="w-full">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <h2 className="text-2xl font-bold text-brand-text">My Sparks</h2>
+          {/* Counts what is actually on the page. It said "N videos" over a
+              list that also holds articles and drafts, so the number never
+              matched what you could see.
+
+              "total" over a query capped at 50: a user with 60 videos was told
+              they had 50, and the ten oldest were unreachable. */}
+          <p className="text-sm text-slate-500 mt-0.5">
+            {[
+              `${videos.length} video${videos.length !== 1 ? "s" : ""}`,
+              articleCount > 0 ? `${articleCount} blog post${articleCount !== 1 ? "s" : ""}` : "",
+              draftCount > 0 ? `${draftCount} draft${draftCount !== 1 ? "s" : ""}` : "",
+            ].filter(Boolean).join(" · ")}
+            {videos.length >= VIDEO_PAGE_SIZE ? " — showing your most recent" : ""}
+          </p>
+        </div>
+        {/* "New Video" named one of the three things this page holds, on the
+            one button that leads to all of them. */}
+        <Link href="/create">
+          <Button size="sm" className="gap-2">
+            <Plus size={15} /> Create
+          </Button>
+        </Link>
+      </div>
+
+      {/* Videos waiting in line to start, and any that could not. */}
+      <RenderQueueNotice />
+
+      {/* Sparklee's Fixed for you / Needs you notes (2026-10-26). */}
+      <SparkleeNotes />
+
+      {/* A post that did not go out. A platform can refuse one minutes after
+          it was sent, when the Publish window is long closed, and until this
+          nothing said so: the agent could reasonably believe it had posted. */}
+      {unposted.length > 0 && (
+        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-red-800">
+            <AlertTriangle size={15} className="shrink-0" />
+            {unposted.length === 1 ? "A post didn't go out" : `${unposted.length} posts didn't go out`}
+          </p>
+          <ul className="mt-2 space-y-2">
+            {unposted.slice(0, 4).map((p) => {
+              const video = p.videoId ? videos.find((v) => v.id === p.videoId) : undefined;
+              return (
+                <li key={p.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-red-900">
+                      <span className="font-semibold">{p.platform}</span>
+                      {p.title ? <span className="text-red-800"> · {p.title}</span> : null}
+                    </p>
+                    {p.reason && <p className="text-[13px] text-red-700">{p.reason}</p>}
+                  </div>
+                  <div className="flex flex-none items-center gap-3">
+                    {/reconnect|expired|connection|log ?in again|permission/i.test(p.reason ?? "") && (
+                      <Link
+                        href="/settings/social"
+                        className="rounded-lg bg-spark-amber px-2.5 py-1 text-[13px] font-semibold text-white"
+                      >
+                        Reconnect {p.platform}
+                      </Link>
+                    )}
+                    {video && (
+                      <button
+                        type="button"
+                        onClick={() => setPublishingVideo(video)}
+                        className="text-[13px] font-semibold text-red-800 underline hover:text-red-950"
+                      >
+                        Open Publish
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => dismissUnposted(p.id)}
+                      className="text-[13px] font-medium text-red-700 hover:text-red-900"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {unposted.length > 4 && (
+            <p className="mt-2 text-[13px] text-red-700">And {unposted.length - 4} more.</p>
+          )}
+        </div>
+      )}
+
+      {/* "Create another while rendering" banner */}
+      {hasRendering && (
+        <div className="mb-5 flex items-center justify-between bg-primary-50 border border-primary-200 rounded-xl px-4 py-3 gap-3">
+          <div className="flex items-center gap-2.5">
+            <Sparkles size={16} className="text-primary-500 shrink-0" />
+            <p className="text-sm text-primary-800 font-medium">
+              {renderingVideos.length === 1 ? "1 video is" : `${renderingVideos.length} videos are`} rendering in the background —
+              {" "}<span className="text-primary-600">you can create another one right now!</span>
+            </p>
+          </div>
+          <Link href="/create" className="shrink-0">
+            <Button size="sm" variant="outline" className="gap-1.5 text-primary-700 border-primary-300 hover:bg-primary-100">
+              <Plus size={13} /> Create Another
+            </Button>
+          </Link>
+        </div>
+      )}
+
+      {videos.length === 0 && drafts.length === 0 ? (
+        <Card className="flex flex-col items-center py-16 text-center">
+          <Video className="w-12 h-12 text-slate-300 mb-3" />
+          {/* Not "No videos yet" any more: a blog post lands here too, and it
+              is the one thing on this page you can have without spending
+              anything — worth saying to someone looking at an empty screen. */}
+          <p className="font-semibold text-brand-text">Nothing here yet</p>
+          <p className="text-sm text-slate-400 mt-1 mb-4">
+            Film a video yourself, let SparkReels render one — or write a blog post, which costs
+            nothing from your plan.
+          </p>
+          <Link href="/create">
+            <Button className="gap-2"><Plus size={15} /> Make something</Button>
+          </Link>
+        </Card>
+      ) : (videos.length > 0 || blogItems.length > 0) && (
+        /* By week (2026-12-14, the owner's mockup): videos and blog posts
+           together under the week they were made, newest first. This week
+           and last week open; older weeks are one row each until tapped. */
+        <div className="mb-6">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {(["all", "videos", "blogs"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setSparkFilter(f)}
+                className={`rounded-full border px-3.5 py-1 text-[13px] font-medium ${sparkFilter === f ? "border-spark-ink bg-spark-ink text-white" : "border-spark-rule bg-white text-spark-ink hover:border-spark-amber"}`}
+              >
+                {f === "all" ? "All" : f === "videos" ? "Videos" : "Blogs"}
+              </button>
+            ))}
+            {!pickingPosts && !selecting && (
+              <div className="ml-auto flex items-center gap-1.5">
+                {blogItems.length >= 2 && (
+                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { stopSelecting(); setPickingPosts(true); setPickedPosts([]); }}>
+                    <Mail size={13} /> Make a newsletter
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5"
+                  onClick={() => {
+                    // What the filter shows is what gets ticked.
+                    const kind = sparkFilter === "blogs" || videos.length === 0 ? "blogs" : "videos";
+                    setPickingPosts(false); setPickedPosts([]); setSelecting(kind); setSelected([]);
+                  }}
+                >
+                  <ListChecks size={13} /> Select
+                </Button>
+              </div>
+            )}
+          </div>
+          {(() => {
+            const showVideos = sparkFilter !== "blogs" && selecting !== "blogs" && !pickingPosts;
+            const showBlogs = sparkFilter !== "videos" && selecting !== "videos";
+            const shown = weeks
+              .map((w) => ({ ...w, vids: showVideos ? w.videos : [], posts: showBlogs ? w.blogs : [] }))
+              .filter((w) => w.vids.length > 0 || w.posts.length > 0);
+            return shown.map((w, i) => {
+              const open = openWeeks[w.key] ?? (
+                i === 0 || w.key >= lastWeekKey
+                || w.videos.some((v) => v.id === highlightId || v.render_status === "rendering" || v.render_status === "pending" || v.render_status === "storing")
+              );
+              const { label, dates } = weekLabel(w.key);
+              return (
+                <section key={w.key} className="mb-3 overflow-hidden rounded-2xl border border-spark-rule bg-white">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenWeeks((o) => ({ ...o, [w.key]: !open }))}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-spark-amber-tint/40"
+                  >
+                    <ChevronDown size={16} className={`shrink-0 text-slate-400 transition-transform ${open ? "" : "-rotate-90"}`} />
+                    <h3 className="text-[17px] font-semibold text-brand-text">{label}</h3>
+                    {dates && <span className="text-sm text-slate-500">{dates}</span>}
+                    <span className="ml-auto flex flex-wrap justify-end gap-1.5">
+                      {w.videos.length > 0 && (
+                        <span className="rounded-full bg-[#fbeed8] px-2.5 py-0.5 text-xs font-semibold text-spark-amber">
+                          {w.videos.length} video{w.videos.length === 1 ? "" : "s"}
+                        </span>
+                      )}
+                      {w.blogs.length > 0 && (
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                          {w.blogs.length} blog{w.blogs.length === 1 ? "" : "s"}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  {open && (
+                    <div className="px-4 pb-4">
+                      {w.vids.length > 0 && (
+                        <>
+                          <p className="mb-2 mt-1 text-[12px] font-bold uppercase tracking-wide text-slate-400">Videos</p>
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                            {w.vids.map((v) => renderVideoCard(v))}
+                          </div>
+                        </>
+                      )}
+                      {w.posts.length > 0 && (
+                        <>
+                          <p className={`mb-2 ${w.vids.length > 0 ? "mt-4" : "mt-1"} text-[12px] font-bold uppercase tracking-wide text-slate-400`}>Blogs</p>
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                            {w.posts.map((d) => renderItemCard(itemSections[0], d))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            });
+          })()}
+          {selecting === "videos" && (
+            <BatchBar
+              count={selected.length}
+              noun="video"
+              total={videos.length}
+              onSelectAll={() => setSelected(videos.map((v) => v.id))}
+              onCancel={stopSelecting}
+              onDelete={() => setBatchConfirm(true)}
+            />
+          )}
+          {selecting === "blogs" && (
+            <BatchBar
+              count={selected.length}
+              noun="article"
+              total={blogItems.length}
+              onSelectAll={() => setSelected(blogItems.map((d) => d.id))}
+              onCancel={stopSelecting}
+              onDelete={() => setBatchConfirm(true)}
+            />
+          )}
+          {pickingPosts && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-spark-ink px-4 py-2.5 text-[14px] text-[#f3e6cf]">
+            <span className="flex-1">
+              {pickedPosts.length === 0 ? "Tick 2 to 5 posts" : `${pickedPosts.length} post${pickedPosts.length === 1 ? "" : "s"} picked`}
+            </span>
+            <button
+              type="button"
+              onClick={() => { setPickingPosts(false); setPickedPosts([]); }}
+              className="rounded-[10px] border border-white/25 px-3 py-1.5 text-[13px] font-semibold text-[#f3e6cf] hover:bg-white/10"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={pickedPosts.length < 2}
+              onClick={() => router.push(`/newsletter?posts=${pickedPosts.join(",")}`)}
+              className="spark-cta-gradient rounded-[10px] px-3.5 py-1.5 text-[13px] font-bold text-white disabled:opacity-50"
+            >
+              Make the newsletter →
+            </button>
+          </div>
+          )}
+        </div>
+      )}
+
+      {/* Drafts: as they were, under the weeks. */}
+      {itemSections[1].items.length > 0 && (
+        <div className="mb-5">
+          <div className="flex items-center gap-2 mb-2">
+            <Pencil size={15} className={itemSections[1].iconClass} />
+            <h3 className="font-semibold text-brand-text">{itemSections[1].heading}</h3>
+            <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+              {itemSections[1].items.length}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+            {itemSections[1].items.map((d) => renderItemCard(itemSections[1], d))}
+          </div>
+        </div>
+      )}
+
+      {/* Seller updates: each saved listing and a way into this week's
+          email, which is written in Spark Tools' Seller Update tab
+          (the owner's mock, 2026-10-15). */}
+      {sellerListings !== null && (
+        <div className="mb-5">
+          <div className="flex items-center gap-2 mb-2">
+            <Home size={15} className="text-amber-500" />
+            <h3 className="font-semibold text-brand-text">Seller updates</h3>
+            <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{sellerListings.length}</span>
+            <Link href="/tools?tab=seller&new=1" className="ml-auto">
+              <Button size="sm" variant="outline" className="gap-1.5"><Plus size={13} /> Add a listing</Button>
+            </Link>
+          </div>
+          {sellerListings.length > 0 && (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {sellerListings.map((l) => (
+                <Card key={l.id} padding="sm" className="border-t-2 border-t-amber-400">
+                  <p className="font-medium text-[13px] leading-snug text-brand-text line-clamp-2">
+                    {l.address}{l.seller_names ? <span className="font-normal text-slate-500"> · {l.seller_names}</span> : null}
+                  </p>
+                  <p className="text-[11px] text-slate-400 mb-2 mt-1">
+                    {l.listed_on ? `Listed ${new Date(`${l.listed_on}T12:00:00`).toLocaleDateString()}` : "List date not set"}
+                    {" · "}
+                    {l.last_update_at ? `last update ${new Date(l.last_update_at).toLocaleDateString()}` : "no update yet"}
+                  </p>
+                  <Link href={`/tools?tab=seller&listing=${l.id}`}>
+                    {/* "New update", not "This week's": updates go out any day (2026-10-15). */}
+                    <Button size="sm" className="w-full">New update</Button>
+                  </Link>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {/* Video Preview Modal */}

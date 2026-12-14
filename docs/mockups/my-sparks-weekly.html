@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Sparks — by week (mockup)</title>
+<style>
+  :root { --bg:#f6f1ea; --card:#fff; --ink:#1f1a14; --muted:#8a7f72; --rule:#eadfce; --amber:#A3660F; --amber-tint:#fdf6ea; --green:#34b38a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); font:15px/1.4 "Inter",system-ui,sans-serif; color:var(--ink); padding:28px 32px 60px; }
+  .banner { background:var(--amber-tint); border:1px solid #f1dfbf; border-radius:12px; padding:14px 18px; margin-bottom:22px; }
+  .banner b { font-weight:600; }
+  h1 { font-size:28px; margin:0; }
+  .sub { color:var(--muted); margin:4px 0 22px; }
+  .bar { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+  .chip { border:1px solid var(--rule); background:#fff; border-radius:999px; padding:6px 14px; font-size:14px; cursor:pointer; }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .btn { border:1.5px solid var(--amber); color:var(--amber); background:#fff; border-radius:10px; padding:7px 14px; font-weight:600; font-size:14px; cursor:pointer; }
+  .right { margin-left:auto; display:flex; gap:8px; }
+
+  .week { background:#fff; border:1px solid var(--rule); border-radius:16px; margin-bottom:14px; overflow:hidden; }
+  .wk-head { display:flex; align-items:center; gap:12px; padding:14px 20px; cursor:pointer; }
+  .wk-head h2 { font-size:19px; margin:0; }
+  .dates { color:var(--muted); font-size:14px; }
+  .counts { display:flex; gap:6px; margin-left:auto; }
+  .count { font-size:13px; font-weight:600; padding:3px 10px; border-radius:999px; }
+  .count.v { background:#fbeed8; color:var(--amber); }
+  .count.b { background:#e3f5ee; color:#1f7a5c; }
+  .caret { color:var(--muted); width:18px; text-align:center; }
+  .wk-body { padding:4px 20px 20px; }
+  .week.closed .wk-body { display:none; }
+
+  .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  .vid { border:1px solid var(--rule); border-radius:12px; overflow:hidden; background:#fff; }
+  .thumb { aspect-ratio:16/9; position:relative; display:flex; align-items:flex-end; padding:10px; color:#fff; font-weight:800; font-size:15px; text-transform:uppercase; line-height:1.1; }
+  .tag { position:absolute; top:8px; left:8px; background:rgba(0,0,0,.65); font-size:11px; font-weight:600; padding:2px 7px; border-radius:5px; text-transform:none; }
+  .meta { padding:10px 12px 12px; }
+  .title { font-weight:600; font-size:14px; }
+  .when { color:var(--muted); font-size:12.5px; margin-top:2px; }
+  .posted { display:inline-block; margin-top:6px; font-size:12px; font-weight:600; color:#1f7a5c; background:#e3f5ee; padding:2px 8px; border-radius:999px; }
+  .notposted { display:inline-block; margin-top:6px; font-size:12px; font-weight:600; color:#b42318; background:#fde8e6; padding:2px 8px; border-radius:999px; }
+  .blog { border:1px solid var(--rule); border-top:3px solid var(--green); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; }
+  .blog .badge { align-self:flex-start; font-size:11.5px; background:#eef0ee; color:#5d6b63; padding:2px 8px; border-radius:999px; margin-bottom:6px; }
+  .blog .open { margin-top:auto; padding-top:10px; }
+  .blog .open span { display:block; text-align:center; border:1.5px solid var(--amber); color:var(--amber); border-radius:9px; padding:6px; font-weight:600; font-size:13.5px; }
+
+  .label { font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); margin:14px 0 8px; }
+  .other { margin-top:28px; }
+  .other h3 { font-size:19px; margin:0 0 10px; }
+  .note { font-size:13px; color:var(--muted); margin:28px 0 0; border-top:1px dashed var(--rule); padding-top:12px; }
+</style>
+</head>
+<body>
+
+<div class="banner"><b>Your AutoSparks are ready</b> · 3 drafts to review</div>
+
+<h1>My Sparks</h1>
+<p class="sub">110 videos · 18 blog posts · 6 drafts</p>
+
+<div class="bar">
+  <span class="chip on" data-f="all">All</span>
+  <span class="chip" data-f="v">Videos</span>
+  <span class="chip" data-f="b">Blogs</span>
+  <div class="right">
+    <button class="btn">Make a newsletter</button>
+    <button class="btn">Select</button>
+  </div>
+</div>
+
+<!-- This week: open -->
+<section class="week">
+  <div class="wk-head"><span class="caret">▾</span><h2>This week</h2><span class="dates">Dec 14 – 20</span>
+    <div class="counts"><span class="count v">2 videos</span><span class="count b">0 blogs</span></div></div>
+  <div class="wk-body">
+    <div class="label v">Videos</div>
+    <div class="grid v">
+      <div class="vid"><div class="thumb" style="background:linear-gradient(135deg,#111827,#374151)"><span class="tag">YouTube</span>A buyer asked ChatGPT</div>
+        <div class="meta"><div class="title">How Judy Atherton Got Clients From a ChatGPT Search</div><div class="when">Mon Dec 14 · AI Avatar in Circle</div><span class="notposted">Not posted</span></div></div>
+      <div class="vid"><div class="thumb" style="background:linear-gradient(135deg,#1e3a5f,#6b8fb5)"><span class="tag">YouTube</span>Homes sold this week</div>
+        <div class="meta"><div class="title">Homes sold in my town this week</div><div class="when">Mon Dec 14 · AI Avatar in Circle</div><span class="posted">Posted · YouTube, Facebook</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Last week: open -->
+<section class="week">
+  <div class="wk-head"><span class="caret">▾</span><h2>Last week</h2><span class="dates">Dec 7 – 13</span>
+    <div class="counts"><span class="count v">3 videos</span><span class="count b">4 blogs</span></div></div>
+  <div class="wk-body">
+    <div class="label v">Videos</div>
+    <div class="grid v">
+      <div class="vid"><div class="thumb" style="background:linear-gradient(135deg,#3b2f1e,#a3660f)"><span class="tag">YouTube</span>Meeting PA buyers</div>
+        <div class="meta"><div class="title">What PA buyers ask first</div><div class="when">Sat Dec 13 · Full AI Avatar</div><span class="posted">Posted · YouTube</span></div></div>
+      <div class="vid"><div class="thumb" style="background:linear-gradient(135deg,#27435a,#9cb7c9)"><span class="tag">YouTube</span>Winter market</div>
+        <div class="meta"><div class="title">Is winter a good time to sell?</div><div class="when">Thu Dec 10 · Me on camera</div><span class="posted">Posted · YouTube</span></div></div>
+      <div class="vid"><div class="thumb" style="background:linear-gradient(135deg,#1d3b2f,#7fa58f)"><span class="tag">YouTube</span>Open house</div>
+        <div class="meta"><div class="title">Open house this Sunday</div><div class="when">Tue Dec 8 · Scenes Reel</div><span class="notposted">Not posted</span></div></div>
+    </div>
+    <div class="label b">Blogs</div>
+    <div class="grid b">
+      <div class="blog"><span class="badge">Article</span><div class="title">Use Sparklee to plan, approve, and run my weekly marketing</div><div class="when">Sat Dec 13</div><div class="open"><span>Open the article</span></div></div>
+      <div class="blog"><span class="badge">Article</span><div class="title">How Halo Leads helps me answer every website lead with video</div><div class="when">Sat Dec 13</div><div class="open"><span>Open the article</span></div></div>
+      <div class="blog"><span class="badge">Article</span><div class="title">Turn one seller update into a weekly video without filming</div><div class="when">Sat Dec 13</div><div class="open"><span>Open the article</span></div></div>
+      <div class="blog"><span class="badge">Article</span><div class="title">Everything near my new listing in my town</div><div class="when">Sat Dec 13</div><div class="open"><span>Open the article</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Older weeks: closed until tapped -->
+<section class="week closed">
+  <div class="wk-head"><span class="caret">▸</span><h2>Nov 30 – Dec 6</h2>
+    <div class="counts"><span class="count v">6 videos</span><span class="count b">3 blogs</span></div></div>
+  <div class="wk-body">
+    <div class="label v">Videos</div>
+    <div class="grid v">
+      <div class="vid"><div class="thumb" style="background:linear-gradient(135deg,#2d2a4a,#8c86c4)"><span class="tag">YouTube</span>Cinematic avatar</div>
+        <div class="meta"><div class="title">Cinematic avatar test</div><div class="when">Sun Dec 6</div><span class="posted">Posted · YouTube</span></div></div>
+    </div>
+    <div class="label b">Blogs</div>
+    <div class="grid b">
+      <div class="blog"><span class="badge">Article</span><div class="title">Create cinematic avatar videos with your voice</div><div class="when">Sun Dec 6</div><div class="open"><span>Open the article</span></div></div>
+    </div>
+  </div>
+</section>
+<section class="week closed">
+  <div class="wk-head"><span class="caret">▸</span><h2>Nov 23 – 29</h2>
+    <div class="counts"><span class="count v">8 videos</span><span class="count b">2 blogs</span></div></div>
+  <div class="wk-body"></div>
+</section>
+<section class="week closed">
+  <div class="wk-head"><span class="caret">▸</span><h2>Nov 16 – 22</h2>
+    <div class="counts"><span class="count v">5 videos</span><span class="count b">1 blog</span></div></div>
+  <div class="wk-body"></div>
+</section>
+
+<div class="other">
+  <h3>Drafts — script saved, video not generated <span class="count v" style="font-size:12px">6</span></h3>
+  <p class="when">Stays as it is today.</p>
+  <h3 style="margin-top:18px">Seller updates <span class="count v" style="font-size:12px">0</span></h3>
+  <p class="when">Stays as it is today.</p>
+</div>
+
+<p class="note">Mockup. Weeks run Sunday to Saturday. This week and last week open; older weeks are one row each and open when tapped. A week with nothing in it isn't shown. Video cards keep all their buttons (Preview, Edit thumbnail, Send to Website, Publish…), left out here to keep it short.</p>
+
+<script>
+  document.querySelectorAll('.wk-head').forEach(h => h.onclick = () => {
+    const w = h.parentElement; w.classList.toggle('closed');
+    h.querySelector('.caret').textContent = w.classList.contains('closed') ? '▸' : '▾';
+  });
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    document.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on');
+    const f = c.dataset.f;
+    document.querySelectorAll('.label, .grid').forEach(el => {
+      el.style.display = f === 'all' || el.classList.contains(f) ? '' : 'none';
+    });
+  });
+</script>
+</body>
+</html>
