@@ -359,7 +359,8 @@ export async function storeVideoDetailed(
           scenes_timed: scenes.some((c) => !!c.seconds),
           // Kept so the agent's next videos can avoid these (recent-broll.ts).
           ...(made.plan.length > 0 && { scene_plan: made.plan.map((s) => s.slice(0, 200)) }),
-          ...(made.photosPlaced && { scene_photos: made.items.length - scenes.length }),
+          ...(photos.length > 0 && made.photosPlaced && { scene_photos: made.items.length - scenes.length - (made.stills ?? 0) }),
+          ...(made.stills && { scene_stills: made.stills }),
         });
         await admin.from("api_usage_log").insert({
           user_id: userId,
@@ -655,6 +656,17 @@ async function scenesAtOnce(): Promise<number> {
 /** The most seconds of scene one video has made for it, which is what bounds its cost. */
 const SCENE_SECONDS_BUDGET = 96;
 
+/** Moving scenes a video gets when the rest are panning pictures (2026-12-13). */
+const MOVING_SCENES = 6;
+
+/** Six moving scenes + panning pictures: admin and staff accounts only while it is tested. */
+async function panStillsOn(userId?: string): Promise<boolean> {
+  if (!userId) return false;
+  const { data } = await createAdminClient().from("profiles").select("role").eq("id", userId).maybeSingle();
+  const role = (data as { role: string | null } | null)?.role;
+  return role === "admin" || role === "staff";
+}
+
 /**
  * A background made for this script: short realistic scenes.
  *
@@ -705,7 +717,7 @@ async function sceneBackground(
   avoid: string[] = [],
   /** Whose video: their town and other agents' recent scenes (2026-12-10). */
   userId?: string,
-): Promise<{ items: BackgroundItem[]; photosPlaced: boolean; plan: string[] }> {
+): Promise<{ items: BackgroundItem[]; photosPlaced: boolean; plan: string[]; stills?: number }> {
   const started = Date.now();
   const aspect = dimension.height > dimension.width ? "9:16" as const : "16:9" as const;
   const none = { items: [] as BackgroundItem[], photosPlaced: false, plan: [] as string[] };
@@ -746,21 +758,32 @@ async function sceneBackground(
         for (const i of open) if (!keep.has(i)) stockAt.set(i, stock[s++ % stock.length]);
       }
       const forScenes = open.filter((i) => !stockAt.has(i));
+      /**
+       * Six moving scenes, the rest pictures with a slow pan (2026-12-13, the
+       * owner's ask, on admin accounts first to test). The moving ones open
+       * the video and are spread evenly after; every other sentence still has
+       * its own picture, so nothing repeats.
+       */
+      const moving = (await panStillsOn(userId)) && forScenes.length > MOVING_SCENES
+        ? new Set(Array.from({ length: MOVING_SCENES }, (_, k) => forScenes[Math.floor((k * forScenes.length) / MOVING_SCENES)]))
+        : null;
+      const stillOnly = forScenes.map((i) => !!moving && !moving.has(i));
       // How long each is on screen. The last runs half a second past the
       // final word, so the picture does not give out before the video does.
       const onScreen = beats.map((b, i) => b.end - b.start + (i === beats.length - 1 ? 0.5 : 0));
       // How long a clip to make for it: its time on screen, within what the
       // model makes well, and within the budget for the whole video.
-      const cap = Math.max(5, Math.floor(SCENE_SECONDS_BUDGET / Math.max(1, forScenes.length)));
+      const cap = moving ? 5 : Math.max(5, Math.floor(SCENE_SECONDS_BUDGET / Math.max(1, forScenes.length)));
       const lengths = forScenes.map((i) => Math.min(cap, Math.ceil(onScreen[i])));
       // 2½ minutes for the clips from when the plan is in (2026-10-24): the
       // plan can now take up to 2½ minutes itself and mustn't eat into this.
-      const madeFor = await makeSceneClips(forScenes.map((i) => plan[i]), lengths, aspect, Date.now() + 150_000, "behind-speaker", await scenesAtOnce());
+      const madeFor = await makeSceneClips(forScenes.map((i) => plan[i]), lengths, aspect, Date.now() + 150_000, "behind-speaker", await scenesAtOnce(), { stillOnly });
       const made = new Map(forScenes.map((i, k) => [i, madeFor[k]] as const));
       const got = madeFor.filter(Boolean).length;
       if (got >= Math.max(SCENES_MIN, Math.ceil(forScenes.length / 2))) {
         const out: BackgroundItem[] = [];
         let owed = 0;
+        let stillsPlaced = 0;
         // Free stock clips, in turn, for time a scene can't fill.
         let nextStock = 0;
         const filler = (): string | null => (stock.length ? stock[nextStock++ % stock.length] : null);
@@ -785,6 +808,7 @@ async function sceneBackground(
           const clip = made.get(i);
           const t = onScreen[i] + owed;
           if (photo) { owed = 0; out.push({ url: photo, kind: "photo", seconds: t }); return; }
+          if (clip?.still) { owed = 0; stillsPlaced++; out.push({ url: clip.url, kind: "photo", seconds: t, pan: true }); return; }
           if (clip) { owed = 0; placeScene(clip.url, clip.seconds, t); return; }
           // A sentence given stock, or whose scene couldn't be made: a stock
           // clip of its own when there is one.
@@ -798,10 +822,10 @@ async function sceneBackground(
           } else owed += onScreen[i];
         });
         console.log(
-          `[store-video] ${videoId}: ${got}/${forScenes.length} scene(s)${photos.length ? ` and ${photos.length} photo(s)` : ""} matched to the narration in ${Math.round((Date.now() - started) / 1000)}s ` +
+          `[store-video] ${videoId}: ${got}/${forScenes.length} scene(s), ${stillsPlaced} as panning pictures${photos.length ? ` and ${photos.length} photo(s)` : ""} matched to the narration in ${Math.round((Date.now() - started) / 1000)}s ` +
           `(${onScreen.map((t) => t.toFixed(1)).join(", ")}s)`,
         );
-        return { items: out, photosPlaced: photos.length > 0, plan: forScenes.filter((i) => made.get(i)).map((i) => plan[i]) };
+        return { items: out, photosPlaced: photos.length > 0 || stillsPlaced > 0, plan: forScenes.filter((i) => made.get(i)).map((i) => plan[i]), stills: stillsPlaced };
       }
       console.warn(`[store-video] ${videoId}: only ${got}/${forScenes.length} matched scene(s) could be made — using stock footage`);
       return none;

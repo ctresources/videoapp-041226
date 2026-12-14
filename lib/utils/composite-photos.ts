@@ -264,6 +264,8 @@ export interface BackgroundItem {
    * frame read as the same picture popping in and out.
    */
   slow?: number;
+  /** A still that pans slowly across its stretch (2026-12-13, AI scene pictures). */
+  pan?: boolean;
 }
 
 /**
@@ -329,7 +331,10 @@ export async function compositePhotos(
     // phone photos coming out sideways.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sharp = ((await import("sharp")) as any).default;
-    const downloaded: { path: string; kind: BackgroundKind; seconds?: number; loop?: boolean; slow?: number; w?: number; h?: number }[] = [];
+    const downloaded: { path: string; kind: BackgroundKind; seconds?: number; loop?: boolean; slow?: number; w?: number; h?: number; pan?: boolean }[] = [];
+    // A pan travels across a picture 10% larger than the frame, made that size once here.
+    const panW = Math.round((outW * 1.1) / 2) * 2;
+    const panH = Math.round((outH * 1.1) / 2) * 2;
     /**
      * Time owed by a timed clip that would not download.
      *
@@ -366,14 +371,17 @@ export async function compositePhotos(
           if (timed) owed = 0;
         } else {
           const p = join(dir, `photo-${i}.jpg`);
+          const timed = sources[i].seconds;
+          const pan = !!sources[i].pan && !!timed;
           // Fitted to the frame first (2026-10-24): a photo of the other
           // orientation is shown whole over a blurred copy, not cropped to a
-          // strip. Close in shape it is cropped to fill, as before.
-          await fs.writeFile(p, await fitImageBuffer(raw, outW, outH).catch(async () => sharp(raw).rotate().jpeg({ quality: 90 }).toBuffer()));
+          // strip. Close in shape it is cropped to fill, as before. A panning
+          // still is fitted 10% larger, the room it moves across.
+          const [fw, fh] = pan ? [panW, panH] : [outW, outH];
+          await fs.writeFile(p, await fitImageBuffer(raw, fw, fh).catch(async () => sharp(raw).rotate().resize(fw, fh, { fit: "cover" }).jpeg({ quality: 90 }).toBuffer()));
           // A photo given a sentence of its own is held for that sentence,
           // and picks up time owed exactly as a timed clip does.
-          const timed = sources[i].seconds;
-          downloaded.push(timed ? { path: p, kind, seconds: timed + owed } : { path: p, kind });
+          downloaded.push(timed ? { path: p, kind, seconds: timed + owed, ...(pan && { pan }) } : { path: p, kind });
           if (timed) owed = 0;
         }
       } catch (err) {
@@ -409,9 +417,18 @@ export async function compositePhotos(
         }
       }
       const parts: string[] = [];
+      let pans = 0;
       for (let i = 0; i < n; i++) {
         // Photos arrive already fitted; a clip is fitted here by the same rule.
         const d = downloaded[i];
+        if (d.kind === "photo" && d.pan && d.seconds) {
+          // Left to right, then right to left, in turn: a plain crop moving
+          // with time, far cheaper than zoompan on one CPU.
+          const D = (d.seconds + 0.05).toFixed(3);
+          const x = pans++ % 2 === 0 ? `(iw-ow)*t/${D}` : `(iw-ow)*(1-t/${D})`;
+          parts.push(`[${i}:v]fps=25,crop=${outW}:${outH}:x='${x}':y='(ih-oh)/2',setsar=1,format=yuv420p[p${i}]`);
+          continue;
+        }
         parts.push(...ffmpegFitFilter({
           input: `[${i}:v]`, output: `[p${i}]`, width: outW, height: outH,
           srcW: d.kind === "clip" ? d.w ?? 0 : outW, srcH: d.kind === "clip" ? d.h ?? 0 : outH,

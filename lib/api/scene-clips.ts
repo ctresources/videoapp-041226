@@ -61,6 +61,12 @@ export interface SceneClip {
   seconds: number;
   width: number;
   height: number;
+  /**
+   * Only the picture, as a data: URL JPEG, not a moving clip (2026-12-13):
+   * shown with a slow pan. The clip is what costs ($0.18 for 5 s on the
+   * owner's bill); the picture alone is about $0.03.
+   */
+  still?: boolean;
 }
 
 function apiKey(): string {
@@ -580,7 +586,7 @@ export async function makeSceneClips(
    */
   concurrency: number = CONCURRENCY,
   /** Drawn in an animated-film style (2026-12-12, the video's look). */
-  opts: { drawn?: boolean } = {},
+  opts: { drawn?: boolean; stillOnly?: boolean[] } = {},
 ): Promise<(SceneClip | null)[]> {
   const clamp = (v: number) => Math.min(CLIP_MAX_SECONDS, Math.max(CLIP_MIN_SECONDS, Math.ceil(v)));
   const lengths = scenes.map((_, i) => clamp(Array.isArray(secondsEach) ? (secondsEach[i] ?? CLIP_MIN_SECONDS) : secondsEach));
@@ -617,6 +623,11 @@ export async function makeSceneClips(
       const i = next++;
       // The picture first; with none, straight to the backup.
       const still = stills[i] ? await stills[i] : null;
+      // Picture only: no clip is made for it, and none is made instead.
+      if (opts.stillOnly?.[i]) {
+        if (still) out[i] = { url: `data:image/jpeg;base64,${still.toString("base64")}`, seconds: 0, width: 0, height: 0, still: true };
+        continue;
+      }
       for (let attempt = still ? 1 : 2; attempt <= 3 && !out[i]; attempt++) {
         // Not worth starting a clip there is no time to wait for.
         if (giveUpAt - Date.now() < 20_000) break;
@@ -645,7 +656,7 @@ export async function makeSceneClips(
   const started = Date.now();
   await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, scenes.length)) }, worker));
   console.log(
-    `[scenes] ${out.filter(Boolean).length}/${scenes.length} clips (${fromStills} from pictures) at ${Array.isArray(secondsEach) ? "about " : ""}${seconds}s each in ${Math.round((Date.now() - started) / 1000)}s`,
+    `[scenes] ${out.filter(Boolean).length}/${scenes.length} made (${out.filter((c) => c?.still).length} picture-only, ${fromStills} clips from pictures) at ${Array.isArray(secondsEach) ? "about " : ""}${seconds}s each in ${Math.round((Date.now() - started) / 1000)}s`,
   );
   return out;
 }
