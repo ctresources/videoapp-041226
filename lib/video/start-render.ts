@@ -1130,8 +1130,15 @@ export async function startRender(
     const formatLook = orientation === "portrait"
       ? profile.heygen_look_tall
       : profile.heygen_look_wide;
+    /**
+     * The main photo counts too for a Full screen video (2026-12-13, the
+     * owner's yes): the Video Agent can't remove a background and used the
+     * upright headshot as-is, white down both sides of a 16:9 video. Its
+     * wide or tall copy fills the frame instead.
+     */
     const pickedAFormatVariant = !!requestedLook
-      && (requestedLook === profile.heygen_look_wide || requestedLook === profile.heygen_look_tall);
+      && (requestedLook === profile.heygen_look_wide || requestedLook === profile.heygen_look_tall
+        || (wantsFull && requestedLook === profile.heygen_photo_id));
     // Only ever a substitution, never an addition. No requested look means
     // Voice Only, where the whole point is that nobody is on screen —
     // resolving a default here would put a presenter into a video that asked

@@ -73,8 +73,10 @@ export function looksForShape<T extends { id: string; shape?: "landscape" | "por
   looks: T[], shape: "landscape" | "portrait" | null, twinIds: string[],
 ): T[] {
   if (!shape) return looks;
-  const other = shape === "landscape" ? "portrait" : "landscape";
-  return looks.filter((l) => twinIds.includes(l.id) || l.shape !== other);
+  // A wide video shows only photo looks known to be wide (2026-12-13, the
+  // owner's rule): an upright or unknown photo left white down the sides.
+  if (shape === "landscape") return looks.filter((l) => twinIds.includes(l.id) || l.shape === "landscape");
+  return looks.filter((l) => twinIds.includes(l.id) || l.shape !== "landscape");
 }
 
 export function readyLooks(b: Record<string, unknown>): { looks: Look[]; twinLookIds: string[]; twinLookId: string | null; formatLooks: { wide?: string | null; tall?: string | null } } {
