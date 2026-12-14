@@ -64,6 +64,19 @@ export interface Look { id: string; name: string; preview_image_url: string | nu
  * only the first 8 looks, and photo looks come first, so the owner's twin was
  * cut off the end. Also Spark Studio's You step (2026-12-13).
  */
+/**
+ * The photos made for the video's shape, and every twin (2026-12-13, the
+ * owner's ask): a tall photo in a wide video came out with white bars down
+ * the sides of the circle. Null shape (a square video): all of them.
+ */
+export function looksForShape<T extends { id: string; shape?: "landscape" | "portrait" | "square" | null }>(
+  looks: T[], shape: "landscape" | "portrait" | null, twinIds: string[],
+): T[] {
+  if (!shape) return looks;
+  const other = shape === "landscape" ? "portrait" : "landscape";
+  return looks.filter((l) => twinIds.includes(l.id) || l.shape !== other);
+}
+
 export function readyLooks(b: Record<string, unknown>): { looks: Look[]; twinLookIds: string[]; twinLookId: string | null; formatLooks: { wide?: string | null; tall?: string | null } } {
   const twinIds: string[] = Array.isArray(b.twinLookIds) ? (b.twinLookIds as unknown[]).filter((x): x is string => typeof x === "string") : [];
   const ready = ((b.looks ?? []) as Look[]).filter((l) => !l.status || l.status === "completed" || l.status === "active");

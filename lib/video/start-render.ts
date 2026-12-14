@@ -39,7 +39,7 @@ import { AGENT_PHOTO_LIMIT, DIRECT_PHOTO_LIMIT } from "@/lib/utils/render-limits
 import { cleanVisualDirection, fitVisualDirection, visualDirectionBlock } from "@/lib/utils/visual-direction";
 import { NextResponse } from "next/server";
 import { joinLineIfBusy, joinLine } from "@/lib/video/render-queue";
-import { parseChoice, resolveTwinBackdrop, twinFootageLayout } from "@/lib/twin-backgrounds";
+import { parseChoice, photoCircleBackdrop, resolveTwinBackdrop, twinFootageLayout } from "@/lib/twin-backgrounds";
 import { isTwinLook, pickTwin } from "@/lib/utils/twin-looks";
 import { linkedTwins, type LinkedTwin } from "@/lib/utils/linked-twins";
 import { canAccessFeature, getAccessLevel, isPaidLevel } from "@/lib/access";
@@ -1675,6 +1675,12 @@ export async function startRender(
         return NextResponse.json({ error: directPreflight.reason }, { status: 503 });
       }
 
+      // A photo look in the circle: on a plain colour, its own background gone (2026-12-13).
+      const photoBackdrop = isCircleProject && !isDigitalTwin && !twinBackdrop && !twinFootage
+        ? await photoCircleBackdrop(admin, user.id)
+        : null;
+      if (photoBackdrop) console.log(`[create-blog] project=${projectId} photo look in the circle, background removed`);
+
       const directVideoId = await generateVideoV3({
         avatarId: directAvatarId,
         voiceId: directVoiceId,
@@ -1690,7 +1696,7 @@ export async function startRender(
         // prompt, so the same flag has to be sent to HeyGen explicitly here.
         captions: captions !== false,
         ...(directEngine && { engine: directEngine }),
-        ...(twinBackdrop && { backdrop: twinBackdrop }),
+        ...((twinBackdrop ?? photoBackdrop) && { backdrop: (twinBackdrop ?? photoBackdrop)! }),
         ...(twinFootage && { transparent: true }),
       });
 

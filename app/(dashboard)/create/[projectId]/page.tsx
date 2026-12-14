@@ -32,6 +32,7 @@ import { BlogSocialButton } from "@/components/social/blog-social";
 import { BoldTrailSend, postBoldTrailEmail } from "@/components/email/boldtrail-send";
 import { AGENT_PHOTO_LIMIT, DIRECT_PHOTO_LIMIT, UPLOAD_PHOTO_LIMIT } from "@/lib/utils/render-limits";
 import { OutOfVideosModal } from "@/components/out-of-videos-modal";
+import { looksForShape } from "@/components/halo/use-halo";
 import { usePublishCreateProgress } from "@/components/layout/create-progress";
 import { StepFooter } from "@/components/create/step-footer";
 import { ReadyCheck, type ReadyItem } from "@/components/create/ready-check";
@@ -993,11 +994,19 @@ export default function ProjectEditorPage() {
   // changes. A deliberate pick (a Digital Twin, another outfit) is left alone.
   const verticalVideo = selectedVideoType === "reel_9x16";
   const shapeLookId = (verticalVideo ? formatLooks.tall : formatLooks.wide) ?? null;
+  // Only the photos made for this shape, and the twins (2026-12-13).
+  const shownLooks = looksForShape(
+    looks,
+    verticalVideo ? "portrait" : selectedVideoType === "short_1x1" ? null : "landscape",
+    [...twinLookIds, ...baseTwinIds, ...looks.filter((l) => l.avatar_type === "digital_twin").map((l) => l.id)],
+  );
+  // A photo made for the other shape (a saved pick, or the shape changed) gives way too.
+  const misfitLook = !!selectedLookId && looks.some((l) => l.id === selectedLookId) && !shownLooks.some((l) => l.id === selectedLookId);
   useEffect(() => {
     if (!shapeLookId) return;
     const isFormatLook = selectedLookId === formatLooks.wide || selectedLookId === formatLooks.tall;
-    if ((!selectedLookId || isFormatLook) && selectedLookId !== shapeLookId) setSelectedLookId(shapeLookId);
-  }, [shapeLookId, selectedLookId, formatLooks.wide, formatLooks.tall]);
+    if ((!selectedLookId || isFormatLook || misfitLook) && selectedLookId !== shapeLookId) setSelectedLookId(shapeLookId);
+  }, [shapeLookId, selectedLookId, formatLooks.wide, formatLooks.tall, misfitLook]);
 
   async function generateNewLook() {
     if (!selectedLookId) {
@@ -4397,7 +4406,7 @@ export default function ProjectEditorPage() {
                       ] },
                       ...(looks.length > 0 ? [{
                         key: "look", label: "Avatar look", type: "choice" as const,
-                        options: looks
+                        options: shownLooks
                           .filter((l) => l.status !== "processing" && l.status !== "pending")
                           .map((l) => ({ value: l.id, label: l.name })),
                       }] : []),
@@ -4532,7 +4541,7 @@ export default function ProjectEditorPage() {
                   <>
                   {cinematicOn && <p className="mb-1.5 text-xs font-medium text-spark-ink-soft">Cinematic uses your Digital Twin</p>}
                   <div className="flex gap-2 mb-5 flex-wrap">
-                    {looks.map((look) => {
+                    {shownLooks.map((look) => {
                       const isProcessing = look.status === "processing" || look.status === "pending";
                       // Cinematic uses the Digital Twin only (2026-12-12).
                       const cineLocked = cinematicOn && !baseTwinIds.includes(look.id);

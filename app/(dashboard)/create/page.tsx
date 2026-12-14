@@ -64,7 +64,7 @@ import { StudioStart, type StartTile } from "@/components/studio/studio-start";
 import { StudioReview, listToTags, saveReviewText, type ReviewText } from "@/components/studio/studio-review";
 import type { CompsSet } from "@/lib/studio/comps";
 import { LookPicker } from "@/components/halo/halo-sites-card";
-import { readyLooks } from "@/components/halo/use-halo";
+import { looksForShape, readyLooks } from "@/components/halo/use-halo";
 import { IdeasForWeek, IdeasLibrary } from "@/components/studio/studio-ideas";
 import { STUDIO_IDEAS, ideaText, shuffleIdeas, type StudioIdea } from "@/lib/studio/ideas";
 import { catImg } from "@/components/studio/studio-ideas";
@@ -4202,7 +4202,7 @@ function CreatePageInner() {
                       <div className="mt-5 rounded-[18px] border-2 border-[#ecdcbd] bg-[#fffaf0] px-4 py-3.5">
                         <h3 className="mb-2.5 font-display text-[22px] font-bold text-[#151517]">Which you?</h3>
                         <div className="flex flex-wrap items-start gap-2.5">
-                          <LookPicker looks={studioLooks.looks} twinLookId={studioLooks.twinLookId} twinLookIds={studioLooks.twinLookIds}
+                          <LookPicker looks={looksForShape(studioLooks.looks, locPlatform === "reel" ? "portrait" : "landscape", studioLooks.twinLookIds)} twinLookId={studioLooks.twinLookId} twinLookIds={studioLooks.twinLookIds}
                             fitShape={locPlatform === "reel" ? "portrait" : "landscape"}
                             value={studioLookId ?? studioDefaultLook} onChange={setStudioLookId} />
                         </div>

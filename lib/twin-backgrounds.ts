@@ -41,6 +41,18 @@ export type TwinBackdrop = { type: "color"; value: string } | { type: "image"; u
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
+/**
+ * Behind a photo look in the circle (2026-12-13, the owner's ask): HeyGen
+ * removes the photo's own background and puts the agent's first brand colour
+ * there, else the twin's plain default. A tall photo in a wide video had come
+ * out with white bars and its old backdrop. Tested on the owner's tall AI look.
+ */
+export async function photoCircleBackdrop(admin: Admin, userId: string): Promise<TwinBackdrop> {
+  const { data } = await admin.from("profiles").select("brand_colors").eq("id", userId).maybeSingle();
+  const first = ((data as { brand_colors?: unknown } | null)?.brand_colors as unknown[] | null | undefined)?.[0];
+  return { type: "color", value: typeof first === "string" && HEX.test(first) ? first : DEFAULT_TWIN_COLOR };
+}
+
 export function parseLayout(raw: unknown): TwinFootageLayout {
   return raw === "corner" ? "corner" : "side";
 }
