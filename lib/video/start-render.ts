@@ -1484,6 +1484,17 @@ export async function startRender(
         : null;
       if (twinBackdrop) console.log(`[create-blog] project=${projectId} Digital Twin on a ${twinBackdrop.type} background`);
       if (twinFootage) console.log(`[create-blog] project=${projectId} Digital Twin see-through, in front of the footage (${twinFootage})`);
+      /**
+       * A photo look in a wide circle video (2026-12-13, the owner's pick after
+       * test frames): no circle, see-through in the bottom-right corner over
+       * the footage, the twin's "corner" layout. A tall photo had brought
+       * white bars and its old backdrop into the circle. Vertical videos keep
+       * the circle, on a plain colour (photoBackdrop below).
+       */
+      const photoCutout = !twinFootage && !twinBackdrop && isCircleProject && orientation === "landscape"
+        && !voiceOnly && !isTwinLook(directAvatarId, profile) ? ("corner" as const) : null;
+      const cutoutLayout = twinFootage ?? photoCutout;
+      if (photoCutout) console.log(`[create-blog] project=${projectId} photo look see-through, in the corner`);
 
       // Direct Video needs a HeyGen voice_id. Only the user's OWN clone, or a
       // neutral public voice — never another account's private clone. See the
@@ -1582,7 +1593,7 @@ export async function startRender(
             // photos stay the background they always were.
             ...(!isLongForm && !isAgentIntro && !twinBackdrop && { scene_script: safeScript.slice(0, 2000) }),
             ...(twinBackdrop && { twin_backdrop: twinBackdrop }),
-            ...(twinFootage && { twin_cutout: twinFootage }),
+            ...(cutoutLayout && { twin_cutout: cutoutLayout }),
             // HeyGen returns a sidecar SRT for this path; we burn it ourselves
             // at a readable size. Recorded so the store step knows to.
             captions_enabled: captions !== false,
@@ -1675,8 +1686,8 @@ export async function startRender(
         return NextResponse.json({ error: directPreflight.reason }, { status: 503 });
       }
 
-      // A photo look in the circle: on a plain colour, its own background gone (2026-12-13).
-      const photoBackdrop = isCircleProject && !isDigitalTwin && !twinBackdrop && !twinFootage
+      // A photo look in a vertical circle: on a plain colour, its own background gone (2026-12-13).
+      const photoBackdrop = isCircleProject && !isDigitalTwin && !twinBackdrop && !cutoutLayout
         ? await photoCircleBackdrop(admin, user.id)
         : null;
       if (photoBackdrop) console.log(`[create-blog] project=${projectId} photo look in the circle, background removed`);
@@ -1697,7 +1708,7 @@ export async function startRender(
         captions: captions !== false,
         ...(directEngine && { engine: directEngine }),
         ...((twinBackdrop ?? photoBackdrop) && { backdrop: (twinBackdrop ?? photoBackdrop)! }),
-        ...(twinFootage && { transparent: true }),
+        ...(cutoutLayout && { transparent: true }),
       });
 
       // Accepted with the twin: any approval it was waiting for is done.
