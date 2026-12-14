@@ -522,8 +522,13 @@ export async function renderAndSaveThumbnail(
   const seo = (projectSeoData ?? {}) as { thumbnail_layout?: unknown; thumbnail_mood?: unknown };
   const recent = await recentLooks(admin, opts.userId, opts.projectId);
   let layout: ThumbLayout;
+  // A photo picked now beats a remembered "no photo" layout (2026-12-14: the
+  // editor's preview showed the photo, then Apply drew it without).
+  const pickedPhoto = !!opts.photoUrl && opts.photoUrl !== "none";
+  const keptLayout = isThumbLayout(seo.thumbnail_layout) && !(pickedPhoto && seo.thumbnail_layout === "nophoto")
+    ? seo.thumbnail_layout : null;
   if (isThumbLayout(opts.layout)) layout = opts.layout;
-  else if (opts.layout !== "auto" && isThumbLayout(seo.thumbnail_layout)) layout = seo.thumbnail_layout;
+  else if (opts.layout !== "auto" && keptLayout) layout = keptLayout;
   else if (opts.layout !== "auto" && opts.photoSide === "left") layout = "mirror";
   else layout = pickLayout(headlineText, recent.layouts);
   if (layout === "number" && !headlineNumber(headlineText)) layout = "classic";
