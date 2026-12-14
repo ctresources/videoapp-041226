@@ -34,7 +34,8 @@ import { beatsFromWords } from "@/lib/utils/script-beats";
 import { renderLookOf, sanitizeLook } from "@/lib/video/video-look";
 import { speakLongInVoice } from "@/lib/api/long-speech";
 import type { WordTimestamp } from "@/lib/api/whisper";
-import { transcribeToWords } from "@/lib/utils/srt";
+import { buildSrt, transcribeToWords } from "@/lib/utils/srt";
+import { addStudioCards, videoSize } from "@/lib/studio/cards";
 import { NextRequest, NextResponse } from "next/server";
 import { scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { waitUntil } from "@vercel/functions";
@@ -239,6 +240,7 @@ export async function POST(req: NextRequest) {
   let pending: { projectId: string; videoId: string } | null = null;
 
   const build = async (): Promise<NextResponse> => {
+  const buildStarted = Date.now();
   try {
     // ── Audio, from whichever of the three routes was chosen ────────────────
     let audioBuffer: Buffer;
@@ -527,7 +529,7 @@ export async function POST(req: NextRequest) {
           })
         : Promise.resolve(null);
 
-    const mp4 = await renderPhotoSlideshow(
+    let mp4 = await renderPhotoSlideshow(
       {
         title,
         audioBuffer,
@@ -577,6 +579,23 @@ export async function POST(req: NextRequest) {
       },
       videoType,
     );
+
+    /**
+     * Cards, charts and maps on a Scenes reel (2026-12-14, the owner's yes):
+     * the same as an avatar video gets, timed by the speech's own words, when
+     * the script says the numbers, prices, places or dates for one. Only with
+     * time to spare: the function stops at 800 s, and a reel that is made
+     * beats one with a card that never arrives.
+     */
+    let studioCards: { kind: string; states: number } | null = null;
+    if (scenes && pending && timingWords.length > 0 && Date.now() - buildStarted < 520_000) {
+      const real = await videoSize(mp4).catch(() => null);
+      if (real?.width && real?.height) {
+        const srt = buildSrt(timingWords.map((w) => ({ text: w.word, start: w.start, end: w.end })));
+        const carded = await addStudioCards(admin, pending.videoId, mp4, srt, { width: real.width, height: real.height }, true);
+        if (carded) { mp4 = carded.buf; studioCards = { kind: carded.kind, states: carded.cards }; }
+      }
+    }
 
     // ── Store it and register it like any other finished video ──────────────
     const storagePath = `camera-recordings/${user.id}/reel-${Date.now()}.mp4`;
@@ -703,6 +722,7 @@ export async function POST(req: NextRequest) {
           ...(earnedItsCharge && redoFree && redoCredit),
           // Kept here now that a background build has no page to tell.
           ...(voiceUsed && { voice: voiceUsed }),
+          ...(studioCards && { studio_cards: studioCards }),
         },
       };
     let videoRow: { id: string } | null = null;
