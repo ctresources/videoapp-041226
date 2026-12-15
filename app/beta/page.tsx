@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle, Camera, Sparkles, Clock, Mail, ArrowRight, Loader2 } from "lucide-react";
+import { CheckCircle, Camera, Sparkles, Clock, Mail, ArrowRight, Loader2, FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -14,7 +14,10 @@ const perks = [
   { icon: Camera,   text: "Your photo as the presenter, speaking in your own cloned voice." },
   { icon: Camera,   text: "14 days of unlimited camera recordings, starting the day you generate your free video." },
   { icon: CheckCircle, text: "Built-in teleprompter — your script scrolls while you record." },
-  { icon: CheckCircle, text: "AI script writer, thumbnails, channel banner and the rest of the AI tools — free for those same 14 days." },
+  // "most": Seller Update, the review video email, Google Reviews replies and
+  // Record My Screen stay paid-only (lib/access.ts tool_workflows).
+  { icon: CheckCircle, text: "AI script writer, thumbnails, channel banner and most Spark Tools: free for those same 14 days." },
+  { icon: FileText, text: "Unlimited blog posts for those same 14 days." },
   { icon: CheckCircle, text: "No credit card required." },
 ];
 
@@ -146,7 +149,7 @@ export default function BetaPage() {
       </nav>
 
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-16 text-center">
-        <span className="inline-block bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">
+        <span className="inline-block bg-[#F7ECD9] text-[#A3660F] text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-4">
           {isFull ? "Beta — Full" : "Beta — Limited Access"}
         </span>
 
@@ -192,7 +195,7 @@ export default function BetaPage() {
               <ul className="flex flex-col gap-3">
                 {perks.map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-start gap-3 text-sm text-slate-700">
-                    <Icon size={16} className="text-emerald-500 shrink-0 mt-0.5" />
+                    <Icon size={16} className="text-[#BA7517] shrink-0 mt-0.5" />
                     {text}
                   </li>
                 ))}
@@ -204,9 +207,9 @@ export default function BetaPage() {
               <Clock size={16} className="text-slate-400 shrink-0 mt-0.5" />
               <p className="text-xs text-slate-500 leading-relaxed">
                 <span className="font-semibold text-slate-700">After your free video:</span> the
-                moment you generate it, you get 14 days of unlimited camera recording and every
-                AI tool. After that, to make more AI videos, or to keep using camera and AI
-                tools, you pick a plan. No auto-charge, and your
+                moment you generate it, you get 14 days of unlimited camera recording, blog posts
+                and most Spark Tools. After that, to make more AI videos, or to keep using camera
+                and Spark Tools, you pick a plan. No auto-charge, and your
                 free video itself never expires — generate it whenever you&rsquo;re ready.
               </p>
             </div>
@@ -242,7 +245,7 @@ export default function BetaPage() {
                 <Mail size={16} /> Sign up with email
               </Link>
 
-              <p className="text-xs text-slate-400 mt-1">No credit card required · Cancel anytime</p>
+              <p className="text-xs text-slate-400 mt-1">No credit card required</p>
             </div>
           </>
         )}
