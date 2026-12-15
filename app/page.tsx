@@ -238,6 +238,7 @@ export default function LandingPage() {
               <div className="big">30+</div>
               <h3>Ready-made topic ideas</h3>
             </div>
+            <p className="tline">Not sure what to say? Tap a topic and go — no freezing up, no running out of ideas.</p>
             <div className="timgs">
               {topicTiles.map(({ label, src }) => (
                 <div key={label} className="timg">

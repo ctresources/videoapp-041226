@@ -48,8 +48,8 @@ function WaitlistForm() {
 
   if (done) {
     return (
-      <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 max-w-md w-full text-center">
-        <CheckCircle size={22} className="text-emerald-600 mx-auto mb-2" />
+      <div className="bg-[#fdf7ee] border border-[#e8d9b8] rounded-2xl p-6 max-w-md w-full text-center">
+        <CheckCircle size={22} className="text-[#BA7517] mx-auto mb-2" />
         <p className="font-bold text-slate-900 mb-1">You&apos;re on the list.</p>
         <p className="text-sm text-slate-600">
           We&apos;ll email you the moment a spot opens. In the meantime you can still

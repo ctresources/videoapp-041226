@@ -97,6 +97,7 @@
 .sr-home .topics .thead { display: flex; align-items: baseline; gap: 18px; margin-bottom: 24px; flex-wrap: wrap; }
 .sr-home .topics .big { font-family: "Playfair Display", Georgia, serif; font-size: clamp(3rem, 6vw, 4.6rem); font-weight: 700; color: var(--gold); line-height: 1; }
 .sr-home .topics h3 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.sr-home .topics .tline { color: rgba(255,255,255,.72); font-size: 1.05rem; margin: -10px 0 24px; }
 .sr-home .timgs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .sr-home .timg { position: relative; aspect-ratio: 3/4; border-radius: 20px; overflow: hidden; }
 .sr-home .timg::after, .sr-home .wtile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.75), transparent 50%); }
