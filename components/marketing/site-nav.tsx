@@ -12,7 +12,10 @@ import { FEATURE_PAGES } from "@/lib/marketing/content";
  * FAQ and the blog all share it (2026-10-22). Features is a menu of the
  * feature pages; the rest are plain links.
  */
-export function SiteNav({ active }: { active?: "features" | "pricing" | "blog" | "faq" }) {
+export function SiteNav({ active, variant = "light" }: { active?: "features" | "pricing" | "blog" | "faq"; variant?: "light" | "dark" }) {
+  // "dark": the home page (2026-12-14 redesign). See-through over the dark
+  // hero, white links, gold pill button; scrolls away with the page.
+  const dark = variant === "dark";
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -25,19 +28,21 @@ export function SiteNav({ active }: { active?: "features" | "pricing" | "blog" |
   }, [open]);
 
   const link = (on: boolean) =>
-    `transition-colors hover:text-slate-900 ${on ? "text-slate-900 underline decoration-amber-500 decoration-2 underline-offset-8" : ""}`;
+    dark
+      ? "transition-colors hover:text-[#D4A24C]"
+      : `transition-colors hover:text-slate-900 ${on ? "text-slate-900 underline decoration-amber-500 decoration-2 underline-offset-8" : ""}`;
 
   return (
     <>
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-200">
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+    <nav className={dark ? "absolute top-0 left-0 right-0 z-50" : "fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-200"}>
+      <div className={`mx-auto px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 ${dark ? "max-w-[1200px] h-[72px] sm:h-[84px]" : "max-w-[1600px] h-16"}`}>
         {/* A little smaller on phones, so Log In and Start Free fit on one
             line each (2026-10-22). */}
         <Link href="/" className="flex min-w-0 shrink flex-col leading-none">
           {/* Shines, twinkles, sparks on click (2026-10-26). */}
-          <ShinyLogo className="w-[150px] sm:w-[200px]" />
+          <ShinyLogo className="w-[150px] sm:w-[200px]" onDark={dark} />
         </Link>
-        <div className="hidden md:flex items-center gap-7 text-base font-medium text-slate-600">
+        <div className={`hidden md:flex items-center gap-7 text-base font-medium ${dark ? "text-white/85" : "text-slate-600"}`}>
           <div ref={ref} className="relative">
             <button
               type="button"
@@ -55,8 +60,10 @@ export function SiteNav({ active }: { active?: "features" | "pricing" | "blog" |
                     <span className="block text-sm text-slate-500">{f.blurb}</span>
                   </Link>
                 ))}
-                <Link href="/#features" onClick={() => setOpen(false)} className="mt-1 block border-t border-slate-100 px-4 pt-2.5 pb-1 text-sm font-semibold text-[#A3660F] hover:underline">
-                  Everything included →
+                {/* Was "Everything included" → /#features, a home page section
+                    the 2026-12-14 redesign removed. /pricing compares every plan line. */}
+                <Link href="/pricing" onClick={() => setOpen(false)} className="mt-1 block border-t border-slate-100 px-4 pt-2.5 pb-1 text-sm font-semibold text-[#A3660F] hover:underline">
+                  Compare every feature →
                 </Link>
               </div>
             )}
@@ -67,10 +74,17 @@ export function SiteNav({ active }: { active?: "features" | "pricing" | "blog" |
           <Link href="/faq" className={link(active === "faq")}>FAQ</Link>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-          <Link href="/login" className="whitespace-nowrap text-base font-medium text-slate-600 hover:text-slate-900 transition-colors px-2 sm:px-3 py-2">
+          <Link href="/login" className={`whitespace-nowrap text-base font-medium transition-colors px-2 sm:px-3 py-2 ${dark ? "text-white hover:text-[#D4A24C]" : "text-slate-600 hover:text-slate-900"}`}>
             Log In
           </Link>
-          <Link href="/beta" className="whitespace-nowrap text-base font-semibold bg-spark-amber text-white px-3.5 sm:px-5 py-2.5 hover:bg-[#A3660F] transition-colors flex items-center gap-1.5">
+          <Link
+            href="/beta"
+            className={
+              dark
+                ? "whitespace-nowrap text-base font-bold text-[#0B0B0C] rounded-full px-4 sm:px-[22px] py-2.5 bg-[linear-gradient(135deg,#E3B35A,#D4A24C_55%,#BA7517)] shadow-[0_10px_30px_-8px_rgba(212,162,76,0.7)] hover:-translate-y-0.5 transition-transform flex items-center gap-1.5"
+                : "whitespace-nowrap text-base font-semibold bg-spark-amber text-white px-3.5 sm:px-5 py-2.5 hover:bg-[#A3660F] transition-colors flex items-center gap-1.5"
+            }
+          >
             Start Free
           </Link>
         </div>

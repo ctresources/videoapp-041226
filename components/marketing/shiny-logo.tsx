@@ -9,7 +9,7 @@ import s from "./shiny-logo.module.css";
  * twinkling star, a lift on hover, and a burst of sparks on click (2026-10-26,
  * the owner's approved mockup). Still for visitors who ask for less motion.
  */
-export function ShinyLogo({ className }: { className?: string }) {
+export function ShinyLogo({ className, onDark = false }: { className?: string; onDark?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   function burst() {
@@ -35,7 +35,8 @@ export function ShinyLogo({ className }: { className?: string }) {
   return (
     <span ref={ref} className={`${s.logo} ${className ?? ""}`} onClick={burst}>
       <Image
-        src="/sparkreels-logo-light.png"
+        // The dark-background logo has the same 1200x238 shape, so the shine mask fits both.
+        src={onDark ? "/sparkreels-logo-dark.png" : "/sparkreels-logo-light.png"}
         alt="SparkReels.ai — Speak. Spark. Share."
         width={200}
         height={40}
