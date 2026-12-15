@@ -67,6 +67,20 @@ const segments = [
   { name: "New Agents", id: "1758518732130-4b51da74b0b6" },
 ];
 
+// The Start screen's tiles, words as in the app. Do it for me is AutoSparks
+// (paid plans); Spark Podcast is Producer and up (lib/usage/allowance.ts).
+const studioMain = [
+  { title: "Speak it", desc: "Tell Sparklee what you want, like a voicemail.", img: "/studio/speak-it.webp", tag: "" },
+  { title: "Do it for me", desc: "Sparklee picks this week's video. You just approve.", img: "/studio/do-it-for-me.webp", tag: "Paid plans" },
+  { title: "Do it myself", desc: "Pick topic, look and where it posts, step by step.", img: "/studio/do-it-myself.webp", tag: "" },
+];
+const studioOthers = [
+  { title: "Blog", desc: "A full article for your site.", img: "/studio/blog.webp", tag: "" },
+  { title: "Listings & photos", desc: "A reel from your photos.", img: "/studio/listings.webp", tag: "" },
+  { title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", tag: "Producer plan" },
+  { title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", tag: "" },
+];
+
 function Marquee({ row, dir }: { row: typeof marqueeRow1; dir: "left" | "right" }) {
   return (
     <div className="mtrack">
@@ -289,6 +303,42 @@ export default function LandingPage() {
               <Image src={`${IMG}/step-share.jpg`} alt="Listing videos on phone feeds" fill sizes="(max-width: 980px) 100vw, 540px" className="object-cover" style={{ objectPosition: "center 15%" }} />
               <div className="t"><h3>Show up everywhere</h3></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Spark Studio ── the app's Start screen (components/studio/studio-start.tsx),
+          shown to visitors: same pictures and words, every card goes to sign-up. */}
+      <section className="studio" id="studio">
+        <div className="wrap">
+          <div className="head">
+            <span className="eyebrow">Spark Studio</span>
+            <h2>Choose how you want to start.</h2>
+          </div>
+          <div className="sgrid">
+            {studioMain.map((c) => (
+              <Link key={c.title} href="/beta" className="scard">
+                <span className="simg">
+                  <Image src={c.img} alt="" fill sizes="(max-width: 980px) 100vw, 380px" className="object-cover" />
+                  {c.tag && <span className="stag">{c.tag}</span>}
+                </span>
+                <span className="stitle">{c.title}</span>
+                <span className="sdesc">{c.desc}</span>
+              </Link>
+            ))}
+          </div>
+          <div className="sdivider"><span />Or create something else<span /></div>
+          <div className="sgrid4">
+            {studioOthers.map((c) => (
+              <Link key={c.title} href="/beta" className="smini">
+                <span className="simg">
+                  <Image src={c.img} alt="" fill sizes="(max-width: 980px) 50vw, 280px" className="object-cover" />
+                  {c.tag && <span className="stag">{c.tag}</span>}
+                </span>
+                <b>{c.title}</b>
+                <small>{c.desc}</small>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
