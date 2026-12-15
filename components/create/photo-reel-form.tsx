@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StepFooter } from "@/components/create/step-footer";
-import { Upload, Loader2, X, Mic, Square, AlertCircle, Film, ChevronUp, ChevronDown, Link2, Images } from "lucide-react";
+import { Upload, Loader2, X, Mic, Square, AlertCircle, Film, ChevronUp, ChevronDown, Link2, Images, Maximize2, Plus } from "lucide-react";
+import { PhotoViewer } from "@/components/create/photo-viewer";
 import { PhotoPostDialog } from "@/components/social/PhotoPostDialog";
 import { VoicePickMicInSlot, type PickField } from "@/components/ui/voice-pick-mic";
 import toast from "react-hot-toast";
@@ -226,6 +227,9 @@ export function PhotoReelForm({
   const [recording, setRecording] = useState(false);
   const [recordedSecs, setRecordedSecs] = useState(0);
   const [voiceoverPath, setVoiceoverPath] = useState<string | null>(null);
+  /** Which photo is open full size, or null (photo-viewer.tsx). */
+  const [viewAt, setViewAt] = useState<number | null>(null);
+  const addInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const micRef = useRef<MediaStream | null>(null);
@@ -554,9 +558,35 @@ export function PhotoReelForm({
 
       {/* ── Photos ── */}
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">
-          Photos <span className="font-normal text-spark-ink-faint">· up to {MAX_PHOTOS}, in this order</span>
-        </p>
+        {viewAt !== null && (
+          <PhotoViewer
+            photos={photos.map((p) => p.url)}
+            index={viewAt}
+            onIndex={setViewAt}
+            onClose={() => setViewAt(null)}
+            onMove={movePhoto}
+            onRemove={(i) => setPhotos((prev) => prev.filter((_, j) => j !== i))}
+            firstLabel="Opens the reel"
+          />
+        )}
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold text-spark-ink-muted">
+            Photos <span className="font-normal text-spark-ink-faint">
+              · {photos.length > 0 ? `${photos.length} of ${MAX_PHOTOS}, in this order` : `up to ${MAX_PHOTOS}, in this order`}
+            </span>
+          </p>
+          {/* At the top too: with a long list, the add box below is a scroll away. */}
+          {photos.length > 0 && photos.length < MAX_PHOTOS && (
+            <button
+              type="button"
+              onClick={() => addInputRef.current?.click()}
+              disabled={uploading}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-spark-amber bg-spark-amber-tint px-3 py-1.5 text-[12.5px] font-bold text-spark-amber disabled:opacity-50"
+            >
+              <Plus size={14} /> Add photos
+            </button>
+          )}
+        </div>
         {/* A row per photo rather than a grid of thumbnails, because each one
             now carries a line of text and a caption needs to sit beside the
             picture it labels — a caption under a grid is a guessing game. */}
@@ -565,8 +595,19 @@ export function PhotoReelForm({
             {photos.map((p, i) => (
               <div key={p.url} className="flex items-center gap-2">
                 <span className="w-4 shrink-0 text-[11px] tabular-nums text-spark-ink-faint">{i + 1}</span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={p.name} className="h-12 w-12 shrink-0 rounded-lg border border-spark-rule object-cover" />
+                {/* Big enough to judge the picture; tap for full size. */}
+                <button
+                  type="button"
+                  onClick={() => setViewAt(i)}
+                  className="relative h-16 w-24 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-spark-rule sm:h-[84px] sm:w-32"
+                  aria-label={`See photo ${i + 1} full size`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt={p.name} className="h-full w-full object-cover" />
+                  <span className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
+                    <Maximize2 size={12} />
+                  </span>
+                </button>
                 <input
                   value={p.caption}
                   onChange={(e) => {
@@ -627,7 +668,7 @@ export function PhotoReelForm({
               </div>
             ))}
             <p className="text-[11px] leading-[1.45] text-spark-ink-faint">
-              Arrows reorder — photo 1 opens the reel. Text appears on a card at the top while that
+              Tap a photo to see it full size. Arrows reorder — photo 1 opens the reel. Text appears on a card at the top while that
               photo is up, and only on the photos you write one for. Leave them all blank for a reel
               with no labels.
             </p>
@@ -674,6 +715,7 @@ export function PhotoReelForm({
             </span>
             <span className="text-[11px] text-spark-ink-faint">JPG, PNG or WEBP · max 25 MB each</span>
             <input
+              ref={addInputRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple

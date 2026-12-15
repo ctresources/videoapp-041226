@@ -8,8 +8,9 @@ import { StepFooter } from "@/components/create/step-footer";
 import {
   Home, Loader2, ArrowRight, Link2, PencilLine, CheckCircle,
   X, BedDouble, Bath, Ruler, Calendar, DollarSign, Image as ImageIcon,
-  Upload, FileText, Camera, Trash2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Wand2,
+  Upload, FileText, Camera, Trash2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Wand2, Maximize2, Plus,
 } from "lucide-react";
+import { PhotoViewer } from "@/components/create/photo-viewer";
 import type { ListingData } from "@/app/api/ai/scrape-listing/route";
 import { PhotoTouchup } from "@/components/tools/photo-touchup";
 import { useAccount } from "@/lib/hooks/use-account";
@@ -161,6 +162,8 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
   const [photoSort, setPhotoSort] = useState<{ removed: number; original: string[] } | null>(null);
   /** Photo Touch-Up open on one photo (the wand), paid plans only (2026-11-15). */
   const [touchupAt, setTouchupAt] = useState<number | null>(null);
+  /** Which photo is open full size, or null (photo-viewer.tsx). */
+  const [viewAt, setViewAt] = useState<number | null>(null);
   const account = useAccount();
 
   // ── Scrape ─────────────────────────────────────────────────────────────────
@@ -369,6 +372,32 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
     }));
   }
 
+  // The full-size viewer, shared by the import screen and the details screen.
+  const viewer = viewAt !== null ? (
+    <PhotoViewer
+      photos={listing.photoUrls}
+      index={viewAt}
+      onIndex={setViewAt}
+      onClose={() => setViewAt(null)}
+      onMove={movePhoto}
+      onRemove={removePhoto}
+      onTouchup={account?.paid ? (i) => { setViewAt(null); setTouchupAt(i); } : undefined}
+      firstLabel={blogOnly ? "Cover photo" : "Opens the video"}
+    />
+  ) : null;
+
+  /** "+ Add photos" beside the count, so adding more is not a scroll away. */
+  const addPhotosTop = listing.photoUrls.length > 0 && listing.photoUrls.length < MAX_LISTING_PHOTOS ? (
+    <button
+      type="button"
+      onClick={() => photoInputRef.current?.click()}
+      disabled={uploadingPhotos}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-spark-amber bg-spark-amber-tint px-3 py-1.5 text-[12.5px] font-bold normal-case tracking-normal text-spark-amber disabled:opacity-50"
+    >
+      <Plus size={14} /> Add photos
+    </button>
+  ) : null;
+
   // ── Generate ───────────────────────────────────────────────────────────────
   /**
    * Both buttons write the same script; only what happens next differs.
@@ -542,7 +571,9 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
             tile carried a number, a delete and two arrows in about a hundred
             square pixels, and they collided. */}
         <div>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          {viewer}
+          <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Listing photos{" "}
             <span className="font-normal normal-case tracking-normal text-slate-400">
               {/* The article is written from the details, not the pictures;
@@ -552,14 +583,26 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
                 : "· the b-roll your tour plays over · usually filled by the import above"}
             </span>
           </p>
+          {addPhotosTop}
+          </div>
 
           {listing.photoUrls.length > 0 && (
             <div className="mb-2 flex flex-col gap-1.5">
               {listing.photoUrls.map((url, i) => (
                 <div key={`${url}-${i}`} className="flex items-center gap-2">
                   <span className="w-4 shrink-0 text-[11px] tabular-nums text-slate-400">{i + 1}</span>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`Listing photo ${i + 1}`} className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setViewAt(i)}
+                    className="relative h-16 w-24 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-slate-200 sm:h-[84px] sm:w-32"
+                    aria-label={`See photo ${i + 1} full size`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={url} alt={`Listing photo ${i + 1}`} className="h-full w-full object-cover" />
+                    <span className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
+                      <Maximize2 size={12} />
+                    </span>
+                  </button>
                   <span className="min-w-0 flex-1 truncate text-[12px] text-slate-400">
                     {i === 0 ? (blogOnly ? "Cover photo" : "Opens the video") : `Photo ${i + 1}`}
                   </span>
@@ -881,7 +924,9 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
           filled, and a photo the scraper picked badly could be deleted but
           never replaced. */}
       <div>
-        <label className="text-xs font-medium text-slate-500 flex items-center gap-1.5 mb-1.5">
+        {viewer}
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
           <Camera size={12} /> Listing Photos
           <span className="text-slate-400 font-normal">
             {listing.photoUrls.length > 0
@@ -889,16 +934,26 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
               : "(optional · used as b-roll)"}
           </span>
         </label>
+        {addPhotosTop}
+        </div>
 
         {listing.photoUrls.length > 0 && (
-          <div className="grid grid-cols-4 gap-2 mb-2">
+          // Two or three across, big enough to judge; tap a tile for full size.
+          <div className="grid grid-cols-2 gap-2 mb-2 sm:grid-cols-3">
             {listing.photoUrls.map((url, i) => (
               <div
                 key={`${url}-${i}`}
                 className="relative aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={`Listing photo ${i + 1}`} className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setViewAt(i)}
+                  className="block h-full w-full cursor-zoom-in"
+                  aria-label={`See photo ${i + 1} full size`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt={`Listing photo ${i + 1}`} className="w-full h-full object-cover" />
+                </button>
                 <button
                   type="button"
                   onClick={() => removePhoto(i)}
