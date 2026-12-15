@@ -13,6 +13,7 @@ import {
   ChevronDown, Sparkles,
   Plus, X, Paperclip, ImageIcon, Globe, Mail,
   SquareUser, Camera, Clapperboard, CircleUser, Monitor,
+  Film, Music, Hash, Check, Gift, ShieldCheck, PencilLine, Type as TypeIcon,
 } from "lucide-react";
 import { CameraRecorder } from "@/components/video/CameraRecorder";
 import { ClipBrander } from "@/components/video/clip-brander";
@@ -4489,9 +4490,14 @@ function CreatePageInner() {
       {/* Back to Spark Studio's Start screen (2026-12-12). */}
       {step === "input" && !cameraHandoff && <BackToChoices onClick={backToChoices} />}
       {tabPage && (
-        <h1 className="font-display text-[28px] font-bold leading-[1.15] text-[#A3660F] sm:text-[34px]">
-          {tabTitle}
-        </h1>
+        <div className={`flex items-center justify-between gap-3 ${inputMode === "listing" ? "mx-auto w-full max-w-[780px]" : ""}`}>
+          <h1 className="font-display text-[28px] font-bold leading-[1.15] text-[#A3660F] sm:text-[34px]">
+            {tabTitle}
+          </h1>
+          {/* The listing forms' mic, beside the page's name (2026-12-15
+              redesign). Scenes has no tab page, so it keeps its own below. */}
+          {inputMode === "listing" && <span id={PAGE_MIC_SLOT} className="flex-none" />}
+        </div>
       )}
       {twoCols && (
         <div>
@@ -4840,18 +4846,9 @@ function CreatePageInner() {
           })}
         </div>
       )}
-      {/* Spark Podcast, for the accounts it's switched on for (2026-10-30). */}
-      {step === "input" && account?.sparkPodcast && (
-        <Link href="/podcast" className="mt-2 inline-flex items-center gap-1.5 rounded-[12px] border-[1.5px] border-spark-rule bg-white/60 px-3 py-1.5 text-[14.5px] font-bold text-spark-ink hover:border-spark-amber">
-          🎙 Spark Podcast <span className="text-[12px] font-medium text-spark-ink-muted">you and a co-host</span>
-        </Link>
-      )}
-      {/* Video templates, while being tested (2026-11-02). */}
-      {step === "input" && account?.videoTemplates && (
-        <Link href="/templates" className="ml-2 mt-2 inline-flex items-center gap-1.5 rounded-[12px] border-[1.5px] border-spark-rule bg-white/60 px-3 py-1.5 text-[14.5px] font-bold text-spark-ink hover:border-spark-amber">
-          🏷 Quick Reels Templates <span className="text-[12px] font-medium text-spark-ink-muted">Just Listed, Market Update…</span>
-        </Link>
-      )}
+      {/* The Spark Podcast and Quick Reels chips that sat here are on Spark
+          Studio's Start screen now ("Or create something else"); the owner
+          took them off (2026-12-15). */}
 
       {/* Which kind of video, under the Video / Reel card it belongs to.
           It was a page of its own after Send ("Choose your video"); the owner
@@ -5688,62 +5685,73 @@ function CreatePageInner() {
           LISTING TAB
       ══════════════════════════════════════════ */}
       {inputMode === "listing" && (
-        <div className="grid lg:grid-cols-2 gap-3 items-start">
-          <Card padding="sm" className="p-3 min-w-0 border-t-4 border-t-emerald-500">
+        // One centred column (2026-12-15 redesign, the owner's approved
+        // mockup): picture cards, the form, then "You get". It was two
+        // columns: the form beside a long checklist that never ended level.
+        <div className="mx-auto mt-4 flex w-full max-w-[780px] flex-col gap-5">
+          {/* Two things you can make from the same listing: a scripted tour
+              that renders with your avatar or voice, and a reel built
+              straight out of the photos. Not on the blog route: a reel is a
+              video, and the blog makes none. */}
+          {!blogOnly && listingMode !== "scenes" && (
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              {([
+                { key: "listing" as const, title: "Listing video", sub: "We write the tour. Your voice tells it.", img: "/studio/listings.webp", tag: "" },
+                // "Classic is free": Cinematic uses a video.
+                { key: "reel" as const, title: "Photos only reel", sub: "Your photos, set to music.", img: "/studio/cat-listings.webp", tag: "Classic is free" },
+              ]).map((m) => {
+                const on = listingMode === m.key;
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setListingMode(m.key)}
+                    aria-pressed={on}
+                    className={`relative overflow-hidden rounded-[20px] border-2 bg-[#fffdf8] text-left transition-all hover:border-[#D4A24C] ${
+                      on ? "border-spark-amber shadow-[0_10px_24px_rgba(186,117,23,.18)]" : "border-[#ecdcbd]"
+                    }`}
+                  >
+                    <span className="relative block aspect-[16/9] w-full bg-[#f3e2bd]">
+                      <Image src={m.img} alt="" fill sizes="(min-width: 640px) 380px, 100vw" className="object-cover" />
+                      {m.tag && (
+                        <span className="absolute left-2.5 top-2.5 rounded-full bg-[#151517] px-2.5 py-1 text-[12px] font-extrabold text-[#D4A24C]">{m.tag}</span>
+                      )}
+                      {on && (
+                        <span className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-spark-amber text-white">
+                          <Check size={18} strokeWidth={3} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="block px-4 pb-3.5 pt-3">
+                      <span className="block font-display text-[22px] font-bold text-[#151517]">{m.title}</span>
+                      <span className="mt-0.5 block text-[14px] text-spark-ink-muted">{m.sub}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <Card padding="sm" className="min-w-0 p-4">
+            {/* The Blog and Scenes Reel keep a heading of their own here;
+                Listing video and Photos only reel are named by the cards. */}
+            {(blogOnly || listingMode === "scenes") && (
             <div className="flex items-center gap-2.5 mb-3">
               <div className="w-9 h-9 bg-gradient-to-br from-spark-amber to-spark-amber-glow rounded-xl flex items-center justify-center shadow-sm">
                 <Building2 size={17} className="text-white" />
               </div>
               <div>
                 <p className="text-base font-bold text-brand-text">
-                  {blogOnly ? "Property Article" : listingMode === "scenes" ? "Scenes Reel" : listingMode === "reel" ? "Photos Only Reel" : "Listing Video"}
+                  {blogOnly ? "Property Article" : "Scenes Reel"}
                 </p>
                 <p className="text-sm text-spark-ink-muted">
                   {blogOnly
                     ? "Import from Zillow · Upload photos · Enter manually"
-                    : listingMode === "scenes"
-                      ? "No photos, no camera · your voice over scenes matched to each sentence · up to 3 minutes · uses 1 short video"
-                    : listingMode === "reel"
-                      ? "Your photos, with music or your voice · Classic is free, Cinematic uses 1 short video"
-                      : "Upload Photos · Import From Zillow · Enter Manually"}
+                    : "No photos, no camera · your voice over scenes matched to each sentence · up to 3 minutes · uses 1 short video"}
                 </p>
               </div>
-              {/* The form's mic is drawn here, beside the heading: say what
-                  you want picked and the choices below move. Empty for a form
-                  that has none yet. */}
-              <span id={PAGE_MIC_SLOT} className="ml-auto flex-none self-start" />
-            </div>
-
-            {/* Two things you can make from the same listing: a scripted tour
-                that renders with your avatar or voice, and a reel built
-                straight out of the photos. They share this tab because they
-                share their input — a set of property pictures.
-                Not on the blog route: a reel is a video, and this card sat
-                directly under "No video will be made". */}
-            {!blogOnly && listingMode !== "scenes" && (
-            <div className="mb-3 grid grid-cols-2 gap-1.5">
-              {([
-                { key: "listing" as const, label: "Listing video", sub: "we write the tour" },
-                // "free" alone was true until Cinematic, which uses a video.
-                { key: "reel" as const, label: "Photos only reel", sub: "photos into a video · Classic is free" },
-                // The Scenes Reel was a third tab here. It has a card of its
-                // own in section 2 now, and this card shows only its form.
-              ]).map(({ key, label, sub }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setListingMode(key)}
-                  aria-pressed={listingMode === key}
-                  className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
-                    listingMode === key
-                      ? "border-spark-amber bg-spark-amber-tint"
-                      : "border-spark-rule bg-white hover:border-spark-rule-dim"
-                  }`}
-                >
-                  <span className="block text-[12px] font-bold text-brand-text">{label}</span>
-                  <span className="block text-[10.5px] text-spark-ink-muted">{sub}</span>
-                </button>
-              ))}
+              {/* Scenes has no tab page above it, so its mic sits here. */}
+              {!tabPage && <span id={PAGE_MIC_SLOT} className="ml-auto flex-none self-start" />}
             </div>
             )}
 
@@ -5818,63 +5826,49 @@ function CreatePageInner() {
             )}
           </Card>
 
-          {/* What you get — keeps the right column balanced.
-              Two lists, because there are two things under this tab. This was
-              written when there was only the listing video, and the reel was
-              added underneath it without the panel ever learning: with Photo
-              reel selected it promised an AI script, an avatar, a logo and
-              Fair-Housing wording, none of which a reel has, and tipped the
-              Zillow import, which is not even mounted in that mode. */}
-          <Card padding="sm" className="p-3 min-w-0 lg:sticky lg:top-4 border-t-4 border-t-spark-blue">
-            <p className="text-base font-bold text-brand-text mb-3">
-              {blogOnly
-                ? "What Your Property Article Includes"
-                : listingMode === "scenes" ? "What Your Scenes Reel Includes"
-                : listingMode === "reel" ? "What Your Photos Only Reel Includes" : "What Your Listing Video Includes"}
-            </p>
-            {/* A third list for the blog route, which had been showing the
-                listing video's — b-roll, a narrator, an avatar — beside a card
-                headed "Property Article" and under "No video will be made". */}
-            <ul className="text-sm text-spark-ink-soft space-y-2.5">
-              {blogOnly ? (<>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Usually 800 to 1,200 words with headings, ready to paste into your site</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Written from the listing: price, beds, baths and standout features</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Fair Housing-safe wording</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Title, description &amp; hashtags for publishing</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Nothing spent. Turn it into a video afterwards if you want one</li>
-              </>) : listingMode === "scenes" ? (<>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> A script from 30 seconds to 2 minutes, written from your topic or typed by you</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Your voice clone reading it</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> A realistic scene for each sentence, made with AI and on screen while it is spoken. Any people are seen from behind or at a distance</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Captions, music, and a closing card with your ask and phone number</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Title, description &amp; hashtags auto-generated for publishing, labelled as made with AI</li>
-              </>) : listingMode === "reel" ? (<>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Your photos in the shape you pick, with Ken Burns motion and dissolves between them</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Music only, your cloned voice reading a script you write, or a recording of you</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Text cards on the photos you write one for, and captions burned in if you want them</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> A closing card with your ask, the property and your phone number</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Title, description &amp; hashtags auto-generated for publishing</li>
-              </>) : (<>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Your listing photos as cinematic b-roll with Ken Burns motion</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> AI script highlighting price, beds/baths, and standout features</li>
-                {/* Stated unconditionally until the form grew a Who's On Screen
-                    choice — on Voice only there is no avatar at all, which is
-                    the better option for a tour where the photos carry it. */}
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Your cloned voice narrating. With your AI avatar on screen, or the photos full-frame</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Your logo, contact card, and Fair-Housing-safe wording built in</li>
-                <li className="flex items-start gap-2"><CheckCircle size={15} className="text-spark-amber mt-0.5 shrink-0" /> Title, description &amp; hashtags auto-generated for publishing</li>
-              </>)}
-            </ul>
-            <p className="text-sm text-spark-ink-faint mt-3 pt-3 border-t border-spark-rule-soft">
-              {blogOnly
-                ? "Tip: Zillow import fills in the details in seconds. Just paste the listing URL."
+          {/* What you get, as four short tiles (2026-12-15 redesign): the
+              long checklist and tip it replaced read as a second form. One
+              set per thing this tab makes, so a reel never promises a script. */}
+          <div>
+            <h2 className="mb-3 font-display text-[22px] font-bold text-[#151517]">You get</h2>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {(blogOnly
+                ? [
+                    { Icon: FileText, text: "An article, ready to paste" },
+                    { Icon: Building2, text: "Written from the listing" },
+                    { Icon: ShieldCheck, text: "Fair Housing-safe wording" },
+                    { Icon: Gift, text: "No video used" },
+                  ]
                 : listingMode === "scenes"
-                  ? "Tip: the scenes are generic on purpose. For a real property, use Listings & photos with its own photos."
-                : listingMode === "reel"
-                  ? "Tip: photo 1 opens the reel. Use the arrows to put your strongest shot first."
-                  : "Tip: Zillow import fills everything in seconds. Just paste the listing URL."}
-            </p>
-          </Card>
+                  ? [
+                      { Icon: Clapperboard, text: "A scene for every sentence" },
+                      { Icon: Mic, text: "Your voice telling it" },
+                      { Icon: Music, text: "Captions and music" },
+                      { Icon: Hash, text: "Title & hashtags ready" },
+                    ]
+                  : listingMode === "reel"
+                    ? [
+                        { Icon: Film, text: "Your photos, moving" },
+                        { Icon: Music, text: "Music, or your voice" },
+                        { Icon: TypeIcon, text: "Text on the photos you pick" },
+                        { Icon: Hash, text: "Title & hashtags ready" },
+                      ]
+                    : [
+                        { Icon: Film, text: "Your photos, moving" },
+                        { Icon: PencilLine, text: "A tour script, written for you" },
+                        { Icon: Mic, text: "Your voice telling it" },
+                        { Icon: Hash, text: "Title & hashtags ready" },
+                      ]
+              ).map(({ Icon, text }) => (
+                <div key={text} className="rounded-2xl border-[1.5px] border-[#ecdcbd] bg-[#fffdf8] px-2.5 py-3.5 text-center text-[13.5px] font-semibold leading-snug text-spark-ink-soft">
+                  <span className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-spark-amber-tint text-spark-amber">
+                    <Icon size={19} />
+                  </span>
+                  {text}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

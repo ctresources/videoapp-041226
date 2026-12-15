@@ -493,11 +493,10 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
             (paste a link, get a finished tour) looked like an afterthought
             beside the manual form. */}
         <div className="rounded-2xl border-[1.5px] border-spark-amber bg-spark-amber-tint p-4">
-          <p className="mb-1 text-[15px] font-semibold text-spark-ink">
+          {/* Redesign 2026-12-15 (the owner's approved mockup): fewer words,
+              the heading in the Studio's display face. */}
+          <p className="mb-3 font-display text-[22px] font-bold text-[#151517]">
             Paste a listing link
-          </p>
-          <p className="mb-3 text-[12.5px] leading-[1.4] text-spark-ink-muted">
-            We read the address, price, beds, baths and photos, and write the {blogOnly ? "article" : "tour"} for you.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
@@ -523,24 +522,21 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
             {/* Only these two import from the live server (2026-10-17): Realtor.com,
                 Homes.com and BoldTrail sites refuse it. Said up front so nobody
                 waits on an import that cannot work. */}
-            Only use a Zillow or Redfin link — others coming soon.
+            Zillow or Redfin. Brings in the photos, price, beds and baths.
           </p>
         </div>
 
         {/* The other two ways in, kept quiet: they are for the listings a link
             cannot reach, not the common case. */}
+        <div className="grid grid-cols-2 gap-2.5">
         <button
+          type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-2.5 w-full px-4 py-3 rounded-xl border-2 border-dashed border-slate-200 hover:border-primary-300 hover:bg-primary-50/30 transition-all text-sm font-medium text-slate-600 hover:text-primary-600"
+          title="PDF, MLS export, Word or CSV, up to 4 MB"
+          className="flex flex-col items-center justify-center gap-0.5 rounded-xl border-[1.5px] border-dashed border-[#ecdcbd] bg-[#fffdf8] px-3 py-3 text-[14.5px] font-semibold text-spark-ink-soft transition-colors hover:border-[#D4A24C]"
         >
-          <Upload size={16} />
-          <span className="flex-1 text-left">
-            Upload file
-            <span className="block text-xs text-slate-400 font-normal mt-0.5">
-              PDF, MLS export, Word, CSV · up to 4 MB
-            </span>
-          </span>
-          <ArrowRight size={14} className="text-slate-400" />
+          <span className="flex items-center gap-2"><Upload size={16} /> Upload a file</span>
+          <span className="text-[11.5px] font-normal text-spark-ink-faint">PDF, MLS, Word, CSV</span>
         </button>
         <input
           ref={fileInputRef}
@@ -554,12 +550,13 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
         />
 
         <button
+          type="button"
           onClick={handleManual}
-          className="flex items-center gap-2.5 w-full px-4 py-3 rounded-xl border-2 border-dashed border-slate-200 hover:border-primary-300 hover:bg-primary-50/30 transition-all text-sm font-medium text-slate-600 hover:text-primary-600"
+          className="flex items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-[#ecdcbd] bg-[#fffdf8] px-3 py-3 text-[14.5px] font-semibold text-spark-ink-soft transition-colors hover:border-[#D4A24C]"
         >
-          <PencilLine size={16} />
-          Enter listing details manually
+          <PencilLine size={16} /> Type it in
         </button>
+        </div>
 
         {/* ── Photos, demoted ──
             These are the b-roll your narrated tour is SHOWN over — not the
@@ -570,17 +567,17 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
             A row per photo rather than a four-column grid: at that size a
             tile carried a number, a delete and two arrows in about a hundred
             square pixels, and they collided. */}
-        <div>
+        <div className="rounded-2xl border-[1.5px] border-[#ecdcbd] bg-[#fffdf8] p-4">
           {viewer}
-          <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Listing photos{" "}
-            <span className="font-normal normal-case tracking-normal text-slate-400">
+          <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="font-display text-[22px] font-bold text-[#151517]">
+            Photos{" "}
+            <span className="font-sans text-[14px] font-medium text-spark-ink-faint">
               {/* The article is written from the details, not the pictures;
                   on the blog route they only matter if it becomes a video. */}
               {blogOnly
-                ? "· optional · only used if you turn the article into a video later"
-                : "· the b-roll your tour plays over · usually filled by the import above"}
+                ? "· optional, for a video later"
+                : `· ${listing.photoUrls.length} of ${MAX_LISTING_PHOTOS}`}
             </span>
           </p>
           {addPhotosTop}
@@ -652,7 +649,7 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
                 <>
                   <ImageIcon size={16} />
                   {listing.photoUrls.length === 0
-                    ? `Add photos (up to ${MAX_LISTING_PHOTOS})`
+                    ? "Photos come in with the link · or add your own"
                     : `Add more (${MAX_LISTING_PHOTOS - listing.photoUrls.length} slots left)`}
                 </>
               )}
@@ -678,29 +675,6 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
           )}
         </div>
 
-        <div className="p-3 bg-spark-blue/10 border border-spark-blue/20 rounded-xl">
-          <p className="text-xs text-spark-blue leading-relaxed">
-            {/* Was "60–90 second", which stopped being true when listing
-                scripts moved onto the same word budgets as every other script
-                in the app. Read from RENDERED_SCRIPT_LENGTHS so it cannot go
-                stale again the next time those change. */}
-            <strong>What happens next:</strong>{" "}
-            {blogOnly ? (
-              <>
-                We import the listing details, then write a property article to Fair Housing
-                guidelines, plus the title, description and hashtags to go with it.
-              </>
-            ) : (
-              <>
-                We import the listing details, then use AI to write a property tour voiceover script
-                written to Fair Housing guidelines. Up to{" "}
-                {ceilMinutesFor(RENDERED_SCRIPT_LENGTHS[0].words)} minutes, or{" "}
-                {ceilMinutesFor(RENDERED_SCRIPT_LENGTHS[1].words)} if you pick Longform to read on camera, plus the
-                titles, hashtags and blog post that go with it.
-              </>
-            )}
-          </p>
-        </div>
       </div>
     );
   }
