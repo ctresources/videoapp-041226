@@ -1,5 +1,6 @@
 /**
- * The Content Calendar's data — videos scheduled to publish, and cancelling one.
+ * Spark Calendar's data — videos scheduled to publish and videos already
+ * posted, and cancelling a scheduled one.
  *
  * This used to read the Blotato schedule and nothing else, and returned an
  * empty list to anyone without a Blotato key — which was everyone, so the
@@ -16,7 +17,12 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-// GET — everything waiting to go out.
+// GET — everything waiting to go out, and (since 2026-12-15) everything that
+// already went out, so Spark Calendar shows posted videos too. It used to
+// return scheduled rows only, and "Publish now" posts never have a schedule,
+// so the calendar stayed empty for someone posting every day.
+const POSTED_WINDOW_DAYS = 400;
+
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -74,36 +80,49 @@ export async function GET() {
     }
   }
 
+  const since = new Date(Date.now() - POSTED_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const { data: rows } = await admin
     .from("social_posts")
-    .select("id, platform, scheduled_at, post_status, caption, platform_post_id, video_title, upload_request_id")
+    .select("id, video_id, platform, scheduled_at, posted_at, created_at, post_status, caption, platform_post_id, post_url, video_title, upload_request_id")
     .eq("user_id", user.id)
-    .eq("post_status", "scheduled")
-    .not("scheduled_at", "is", null)
-    .order("scheduled_at", { ascending: true });
+    .or(`post_status.eq.scheduled,and(post_status.eq.posted,created_at.gte."${since}")`)
+    .order("created_at", { ascending: true })
+    .limit(3000);
 
   type Row = {
-    id: string; platform: string; scheduled_at: string; post_status: string;
-    caption: string | null; platform_post_id: string | null; video_title: string | null;
-    upload_request_id: string | null;
+    id: string; video_id: string | null; platform: string; scheduled_at: string | null;
+    posted_at: string | null; created_at: string; post_status: string;
+    caption: string | null; platform_post_id: string | null; post_url: string | null;
+    video_title: string | null; upload_request_id: string | null;
   };
   const all = (rows ?? []) as Row[];
-  const posts = all.map((row) => ({
-    id: row.id,
-    platform: row.platform,
-    scheduledAt: row.scheduled_at,
-    status: row.post_status,
-    caption: row.caption ?? undefined,
-    videoTitle: row.video_title ?? undefined,
-    videoUrl: row.platform === "youtube" && row.platform_post_id ? `https://youtu.be/${row.platform_post_id}` : undefined,
-    // Platforms scheduled in the same publish are one job, and cancel
-    // together. Named here so the Cancel button can say so before it is pressed.
-    alsoCancels: row.upload_request_id
-      ? all
-          .filter((o) => o.id !== row.id && o.upload_request_id === row.upload_request_id)
-          .map((o) => partnerPlatform(o.platform)?.label ?? o.platform)
-      : [],
-  }));
+  const scheduled = all.filter((r) => r.post_status === "scheduled");
+  const posts = all.flatMap((row) => {
+    // A scheduled post sits on its scheduled time; a posted one on when it
+    // actually went out.
+    const when = row.post_status === "scheduled"
+      ? row.scheduled_at
+      : row.posted_at ?? row.scheduled_at ?? row.created_at;
+    if (!when) return [];
+    return [{
+      id: row.id,
+      videoId: row.video_id ?? undefined,
+      platform: row.platform,
+      scheduledAt: when,
+      status: row.post_status,
+      caption: row.caption ?? undefined,
+      videoTitle: row.video_title ?? undefined,
+      videoUrl: row.post_url
+        ?? (row.platform === "youtube" && row.platform_post_id ? `https://youtu.be/${row.platform_post_id}` : undefined),
+      // Platforms scheduled in the same publish are one job, and cancel
+      // together. Named here so the Cancel button can say so before it is pressed.
+      alsoCancels: row.post_status === "scheduled" && row.upload_request_id
+        ? scheduled
+            .filter((o) => o.id !== row.id && o.upload_request_id === row.upload_request_id)
+            .map((o) => partnerPlatform(o.platform)?.label ?? o.platform)
+        : [],
+    }];
+  });
 
   return NextResponse.json({ posts });
 }
