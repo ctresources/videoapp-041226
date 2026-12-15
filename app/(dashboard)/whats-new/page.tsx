@@ -1,4 +1,4 @@
-import { ArrowRight, Lock, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Lock, Sparkles } from "lucide-react";
 import { canAccessFeature, isPaidLevel, UPGRADE_HREF } from "@/lib/access";
 import { getServerAccess } from "@/lib/access-server";
 import { whatsNewItems, type WhatsNewItem } from "@/lib/data/whats-new";
@@ -18,6 +18,25 @@ export const dynamic = "force-dynamic";
 function formatDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00Z`);
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+// Weeks run Sunday to Saturday, like My Sparks (2026-12-14, the owner).
+function weekStartOf(iso: string): number {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - d.getUTCDay());
+  return d.getTime();
+}
+
+function weekLabel(key: number): { label: string; dates: string } {
+  const s = new Date(key);
+  const e = new Date(key + 6 * 86_400_000);
+  const md = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const year = s.getUTCFullYear() !== new Date().getUTCFullYear() ? `, ${s.getUTCFullYear()}` : "";
+  const range = `${md(s)} – ${s.getUTCMonth() === e.getUTCMonth() ? e.getUTCDate() : md(e)}${year}`;
+  const thisWeek = weekStartOf(new Date().toISOString().slice(0, 10));
+  if (key === thisWeek) return { label: "This week", dates: range };
+  if (key === thisWeek - 7 * 86_400_000) return { label: "Last week", dates: range };
+  return { label: range, dates: "" };
 }
 
 function UpdateCard({ item, paid }: { item: WhatsNewItem; paid: boolean }) {
@@ -82,6 +101,13 @@ export default async function WhatsNewPage() {
   const { level } = await getServerAccess();
   const paid = isPaidLevel(level) && canAccessFeature(level, "whats_new_details");
 
+  const byWeek = new Map<number, WhatsNewItem[]>();
+  for (const item of whatsNewItems) {
+    const key = weekStartOf(item.releaseDate);
+    byWeek.set(key, [...(byWeek.get(key) ?? []), item]);
+  }
+  const weeks = Array.from(byWeek.entries()).sort((a, b) => b[0] - a[0]);
+
   return (
     <div className="w-full">
       <MarkWhatsNewSeen />
@@ -99,11 +125,27 @@ export default async function WhatsNewPage() {
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {whatsNewItems.map((item) => (
-          <UpdateCard key={item.id} item={item} paid={paid} />
-        ))}
-      </div>
+      {weeks.map(([key, items], i) => {
+        const { label, dates } = weekLabel(key);
+        return (
+          // Only the newest week open; the rest wait to be tapped.
+          <details key={key} open={i === 0} className="group mb-3 overflow-hidden rounded-2xl border border-spark-rule bg-white">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-spark-amber-tint/40 [&::-webkit-details-marker]:hidden">
+              <ChevronDown size={16} className="shrink-0 -rotate-90 text-slate-400 transition-transform group-open:rotate-0" />
+              <h2 className="text-[17px] font-semibold text-spark-ink">{label}</h2>
+              {dates && <span className="text-sm text-slate-500">{dates}</span>}
+              <span className="ml-auto rounded-full bg-[#fbeed8] px-2.5 py-0.5 text-xs font-semibold text-spark-amber">
+                {items.length} update{items.length === 1 ? "" : "s"}
+              </span>
+            </summary>
+            <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2 xl:grid-cols-3">
+              {items.map((item) => (
+                <UpdateCard key={item.id} item={item} paid={paid} />
+              ))}
+            </div>
+          </details>
+        );
+      })}
 
       {!paid && (
         <div className="mt-8 rounded-2xl border border-spark-rule bg-spark-amber-tint p-6 text-center">
