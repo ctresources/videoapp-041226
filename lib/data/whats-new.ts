@@ -103,9 +103,9 @@ const ITEMS: WhatsNewItem[] = [
   },
   {
     id: "two-plans",
-    title: "Two Simple Plans, With Unlimited AI Avatar in Circle",
+    title: "Two Simple Plans, With an AI Avatar in Circle Video Every Day",
     description:
-      "Creator is $99 with 4 AI videos a month. Producer is $149 with 4 Full AI Avatar videos plus unlimited AI Avatar in Circle videos, up to 1 a day. Recording yourself on camera never uses your videos.",
+      "Creator is $99 with 4 AI videos a month. Producer is $149 with 4 Full AI Avatar videos plus a new AI Avatar in Circle video every day. Recording yourself on camera never uses your videos.",
     releaseDate: "2026-11-22",
     howItWorksAnchor: "step-11",
     badge: "NEW",

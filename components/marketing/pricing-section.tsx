@@ -38,9 +38,11 @@ export const pricingTiers = [
     positioning: "Post Every Day",
     description: "For agents ready to be everywhere in their market.",
     badge: "Recommended for Growing Agents" as string | null,
-    main: { title: "Unlimited AI Avatar in Circle videos", sub: "Up to 1 a day, up to 2 minutes each" },
+    main: { title: "4 Full AI Avatar videos a month", sub: "Up to 2 minutes each" },
     highlights: [
-      "4 Full AI Avatar videos a month",
+      // One circle video a day is included; another that day uses one of the 4
+      // (lib/plan-limits.ts CIRCLE_DAILY_LIMIT). Not "unlimited": the owner's call 2026-12-15.
+      "A new AI video of you every day: your avatar in a circle, up to 2 minutes",
       "Publish to YouTube + every platform",
       "A free Agent Intro video every month",
     ],
@@ -65,7 +67,7 @@ const SHARED = [
  * `false` is not, and a string is what that plan gets.
  */
 const COMPARISON: { feature: string; values: [boolean | string, boolean | string] }[] = [
-  { feature: "AI Avatar in Circle videos (up to 2 minutes)", values: ["Counts in your 4", "Unlimited, up to 1 a day"] },
+  { feature: "AI Avatar in Circle videos (up to 2 minutes)", values: ["Counts in your 4", "1 every day, included"] },
   { feature: "Full AI Avatar videos a month (up to 2 minutes, automatic b-roll)", values: ["4", "4"] },
   { feature: "AutoSparks: 3 posts drafted for you every week, ready to approve", values: [true, true] },
   // The Agent Intro (2026-10-23, the owner's call).

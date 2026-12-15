@@ -47,13 +47,13 @@ const PLANS = [
     name: "Producer",
     price: 149,
     videos: 4,
-    blurb: "4 Full AI Avatar + unlimited in Circle",
+    blurb: "4 Full AI Avatar + 1 in Circle every day",
     highlighted: true,
     features: [
-      "Unlimited AI Avatar in Circle videos — up to 1 a day",
+      "4 Full AI Avatar videos/month — up to 2 minutes each, with automatic b-roll",
+      "A new AI Avatar in Circle video every day",
       // Producer only since 2026-12-04 (DIGITAL_TWIN_TIERS).
       "Your Digital Twin: a video avatar made from a short clip of you",
-      "4 Full AI Avatar videos/month — up to 2 minutes each, with automatic b-roll",
       "A free Agent Intro video every month",
       "AutoSparks — 3 posts drafted for you every week, ready to approve",
       "MLS listing videos — paste a listing link, get a finished property tour",
@@ -146,7 +146,7 @@ export default async function BillingPage({
   // A Producer from before 2026-11-22 keeps their 7.
   const planVideos = videosPerMonth(currentTier, profile?.plan_videos_override) || currentPlan?.videos || 0;
   const planBlurb = currentTier === "agent" && planVideos !== currentPlan?.videos
-    ? `${planVideos} Full AI Avatar + unlimited in Circle`
+    ? `${planVideos} Full AI Avatar + 1 in Circle every day`
     : currentPlan?.blurb;
   // The plans on offer, plus Influencer only for an account already on it.
   const plansShown = PLANS.filter((p) => p.key !== "pro" || currentTier === "pro");
@@ -321,7 +321,7 @@ export default async function BillingPage({
                   : "Plan videos reset each billing period · add-on videos you purchase never expire"}
               </p>
               {hasUnlimitedCircle(currentTier, profile?.plan_perks) && (
-                <p className="text-xs font-semibold text-slate-600 mt-1">Plus unlimited AI Avatar in Circle, up to 1 a day</p>
+                <p className="text-xs font-semibold text-slate-600 mt-1">Plus a new AI Avatar in Circle video every day</p>
               )}
             </div>
             {/* Camera recordings */}

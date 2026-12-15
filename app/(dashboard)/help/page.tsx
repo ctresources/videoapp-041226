@@ -509,8 +509,8 @@ function FullGuide() {
               shows your plan, when it renews, and what you have left this month.
               <span className="block mt-1.5">
                 Creator includes <strong>4 videos</strong> a month. Producer includes{" "}
-                <strong>4 Full AI Avatar</strong> videos plus <strong>unlimited AI Avatar in Circle</strong>,
-                up to 1 a day (another that day uses one of your videos). Each is up to 2 minutes, and
+                <strong>4 Full AI Avatar</strong> videos plus a new <strong>AI Avatar in Circle</strong> video
+                every day (another that day uses one of your videos). Each is up to 2 minutes, and
                 the monthly videos reset each billing month. Blog
                 posts, camera recordings and AutoSparks drafts don&apos;t use any. Need more?{" "}
                 <strong>Buy More Videos</strong> adds one video for $25, and bought videos never expire;

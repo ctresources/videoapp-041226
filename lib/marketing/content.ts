@@ -296,7 +296,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
 export const PRICING_FAQS: Faq[] = [
   { q: "Is there a contract?", a: "No. Plans are billed monthly and you can cancel anytime." },
   // Replaced "short vs long" on 2026-11-13, when long AI videos were retired.
-  { q: "How many videos do I get?", a: "Creator includes 4 AI videos a month. Producer includes 4 Full AI Avatar videos plus unlimited AI Avatar in Circle videos, up to 1 a day. Each is up to 2 minutes. Recording yourself on camera, up to 15 minutes, never uses one." },
+  { q: "How many videos do I get?", a: "Creator includes 4 AI videos a month. Producer includes 4 Full AI Avatar videos plus a new AI video of you every day, with your avatar in a circle. Each is up to 2 minutes. Recording yourself on camera, up to 15 minutes, never uses one." },
   { q: "What if I need more videos one month?", a: "Add them anytime for $25 each. Add-on videos never expire, so they're non-refundable." },
   { q: "What's unlimited?", a: "Blog posts, camera recordings and screen recordings are unlimited on every paid plan, and photo reels don't use any of your monthly videos." },
   { q: "Can I try it free?", a: "Yes. Sign up free and make your first AI video, no credit card needed." },
@@ -328,7 +328,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
   {
     title: "Plans and pricing",
     items: [
-      { q: "How much does SparkReels cost?", a: "Creator is $99 a month with 4 AI videos. Producer is $149 with 4 Full AI Avatar videos plus unlimited AI Avatar in Circle videos, up to 1 a day. Both include unlimited blog posts, camera recordings and AutoSparks." },
+      { q: "How much does SparkReels cost?", a: "Creator is $99 a month with 4 AI videos. Producer is $149 with 4 Full AI Avatar videos plus a new AI video of you every day, with your avatar in a circle. Both include unlimited blog posts, camera recordings and AutoSparks." },
       { q: "Can I cancel anytime?", a: "Yes. There's no contract; plans are billed monthly." },
       { q: "What are add-on videos?", a: "Extra videos you buy when you need them, $25 each. They never expire." },
       { q: "Do you have an affiliate program?", a: "Yes, for active paid subscribers. Sign in, apply on the Affiliates page, and earn a commission when agents you refer subscribe." },

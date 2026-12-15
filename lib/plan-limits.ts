@@ -7,8 +7,8 @@
  *
  * Two plans since 2026-11-22 (the owner's approved pricing):
  *   Creator  $99:  4 AI videos a month, any style.
- *   Producer $149: 4 Full AI Avatar videos a month, plus unlimited AI Avatar
- *                  in Circle videos, up to 1 a day.
+ *   Producer $149: 4 Full AI Avatar videos a month, plus one AI Avatar in
+ *                  Circle video a day (sold as "every day", not "unlimited").
  * Influencer ("pro") is off the pricing page; nobody pays for it today, and
  * the tier keeps working for the owner's admin accounts and any old link.
  */

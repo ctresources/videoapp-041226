@@ -28,7 +28,7 @@ export const PAID_PLANS_ONLY: string[] = [
   "Email it (sending a video by email) and the newsletter",
   "AutoSparks: weekly drafts, Halo sites, email drafts and seller updates",
   "Posting to Facebook, Instagram, LinkedIn, TikTok, Google Business and the other accounts (Creator posts to YouTube plus 3 others; Producer to all)",
-  "Unlimited AI Avatar in Circle videos, up to 1 a day (Producer)",
+  "A new AI Avatar in Circle video every day (Producer; another that day uses one of the 4)",
   "CRM: BoldTrail and GoHighLevel",
   "Spark Insights and Spark Calendar",
   "The Affiliate Program",

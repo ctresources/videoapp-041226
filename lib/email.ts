@@ -1275,7 +1275,7 @@ export async function sendWelcomeEmail({ email, name, tier, affiliate }: {
 
   const monthly = [
     `${videoCount} ${circle ? "Full AI Avatar" : "AI"} videos, up to 2 minutes each`,
-    circle ? "Unlimited AI Avatar in Circle videos, up to 1 a day" : null,
+    circle ? "A new AI Avatar in Circle video every day" : null,
     "Unlimited blog posts and camera recordings",
     "AutoSparks: 3 posts drafted for you, ready every Monday",
     introLine,
