@@ -764,7 +764,6 @@ function VideosContent() {
     (weekMap.get(k) ?? weekMap.set(k, { videos: [], blogs: [] }).get(k)!).blogs.push(d);
   }
   const weeks = Array.from(weekMap.entries()).sort((x, y) => y[0] - x[0]).map(([key, w]) => ({ key, ...w }));
-  const lastWeekKey = (() => { const d = new Date(weekStartOf(new Date().toISOString())); d.setDate(d.getDate() - 7); return d.getTime(); })();
 
   const itemSections = [
     {
@@ -1483,13 +1482,13 @@ function VideosContent() {
            together under the week they were made, newest first. This week
            and last week open; older weeks are one row each until tapped. */
         <div className="mb-6">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
             {(["all", "videos", "blogs"] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setSparkFilter(f)}
-                className={`rounded-full border px-3.5 py-1 text-[13px] font-medium ${sparkFilter === f ? "border-spark-ink bg-spark-ink text-white" : "border-spark-rule bg-white text-spark-ink hover:border-spark-amber"}`}
+                className={`rounded-full border px-7 py-2.5 text-[18px] font-semibold ${sparkFilter === f ? "border-spark-ink bg-spark-ink text-white" : "border-spark-rule bg-white text-spark-ink hover:border-spark-amber"}`}
               >
                 {f === "all" ? "All" : f === "videos" ? "Videos" : "Blogs"}
               </button>
@@ -1497,21 +1496,20 @@ function VideosContent() {
             {!pickingPosts && !selecting && (
               <div className="ml-auto flex items-center gap-1.5">
                 {blogItems.length >= 2 && (
-                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => { stopSelecting(); setPickingPosts(true); setPickedPosts([]); }}>
-                    <Mail size={13} /> Make a newsletter
+                  <Button variant="outline" className="gap-2 px-5 py-2.5 text-[17px]" onClick={() => { stopSelecting(); setPickingPosts(true); setPickedPosts([]); }}>
+                    <Mail size={18} /> Make a newsletter
                   </Button>
                 )}
                 <Button
-                  size="sm"
                   variant="outline"
-                  className="gap-1.5"
+                  className="gap-2 px-5 py-2.5 text-[17px]"
                   onClick={() => {
                     // What the filter shows is what gets ticked.
                     const kind = sparkFilter === "blogs" || videos.length === 0 ? "blogs" : "videos";
                     setPickingPosts(false); setPickedPosts([]); setSelecting(kind); setSelected([]);
                   }}
                 >
-                  <ListChecks size={13} /> Select
+                  <ListChecks size={18} /> Select
                 </Button>
               </div>
             )}
@@ -1524,7 +1522,8 @@ function VideosContent() {
               .filter((w) => w.vids.length > 0 || w.posts.length > 0);
             return shown.map((w, i) => {
               const open = openWeeks[w.key] ?? (
-                i === 0 || w.key >= lastWeekKey
+                // Only the newest week open (2026-12-14, the owner); the rest wait to be tapped.
+                i === 0
                 || w.videos.some((v) => v.id === highlightId || v.render_status === "rendering" || v.render_status === "pending" || v.render_status === "storing")
               );
               const { label, dates } = weekLabel(w.key);
