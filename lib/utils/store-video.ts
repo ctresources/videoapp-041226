@@ -7,6 +7,7 @@ import { ensureFaststart } from "@/lib/utils/faststart";
 import { transcribeToSrt } from "@/lib/utils/srt";
 import { makeSceneClips, pickMovingScenes, planScenes, planScenesForBeats, SCENES_MIN } from "@/lib/api/scene-clips";
 import { beatsFromSrt } from "@/lib/utils/script-beats";
+import { matchPhotosToSentences } from "@/lib/utils/photo-sort";
 import { recentBroll } from "@/lib/video/recent-broll";
 import { captionLanguageFor } from "@/lib/api/writer-rules";
 import { lineIsWaiting } from "@/lib/video/render-queue";
@@ -376,7 +377,14 @@ export async function storeVideoDetailed(
     // video each hold about 8 seconds and none comes round twice.
     const spoken = clips.length === 0 && photos.length > 0 ? srtEndSeconds(srt ?? opts.cachedSrt ?? null) : 0;
     const hold = spoken > 0 ? Math.max(4, spoken / photos.length) : 0;
-    let broll: BackgroundItem[] = cutToWords ?? [
+    // Each photo under the sentence it shows (2026-12-15, the owner's ask),
+    // when the photos are the whole background. Falls back to the even spread.
+    let matchedToWords: BackgroundItem[] | null = null;
+    if (!cutToWords && clips.length === 0 && photos.length > 1 && spoken > 0) {
+      matchedToWords = await photosUnderSentences(videoId, photos, (srt ?? opts.cachedSrt) as string);
+      if (matchedToWords) await mergeMetadata(admin, videoId, { photos_matched: matchedToWords.length });
+    }
+    let broll: BackgroundItem[] = cutToWords ?? matchedToWords ?? [
       ...photos.map((url) => (hold ? { url, kind: "photo" as const, seconds: hold } : { url, kind: "photo" as const })),
       ...clips.map((c) => ({ ...c, kind: "clip" as const })),
     ];
@@ -687,6 +695,39 @@ const MOVING_SCENES = 6;
  * arriving and the video being shown, and every second here is one the agent
  * spends looking at "rendering".
  */
+/**
+ * The listing photos, each under the sentence it shows (2026-12-15). The
+ * narration is cut into sentences as the scenes are (3.5 to 8 seconds), a
+ * photo is picked for each (matchPhotosToSentences), and it holds from where
+ * its sentence starts to where the next one does, so the times add up to the
+ * whole video. The same photo twice in a row is one longer hold. Null on any
+ * failure: the caller keeps the even spread.
+ */
+async function photosUnderSentences(videoId: string, photos: string[], srt: string): Promise<BackgroundItem[] | null> {
+  try {
+    const beats = beatsFromSrt(srt, 3.5, 24, 8);
+    if (beats.length < 2) return null;
+    const picks = await matchPhotosToSentences(photos, beats.map((b) => b.text));
+    if (!picks) return null;
+    const end = srtEndSeconds(srt) + 0.5;
+    const out: BackgroundItem[] = [];
+    beats.forEach((b, i) => {
+      const from = i === 0 ? 0 : b.start;
+      const to = i + 1 < beats.length ? beats[i + 1].start : Math.max(end, b.end + 0.5);
+      const seconds = Math.max(0.5, to - from);
+      const url = photos[picks[i]];
+      const last = out[out.length - 1];
+      if (last && last.url === url && last.seconds) last.seconds += seconds;
+      else out.push({ url, kind: "photo", seconds });
+    });
+    console.log(`[store-video] ${videoId}: ${beats.length} sentence(s) matched to ${new Set(picks).size} of ${photos.length} photo(s)`);
+    return out;
+  } catch (err) {
+    console.warn(`[store-video] ${videoId}: photo matching skipped:`, err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
 /** When the last caption ends, in seconds; 0 when there are no captions. */
 function srtEndSeconds(srt: string | null): number {
   if (!srt) return 0;

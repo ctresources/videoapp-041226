@@ -94,6 +94,56 @@ Return ONLY JSON: {"photos":[{"n":1,"label":"front","quality":4,"junk":false,"wh
 }
 
 /**
+ * Which listing photo goes under which spoken sentence (2026-12-15, the
+ * owner's ask). A listing video's photos used to play in gallery order, each
+ * for an equal share, so "a fireplace in the family room" played over the
+ * front of the house. Gemini looks at the photos and reads the sentences and
+ * picks one photo per sentence: what it talks about, the front of the home on
+ * the opening line, each photo once before any is used again.
+ *
+ * Returns a 0-based photo index per sentence, or null when it can't, and the
+ * caller keeps the even spread.
+ */
+export async function matchPhotosToSentences(urls: string[], sentences: string[]): Promise<number[] | null> {
+  if (!geminiKey() || urls.length < 2 || sentences.length < 2) return null;
+  const list = urls.slice(0, 24);
+  const parts = await Promise.all(list.map(smallPart));
+  const seen = list.map((u, i) => ({ i, part: parts[i] })).filter((x) => x.part);
+  if (seen.length < 2) return null;
+  const content: GeminiPart[] = [];
+  seen.forEach((x, k) => {
+    content.push({ text: `Photo ${k + 1}:` });
+    content.push(x.part as GeminiPart);
+  });
+  content.push({
+    text: `These are the photos of one home for sale. An agent narrates a video tour of it, one sentence at a time, and one photo is shown behind each sentence:
+${sentences.map((s, k) => `Sentence ${k + 1}: ${s.replace(/\s+/g, " ").trim().slice(0, 300)}`).join("\n")}
+
+For every sentence, pick the photo that best shows what that sentence is about (a room, feature or part of the home it names).
+Rules:
+- Sentence 1 gets the best front-of-home exterior photo, if there is one.
+- Use each photo at most once until every photo has been used; only then may one repeat.
+- A sentence that names nothing visible (the price, a call to action, the agent's phone number) gets a good photo not used yet, keeping a natural tour order.
+- Never put the same photo on two sentences in a row.
+Return ONLY JSON: {"picks":[{"sentence":1,"photo":3}]}`,
+  });
+  const out = await geminiJson<{ picks?: { sentence?: number; photo?: number }[] }>({
+    parts: content, temperature: 0.1, timeoutMs: 30_000, label: "photo-match",
+  });
+  if (!out?.picks?.length) return null;
+  void countGemini("photo_matches");
+  const bySentence = new Map(out.picks.map((p) => [Number(p.sentence), Number(p.photo)]));
+  const picks: number[] = [];
+  for (let k = 0; k < sentences.length; k++) {
+    const n = bySentence.get(k + 1);
+    // A missing or out-of-range pick means the answer can't be trusted whole.
+    if (!n || n < 1 || n > seen.length) return null;
+    picks.push(seen[n - 1].i);
+  }
+  return picks;
+}
+
+/**
  * Screens the pictures pulled off an article or other web page (2026-12-08,
  * the owner's ask).
  *
