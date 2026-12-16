@@ -108,7 +108,17 @@ If the sentences don't have what this card needs, return {"none": true}.`,
   );
 }
 
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/["“”]/g, "").trim().slice(0, max) : "");
+/**
+ * Shortened at a word, not through one (2026-12-16): "1,808 square feet" at
+ * 16 characters read "1,808 square fee" on the owner's video.
+ */
+const str = (v: unknown, max: number) => {
+  if (typeof v !== "string") return "";
+  const t = v.replace(/["“”]/g, "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max + 1).lastIndexOf(" ");
+  return (cut >= Math.ceil(max / 2) ? t.slice(0, cut) : t.slice(0, max)).replace(/[\s,;:–—-]+$/, "");
+};
 /** A number from the model: 6.2, "6.2", "$415,000" or "4%"; NaN when none. */
 const num = (v: unknown) => {
   if (v === null || v === undefined || v === "") return NaN;
@@ -174,7 +184,8 @@ function cleanPlan(kind: Exclude<CardKind, "name">, raw: Record<string, unknown>
     }
     case "stat": {
       const items = list(raw.items, (o) => {
-        const value = str(o.value, 16);
+        // Room for "1,818 square feet"; fitSize shrinks it to the card.
+        const value = str(o.value, 22);
         return /\d/.test(value) ? { label: str(o.label, 30), value, change: str(o.change, 36), at: at(o.at) } : null;
       }, 1, 4);
       return items ? { kind, items } : null;

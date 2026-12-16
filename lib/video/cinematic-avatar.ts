@@ -101,8 +101,15 @@ const norm = (w: string) => w.toLowerCase().replace(/[^a-z0-9]/g, "");
  * Where the line ends in a shot, in seconds, from a transcript of the shot.
  *
  * The line's last word, found nearest the place it should be (a shot that
- * added words after the line has them after it). Failing that, the word at
- * the line's length. With no transcript, the line's length at the usual pace.
+ * added words after the line has them after it). Failing that, the last word
+ * the shot says: the shot is told to stop after the line, and counting to
+ * the line's length cut "the things you love" before "love" and "the
+ * Turnpike nearby" before "nearby" (2026-12-16), because "$425,000" is said
+ * as more words than it is written. With no transcript, the line's length
+ * at the usual pace.
+ *
+ * Half a second after the word, never into a word the shot added after it:
+ * a transcript's last word often ends a little before the sound does.
  */
 export function speechEnd(
   transcript: { word: string; start: number; end: number }[],
@@ -119,10 +126,9 @@ export function speechEnd(
     if (norm(w.word) !== last) return;
     if (best < 0 || Math.abs(j - (n - 1)) < Math.abs(best - (n - 1))) best = j;
   });
-  const j = best >= 0 ? best : Math.min(n - 1, transcript.length - 1);
-  // A beat after the word, but never into a word the shot added after it.
+  const j = best >= 0 ? best : transcript.length - 1;
   const next = transcript[j + 1];
-  return cap(Math.min(transcript[j].end + 0.3, next ? Math.max(transcript[j].end, next.start - 0.02) : Infinity));
+  return cap(Math.min(transcript[j].end + 0.5, next ? Math.max(transcript[j].end, next.start - 0.02) : Infinity));
 }
 
 /** A place as it may be shown and sent: short, one line, no quotes. */
