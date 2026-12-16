@@ -53,6 +53,12 @@ const NOT_THE_PROPERTY = new RegExp([
   // kind of wrong picture.
   /zillowstatic\.com\/.*-h_[a-z]{1,2}\.(?:jpe?g|webp|png)/.source,
   /mortgageapi\.zillow\.com|getLenderProfileImage/.source,
+  // Zillow's own marketing art (2026-12-16): a 20-photo import carried three
+  // cartoons (cash and coins, a couple touring, someone at a laptop) from the
+  // "buyer education" and touring boxes. They live on Zillow's WordPress
+  // ("bedrock") and its brand asset library, never on photos.zillowstatic.com
+  // where every listing photo is, and each one cost a real photo its slot.
+  /zillowstatic\.com\/bedrock\/|digitalassets\.zillowgroup\.com/.source,
   // BoldTrail (kvCORE) agent websites (2026-10-16): beside the listing photo
   // the page carries the brokerage's marketing-center logos, the agent and
   // team profile pictures, the Fair Housing badge and kvCORE's demo images.

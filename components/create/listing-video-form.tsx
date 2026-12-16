@@ -8,7 +8,7 @@ import { StepFooter } from "@/components/create/step-footer";
 import {
   Home, Loader2, ArrowRight, Link2, PencilLine, CheckCircle,
   X, BedDouble, Bath, Ruler, Calendar, DollarSign, Image as ImageIcon,
-  Upload, FileText, Camera, Trash2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Wand2, Maximize2, Plus,
+  Upload, FileText, Camera, Trash2, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Wand2, Maximize2, Plus, GripVertical,
 } from "lucide-react";
 import { PhotoViewer } from "@/components/create/photo-viewer";
 import type { ListingData } from "@/app/api/ai/scrape-listing/route";
@@ -365,6 +365,75 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
     });
   }
 
+  /**
+   * Drag a photo to a new place (2026-12-16, the owner's ask). The arrows stay
+   * for one-step nudges and for keyboards; this is for "photo 17 should open".
+   *
+   * Pointer events rather than HTML drag-and-drop, which phones don't do. A
+   * mouse can pick up the whole tile (it counts as a drag once it moves 6px,
+   * so a plain click still opens the viewer). A finger uses the grip handle:
+   * on the photo itself a swipe has to stay a scroll.
+   */
+  const photoDrag = useRef<{ from: number; over: number; x: number; y: number; active: boolean } | null>(null);
+  const [dragging, setDragging] = useState<{ from: number; over: number } | null>(null);
+  const dragJustEnded = useRef(false);
+
+  function photoDragProps(i: number, fromHandle: boolean) {
+    return {
+      onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+        if (e.button !== 0) return;
+        if (!fromHandle && e.pointerType !== "mouse") return;
+        // A tile's own buttons (delete, touch up, arrows) keep their clicks.
+        if (!fromHandle && (e.target as HTMLElement).closest("[data-no-drag]")) return;
+        photoDrag.current = { from: i, over: i, x: e.clientX, y: e.clientY, active: fromHandle };
+        if (fromHandle) {
+          // The handle sits inside the tile; the tile must not start a drag of its own.
+          e.stopPropagation();
+          e.preventDefault();
+          setDragging({ from: i, over: i });
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+      },
+      onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+        const d = photoDrag.current;
+        if (!d) return;
+        if (!d.active) {
+          if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+          d.active = true;
+          // Captured only now: capturing on press would send a plain click to
+          // the tile instead of the photo, and the viewer would never open.
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        const tile = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-photo-index]");
+        const at = tile ? Number(tile.getAttribute("data-photo-index")) : d.from;
+        d.over = Number.isFinite(at) ? at : d.from;
+        setDragging({ from: d.from, over: d.over });
+      },
+      onPointerUp: () => {
+        const d = photoDrag.current;
+        photoDrag.current = null;
+        if (d?.active) {
+          dragJustEnded.current = true;
+          setTimeout(() => { dragJustEnded.current = false; }, 0);
+          if (d.over !== d.from) movePhoto(d.from, d.over);
+        }
+        setDragging(null);
+      },
+      onPointerCancel: () => {
+        photoDrag.current = null;
+        setDragging(null);
+      },
+    };
+  }
+
+  /** Where a tile stands in a drag: picked up, or the place it would land. */
+  function dragLook(i: number): string {
+    if (!dragging) return "";
+    if (i === dragging.from) return " opacity-40";
+    if (i === dragging.over) return " ring-2 ring-spark-amber ring-offset-1";
+    return "";
+  }
+
   function removePhoto(index: number) {
     setListing((l) => ({
       ...l,
@@ -586,16 +655,29 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
           {listing.photoUrls.length > 0 && (
             <div className="mb-2 flex flex-col gap-1.5">
               {listing.photoUrls.map((url, i) => (
-                <div key={`${url}-${i}`} className="flex items-center gap-2">
+                <div
+                  key={`${url}-${i}`}
+                  data-photo-index={i}
+                  className={`flex items-center gap-2 rounded-lg select-none${dragLook(i)}`}
+                  {...photoDragProps(i, false)}
+                >
+                  <span
+                    {...photoDragProps(i, true)}
+                    className="flex h-9 w-5 shrink-0 cursor-grab touch-none items-center justify-center text-slate-300 hover:text-slate-500 active:cursor-grabbing"
+                    aria-hidden="true"
+                    title="Drag to reorder"
+                  >
+                    <GripVertical size={15} />
+                  </span>
                   <span className="w-4 shrink-0 text-[11px] tabular-nums text-slate-400">{i + 1}</span>
                   <button
                     type="button"
-                    onClick={() => setViewAt(i)}
+                    onClick={() => { if (!dragJustEnded.current) setViewAt(i); }}
                     className="relative h-16 w-24 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-slate-200 sm:h-[84px] sm:w-32"
                     aria-label={`See photo ${i + 1} full size`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt={`Listing photo ${i + 1}`} className="h-full w-full object-cover" />
+                    <img src={url} alt={`Listing photo ${i + 1}`} draggable={false} className="h-full w-full object-cover" />
                     <span className="absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
                       <Maximize2 size={12} />
                     </span>
@@ -603,7 +685,7 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
                   <span className="min-w-0 flex-1 truncate text-[12px] text-slate-400">
                     {i === 0 ? (blogOnly ? "Cover photo" : "Opens the video") : `Photo ${i + 1}`}
                   </span>
-                  <div className="flex shrink-0 flex-col gap-0.5">
+                  <div data-no-drag className="flex shrink-0 flex-col gap-0.5">
                     <button
                       type="button"
                       onClick={() => movePhoto(i, i - 1)}
@@ -625,6 +707,7 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
                   </div>
                   <button
                     type="button"
+                    data-no-drag
                     onClick={() => removePhoto(i)}
                     className="ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-white active:bg-red-600"
                     aria-label={`Remove photo ${i + 1}`}
@@ -917,29 +1000,42 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
             {listing.photoUrls.map((url, i) => (
               <div
                 key={`${url}-${i}`}
-                className="relative aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group"
+                data-photo-index={i}
+                className={`relative aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group select-none${dragLook(i)}`}
+                {...photoDragProps(i, false)}
               >
                 <button
                   type="button"
-                  onClick={() => setViewAt(i)}
+                  onClick={() => { if (!dragJustEnded.current) setViewAt(i); }}
+                  draggable={false}
                   className="block h-full w-full cursor-zoom-in"
                   aria-label={`See photo ${i + 1} full size`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`Listing photo ${i + 1}`} className="w-full h-full object-cover" />
+                  <img src={url} alt={`Listing photo ${i + 1}`} draggable={false} className="w-full h-full object-cover" />
                 </button>
+                <span
+                  {...photoDragProps(i, true)}
+                  className="absolute top-1 left-1/2 z-10 flex h-7 w-9 -translate-x-1/2 cursor-grab touch-none items-center justify-center rounded-full bg-black/60 text-white active:cursor-grabbing"
+                  aria-hidden="true"
+                  title="Drag to reorder"
+                >
+                  <GripVertical size={14} className="rotate-90" />
+                </span>
                 <button
                   type="button"
+                  data-no-drag
                   onClick={() => removePhoto(i)}
                   className="absolute top-1 right-1 z-10 bg-black/70 hover:bg-red-500 text-white rounded-full p-1.5"
                   aria-label={`Remove photo ${i + 1}`}
                 >
                   <Trash2 size={12} />
                 </button>
-                <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">{i + 1}</span>
+                <span className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 bg-black/60 text-white text-[10px] font-medium px-1.5 py-0.5 rounded">{i + 1}</span>
                 {account?.paid && (
                   <button
                     type="button"
+                    data-no-drag
                     onClick={() => setTouchupAt(i)}
                     className="absolute top-1 left-1 z-10 bg-black/70 hover:bg-spark-amber text-white rounded-full p-1.5"
                     aria-label={`Touch up photo ${i + 1}`}
@@ -951,7 +1047,7 @@ export function ListingVideoForm({ onRecordYourself, onListingPhotos, blogOnly =
                 {/* Small tiles (a phone) let this row reach the delete button above it,
                     so a tap on delete moved the photo instead (2026-10-16). Delete sits
                     on top, and only the arrows themselves catch taps. */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between">
+                <div data-no-drag className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between">
                   <button
                     type="button"
                     onClick={() => movePhoto(i, i - 1)}
