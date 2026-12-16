@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StepFooter } from "@/components/create/step-footer";
-import { Upload, Loader2, X, Mic, Square, AlertCircle, Film, ChevronUp, ChevronDown, Link2, Images, Maximize2, Plus } from "lucide-react";
+import { Upload, Loader2, X, Mic, Square, AlertCircle, Film, ChevronUp, ChevronDown, Link2, Images, Maximize2, Plus, Music, PencilLine, MoveHorizontal, Sparkles } from "lucide-react";
 import { PhotoViewer } from "@/components/create/photo-viewer";
 import { PhotoPostDialog } from "@/components/social/PhotoPostDialog";
 import { VoicePickMicInSlot, type PickField } from "@/components/ui/voice-pick-mic";
@@ -42,6 +42,27 @@ const FORMATS = [
  * choosing before they wait for the render.
  */
 const LENGTHS = [7, 12, 30, 60] as const;
+const LENGTH_WORDS: Record<number, string> = { 7: "Quick", 12: "Punchy", 30: "A tour", 60: "Slow tour" };
+
+/* The form's boxes and choice tiles (2026-12-15 redesign, the owner's
+   approved mockup): four numbered boxes in place of one long column of
+   11px labels. */
+const BOX = "rounded-2xl border-[1.5px] border-[#ecdcbd] bg-[#fffdf8] p-4";
+const H2 = "mb-3 flex items-center gap-2 font-display text-[22px] font-bold text-[#151517]";
+const LBL = "mb-2 mt-4 text-[14px] font-semibold text-spark-ink-soft";
+const LBL_FIRST = "mb-2 text-[14px] font-semibold text-spark-ink-soft";
+const INPUT = "rounded-xl border-[1.5px] border-[#ecdcbd] bg-white px-3 py-2.5 text-[15px] text-spark-ink outline-none focus:border-spark-amber";
+const tile = (on: boolean) =>
+  `relative rounded-2xl border-[1.5px] px-3 py-3 text-center transition-colors ${
+    on ? "border-spark-amber bg-spark-amber-tint" : "border-[#ecdcbd] bg-white hover:border-[#D4A24C]"
+  }`;
+function Num({ n }: { n: number }) {
+  return (
+    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#151517] font-sans text-[14px] font-extrabold text-[#D4A24C]">
+      {n}
+    </span>
+  );
+}
 
 /**
  * How the photos move.
@@ -529,7 +550,7 @@ export function PhotoReelForm({
   ];
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <VoicePickMicInSlot
         fields={pickFields}
         disabled={rendering}
@@ -556,8 +577,8 @@ export function PhotoReelForm({
         </div>
       )}
 
-      {/* ── Photos ── */}
-      <div>
+      {/* ── 1 · Photos ── */}
+      <div className={BOX}>
         {viewAt !== null && (
           <PhotoViewer
             photos={photos.map((p) => p.url)}
@@ -570,8 +591,8 @@ export function PhotoReelForm({
           />
         )}
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold text-spark-ink-muted">
-            Photos <span className="font-normal text-spark-ink-faint">
+          <p className={`${H2} mb-0`}>
+            <Num n={1} />Photos <span className="font-sans text-[14px] font-medium text-spark-ink-faint">
               · {photos.length > 0 ? `${photos.length} of ${MAX_PHOTOS}, in this order` : `up to ${MAX_PHOTOS}, in this order`}
             </span>
           </p>
@@ -668,9 +689,7 @@ export function PhotoReelForm({
               </div>
             ))}
             <p className="text-[11px] leading-[1.45] text-spark-ink-faint">
-              Tap a photo to see it full size. Arrows reorder — photo 1 opens the reel. Text appears on a card at the top while that
-              photo is up, and only on the photos you write one for. Leave them all blank for a reel
-              with no labels.
+              Tap a photo to see it full size. Photo 1 opens the reel. Text you write shows on that photo.
             </p>
           </div>
         )}
@@ -701,7 +720,7 @@ export function PhotoReelForm({
               </Button>
             </div>
             <p className="mt-1 text-[11.5px] leading-snug text-spark-ink-faint">
-              Only use a Zillow or Redfin link — others coming soon. Or upload your own below.
+              Zillow or Redfin.
             </p>
           </div>
         )}
@@ -727,103 +746,53 @@ export function PhotoReelForm({
         )}
       </div>
 
-      {/* Said plainly because it is two things at once, and the on-screen half
-          is the surprising one: left blank it is not merely untitled, it puts
-          the words "Photo Reel" across the opening of your video. */}
-      <label className="flex flex-col gap-1">
-        <span className="text-[11px] font-semibold text-spark-ink-muted">
-          Title <span className="font-normal text-spark-ink-faint">
-            · shown on screen for the first 4 seconds, and names the video in My Sparks
-          </span>
-        </span>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="24 Shagbark Court, just listed"
-          maxLength={120}
-          className="rounded-lg border border-spark-rule px-2.5 py-1.5 text-[13px] text-spark-ink outline-none focus:border-spark-amber"
-        />
-        {!title.trim() && (
-          <span className="text-[11px] text-spark-ink-faint">
-            Leave it empty and the reel opens with &ldquo;Photo Reel&rdquo; written across it.
-          </span>
-        )}
-      </label>
-
+      {/* ── 2 · The look ── */}
+      <div className={BOX}>
+        <p className={H2}><Num n={2} />The look</p>
       {/* ── Shape ── */}
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Shape</p>
-        <div className="grid grid-cols-2 gap-1.5">
+        <p className={LBL_FIRST}>Shape</p>
+        <div className="grid grid-cols-2 gap-2.5">
           {FORMATS.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setFormat(f.id)}
               aria-pressed={format === f.id}
-              className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
-                format === f.id
-                  ? "border-spark-amber bg-spark-amber-tint"
-                  : "border-spark-rule bg-white hover:border-spark-rule-dim"
-              }`}
+              className={tile(format === f.id)}
             >
-              <span className="block text-[12px] font-bold text-spark-ink">{f.label} · {f.ratio}</span>
-              <span className="block text-[10.5px] text-spark-ink-faint">{f.note}</span>
+              {/* The shape itself, drawn. */}
+              <span className="mx-auto mb-2 flex h-9 items-center justify-center">
+                <span className={`block rounded-[5px] border-[2.5px] border-spark-amber ${f.id === "reel_9x16" ? "h-9 w-[22px]" : "h-[26px] w-11"}`} />
+              </span>
+              <span className="block text-[15.5px] font-bold text-spark-ink">{f.label}</span>
+              <span className="mt-0.5 block text-[12.5px] text-spark-ink-muted">{f.note}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* ── Opener (2026-10-24, the owner's ask) ── */}
-      {format !== "short_1x1" && (
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Open with me in front of the home</p>
-          <div className="flex flex-wrap gap-1.5">
-            {([["full", "Full body"], ["chest", "Chest up"], ["off", "Off"]] as const).map(([v, label]) => (
-              <button key={v} type="button" onClick={() => setOpener(v)} aria-pressed={opener === v}
-                className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${opener === v ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]" : "border-spark-rule bg-white text-spark-ink-muted hover:border-spark-rule-dim"}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1 text-[10.5px] text-spark-ink-faint">Your first photo becomes a 6-second shot of you at the front of the home, made with AI.</p>
-        </div>
-      )}
-
-      {/* ── The look (2026-12-12, mockups/video-style-direction.html) ── */}
-      <div className="flex flex-col gap-2.5 rounded-lg border border-spark-rule px-2.5 py-2.5">
-        <StyleBox look={look} onLook={changeLook} compact />
-        <LookChips look={look} onChange={changeLook} compact
-          only={{ camera: ["zoom", "pan", "punch", "crash", "still", "moving"], between: ["fade", "cut", "glitch"], colour: ["warm", "bright", "moody", "none"], effect: ["none", "blur", "price", "sold"] }} />
-        {look.effect === "price" && (
-          <label className="grid grid-cols-[84px_1fr] items-center gap-x-2">
-            <span className="text-[11px] font-semibold text-spark-ink-muted">Price</span>
-            <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="$549,000" inputMode="decimal"
-              className="rounded-lg border border-spark-rule px-2.5 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-spark-amber" />
-          </label>
-        )}
-      </div>
-
       {/* ── Motion ── */}
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Motion</p>
-        <div className="grid grid-cols-2 gap-1.5">
+        <p className={LBL}>Motion</p>
+        <div className="grid grid-cols-2 gap-2.5">
           {([
-            { id: "classic", label: "Classic", note: "A slow pan across each photo · Free" },
-            { id: "cinematic", label: "Cinematic", note: "Each photo comes to life · Uses 1 short video" },
+            { id: "classic", label: "Classic", note: "Gentle pan and zoom", tag: "Free" },
+            { id: "cinematic", label: "Cinematic", note: "Each photo comes to life", tag: "1 short video" },
           ] as const).map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => changeMotion(m.id)}
               aria-pressed={motion === m.id}
-              className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
-                motion === m.id
-                  ? "border-spark-amber bg-spark-amber-tint"
-                  : "border-spark-rule bg-white hover:border-spark-rule-dim"
-              }`}
+              className={tile(motion === m.id)}
             >
-              <span className="block text-[12px] font-bold text-spark-ink">{m.label}</span>
-              <span className="block text-[10.5px] text-spark-ink-faint">{m.note}</span>
+              <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#151517] px-2 py-0.5 text-[11px] font-extrabold text-[#D4A24C]">{m.tag}</span>
+              <span className="mx-auto mb-1.5 flex h-8 items-center justify-center text-spark-amber">
+                {m.id === "classic" ? <MoveHorizontal size={22} /> : <Sparkles size={22} />}
+              </span>
+              <span className="block text-[15.5px] font-bold text-spark-ink">{m.label}</span>
+              <span className="mt-0.5 block text-[12.5px] text-spark-ink-muted">{m.note}</span>
             </button>
           ))}
         </div>
@@ -853,36 +822,61 @@ export function PhotoReelForm({
         )}
       </div>
 
+      {/* Length is only a choice when nothing is being said over the top. */}
+      {voice === "music" && (
+        <div>
+          <p className={LBL}>Length</p>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {LENGTHS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSeconds(s)}
+                aria-pressed={seconds === s}
+                className={tile(seconds === s)}
+              >
+                <span className="block text-[15.5px] font-bold text-spark-ink">{s} s</span>
+                <span className="mt-0.5 block text-[12.5px] text-spark-ink-muted">{LENGTH_WORDS[s]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      </div>
+
+      {/* ── 3 · The sound ── */}
+      <div className={BOX}>
+        <p className={H2}><Num n={3} />The sound</p>
       {/* ── Voice ── */}
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Voiceover</p>
-        <div className="grid grid-cols-3 gap-1.5">
+        
+        <div className="grid grid-cols-3 gap-2.5">
           {([
-            { id: "music", label: "None", note: "Music only" },
+            { id: "music", label: "Music only", note: "No voice" },
             {
               id: "script",
               label: "Type it",
               note: hasVoiceClone === false
                 ? "A stock voice reads it"
                 : hasVoiceClone
-                  ? "Your voice clone reads it"
+                  ? "Your voice reads it"
                   : "Read aloud for you",
             },
-            { id: "record", label: "Speak it", note: "Record it yourself live" },
+            { id: "record", label: "Speak it", note: "Record yourself" },
           ] as const).map((v) => (
             <button
               key={v.id}
               type="button"
               onClick={() => setVoice(v.id)}
               aria-pressed={voice === v.id}
-              className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
-                voice === v.id
-                  ? "border-spark-amber bg-spark-amber-tint"
-                  : "border-spark-rule bg-white hover:border-spark-rule-dim"
-              }`}
+              className={tile(voice === v.id)}
             >
-              <span className="block text-[12px] font-bold text-spark-ink">{v.label}</span>
-              <span className="block text-[10.5px] text-spark-ink-faint">{v.note}</span>
+              <span className="mx-auto mb-1.5 flex h-8 items-center justify-center text-spark-amber">
+                {v.id === "music" ? <Music size={22} /> : v.id === "script" ? <PencilLine size={22} /> : <Mic size={22} />}
+              </span>
+              <span className="block text-[15px] font-bold text-spark-ink">{v.label}</span>
+              <span className="mt-0.5 block text-[12.5px] text-spark-ink-muted">{v.note}</span>
             </button>
           ))}
         </div>
@@ -962,71 +956,53 @@ export function PhotoReelForm({
         </label>
       )}
 
-      {/* Length is only a choice when nothing is being said over the top. */}
-      {voice === "music" && (
-        <div>
-          <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Length</p>
-          <div className="flex flex-wrap gap-1.5">
-            {LENGTHS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSeconds(s)}
-                aria-pressed={seconds === s}
-                className={`rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                  seconds === s
-                    ? "border-spark-amber bg-spark-amber-tint text-spark-ink"
-                    : "border-spark-rule bg-white text-spark-ink-muted hover:border-spark-rule-dim"
-                }`}
-              >
-                {s}s
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── Market ── */}
+      {/* ── Music ── */}
       <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">
-          Market for this reel <span className="font-normal text-spark-ink-faint">· names the town on the closing card</span>
-        </p>
-        <div className="flex gap-2">
-          <input
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="City"
-            className="min-w-0 flex-1 rounded-lg border border-spark-rule px-2.5 py-1.5 text-[12.5px] text-spark-ink outline-none focus:border-spark-amber"
-          />
-          <input
-            value={state}
-            onChange={(e) => setState(e.target.value.toUpperCase().slice(0, 2))}
-            placeholder="ST"
-            maxLength={2}
-            className="w-14 shrink-0 rounded-lg border border-spark-rule px-2.5 py-1.5 text-[12.5px] uppercase text-spark-ink outline-none focus:border-spark-amber"
-          />
-        </div>
-        <p className="mt-1 text-[11px] leading-[1.45] text-spark-ink-faint">
-          Set it to the property&apos;s town, not your office.
-        </p>
+        <p className={LBL}>Music</p>
+        <MusicPicker
+          selectedId={musicId}
+          onPick={(t) => setMusicId(`lib:${t.id}`)}
+          onNone={() => setMusicId("none")}
+        />
       </div>
+
+      </div>
+
+      {/* ── 4 · Title & ending ── */}
+      <div className={BOX}>
+        <p className={H2}><Num n={4} />Title &amp; ending</p>
+      {/* Said plainly because it is two things at once, and the on-screen half
+          is the surprising one: left blank it is not merely untitled, it puts
+          the words "Photo Reel" across the opening of your video. */}
+      <label className="flex flex-col gap-1">
+        <span className={LBL_FIRST}>Title on screen</span>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="24 Shagbark Court, just listed"
+          maxLength={120}
+          className={INPUT}
+        />
+        {!title.trim() && (
+          <span className="text-[11px] text-spark-ink-faint">
+            Leave it empty and the reel opens with &ldquo;Photo Reel&rdquo; written across it.
+          </span>
+        )}
+      </label>
 
       {/* ── Closing card ── */}
       {/* The phone comes from your profile and the town from the market above,
           so the only thing asked for here is the wording of the ask itself. */}
-      <div className="flex flex-col gap-1.5 rounded-lg border border-spark-rule px-2.5 py-2">
+      <div className="mt-4 flex flex-col gap-2 border-t border-[#ecdcbd] pt-4">
         <label className="flex cursor-pointer items-start gap-2">
           <input
             type="checkbox"
             checked={endCard}
             onChange={(e) => setEndCard(e.target.checked)}
-            className="mt-0.5 size-3.5 shrink-0 accent-spark-amber"
+            className="mt-0.5 size-4 shrink-0 accent-spark-amber"
           />
           <span className="min-w-0">
-            <span className="block text-[12px] font-semibold text-spark-ink">Closing card</span>
-            <span className="block text-[11px] leading-[1.45] text-spark-ink-faint">
-              Dims the last few seconds and shows the ask, the property and your phone number.
-            </span>
+            <span className="block text-[14.5px] font-semibold text-spark-ink">Closing card with your phone number</span>
           </span>
         </label>
         {endCard && (
@@ -1054,15 +1030,72 @@ export function PhotoReelForm({
         )}
       </div>
 
-      {/* ── Music ── */}
-      <div>
-        <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Music</p>
-        <MusicPicker
-          selectedId={musicId}
-          onPick={(t) => setMusicId(`lib:${t.id}`)}
-          onNone={() => setMusicId("none")}
-        />
       </div>
+
+      {/* The rarely changed settings, out of the way until wanted
+          (2026-12-15 redesign). Everything in here still works by voice. */}
+      <details className={`${BOX} group`}>
+        <summary className="cursor-pointer list-none font-display text-[20px] font-bold text-[#151517] marker:hidden">
+          More options <span className="font-sans text-[14px] font-medium text-spark-ink-faint group-open:hidden">· opener, style, town</span>
+        </summary>
+        <div className="mt-3 flex flex-col gap-3">
+      {/* ── Opener (2026-10-24, the owner's ask) ── */}
+      {format !== "short_1x1" && (
+        <div>
+          <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">Open with me in front of the home</p>
+          <div className="flex flex-wrap gap-1.5">
+            {([["full", "Full body"], ["chest", "Chest up"], ["off", "Off"]] as const).map(([v, label]) => (
+              <button key={v} type="button" onClick={() => setOpener(v)} aria-pressed={opener === v}
+                className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${opener === v ? "border-spark-amber bg-spark-amber-tint text-[#A3660F]" : "border-spark-rule bg-white text-spark-ink-muted hover:border-spark-rule-dim"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-[10.5px] text-spark-ink-faint">Your first photo becomes a 6-second shot of you at the front of the home, made with AI.</p>
+        </div>
+      )}
+
+      {/* ── The look (2026-12-12, mockups/video-style-direction.html) ── */}
+      <div className="flex flex-col gap-2.5 rounded-lg border border-spark-rule px-2.5 py-2.5">
+        <StyleBox look={look} onLook={changeLook} compact />
+        <LookChips look={look} onChange={changeLook} compact
+          only={{ camera: ["zoom", "pan", "punch", "crash", "still", "moving"], between: ["fade", "cut", "glitch"], colour: ["warm", "bright", "moody", "none"], effect: ["none", "blur", "price", "sold"] }} />
+        {look.effect === "price" && (
+          <label className="grid grid-cols-[84px_1fr] items-center gap-x-2">
+            <span className="text-[11px] font-semibold text-spark-ink-muted">Price</span>
+            <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="$549,000" inputMode="decimal"
+              className="rounded-lg border border-spark-rule px-2.5 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-spark-amber" />
+          </label>
+        )}
+      </div>
+
+      {/* ── Market ── */}
+      <div>
+        <p className="mb-1.5 text-[11px] font-semibold text-spark-ink-muted">
+          Market for this reel <span className="font-normal text-spark-ink-faint">· names the town on the closing card</span>
+        </p>
+        <div className="flex gap-2">
+          <input
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="City"
+            className="min-w-0 flex-1 rounded-lg border border-spark-rule px-2.5 py-1.5 text-[12.5px] text-spark-ink outline-none focus:border-spark-amber"
+          />
+          <input
+            value={state}
+            onChange={(e) => setState(e.target.value.toUpperCase().slice(0, 2))}
+            placeholder="ST"
+            maxLength={2}
+            className="w-14 shrink-0 rounded-lg border border-spark-rule px-2.5 py-1.5 text-[12.5px] uppercase text-spark-ink outline-none focus:border-spark-amber"
+          />
+        </div>
+        <p className="mt-1 text-[11px] leading-[1.45] text-spark-ink-faint">
+          Set it to the property&apos;s town, not your office.
+        </p>
+      </div>
+
+        </div>
+      </details>
 
       {/* The number that actually decides how this looks. Shown before the
           render, because the render is the slow part and "2.5 seconds each" is
@@ -1146,7 +1179,12 @@ export function PhotoReelForm({
       {footer && (
         <StepFooter
           onBack={footer.onBack}
-          hint={savedId ? "Saved to My Sparks." : photos.length === 0 ? "Add photos to carry on." : undefined}
+          hint={savedId
+            ? "Saved to My Sparks."
+            : photos.length === 0
+              ? "Add photos to carry on."
+              // What is about to be made, beside the button that makes it.
+              : `${effectiveSecs > 0 ? `${effectiveSecs} seconds · ` : ""}${cinematic ? "Cinematic · uses 1 short video" : "Classic · free"}`}
         >
           {savedId ? (
             <a href={`/videos?highlight=${savedId}`} onClick={() => setOpeningVideo(true)}>

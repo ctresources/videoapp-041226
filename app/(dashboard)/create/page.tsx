@@ -5732,7 +5732,12 @@ function CreatePageInner() {
             </div>
           )}
 
-          <Card padding="sm" className="min-w-0 p-4">
+          {/* The reel form draws its own boxes (2026-12-15), so it sits on
+              the page rather than inside a second card. */}
+          <Card
+            padding={listingMode === "reel" && !blogOnly ? "none" : "sm"}
+            className={listingMode === "reel" && !blogOnly ? "min-w-0 border-0 bg-transparent !shadow-none" : "min-w-0 p-4"}
+          >
             {/* The Blog and Scenes Reel keep a heading of their own here;
                 Listing video and Photos only reel are named by the cards. */}
             {(blogOnly || listingMode === "scenes") && (
