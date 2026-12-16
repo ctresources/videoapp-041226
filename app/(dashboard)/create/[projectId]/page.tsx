@@ -2200,7 +2200,9 @@ export default function ProjectEditorPage() {
           captions: burnCaptions,
           renderMode,
           lookId: selectedLookId,
-          avatarStyle,
+          // Cinematic is its own kind of video, chosen for this one only: it
+          // never changes whether the project is circle or full (2026-12-16).
+          ...(!cinematicOn && { avatarStyle }),
         }),
       }).catch(() => null);
       // Build the full video script: hook → body → CTA. Contact info is
@@ -2820,10 +2822,13 @@ export default function ProjectEditorPage() {
               onClick={() => {
                 if (key === "cinematic") {
                   // Not saved to the project: it is chosen on this screen, for this video.
+                  // The circle-or-full choice is left as it was (2026-12-16): this set
+                  // it to "full", the Cinematic render saved that to the project, and
+                  // the owner's next video from it, asked for in the circle, opened as
+                  // Full AI Avatar and went to the Video Agent.
                   setSelfRecord(false);
                   setCinematic(true);
                   setRenderMode("avatar_voice");
-                  setAvatarStyle("full");
                   return;
                 }
                 setCinematic(false);
