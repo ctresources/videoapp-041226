@@ -18,12 +18,12 @@ const ORDER = [
 
 interface Label { n: number; label: string; quality?: number; junk?: boolean; why?: string }
 
-async function smallPart(url: string): Promise<GeminiPart | null> {
+async function smallPart(url: string, size = 512): Promise<GeminiPart | null> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "Mozilla/5.0" } });
     if (!res.ok) return null;
     const buf = Buffer.from(await res.arrayBuffer());
-    const small = await sharp(buf).rotate().resize(512, 512, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 70 }).toBuffer();
+    const small = await sharp(buf).rotate().resize(size, size, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 70 }).toBuffer();
     return { inlineData: { mimeType: "image/jpeg", data: small.toString("base64") } };
   } catch {
     return null;
@@ -107,7 +107,9 @@ Return ONLY JSON: {"photos":[{"n":1,"label":"front","quality":4,"junk":false,"wh
 export async function matchPhotosToSentences(urls: string[], sentences: string[]): Promise<number[] | null> {
   if (!geminiKey() || urls.length < 2 || sentences.length < 2) return null;
   const list = urls.slice(0, 24);
-  const parts = await Promise.all(list.map(smallPart));
+  // Smaller than for sorting: which room it is reads fine at 384, and twenty
+  // photos at 512 ran into the 30-second limit (2026-12-16).
+  const parts = await Promise.all(list.map((u) => smallPart(u, 384)));
   const seen = list.map((u, i) => ({ i, part: parts[i] })).filter((x) => x.part);
   if (seen.length < 2) return null;
   const content: GeminiPart[] = [];
@@ -128,7 +130,7 @@ Rules:
 Return ONLY JSON: {"picks":[{"sentence":1,"photo":3}]}`,
   });
   const out = await geminiJson<{ picks?: { sentence?: number; photo?: number }[] }>({
-    parts: content, temperature: 0.1, timeoutMs: 30_000, label: "photo-match",
+    parts: content, temperature: 0.1, timeoutMs: 75_000, label: "photo-match", thinking: "low",
   });
   if (!out?.picks?.length) return null;
   void countGemini("photo_matches");

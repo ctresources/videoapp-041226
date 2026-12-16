@@ -83,6 +83,13 @@ export async function geminiGenerate(opts: {
   timeoutMs?: number;
   label?: string;
   /**
+   * How much the model thinks before answering (2026-12-16). Left out, the
+   * model's own default. "low" for a choice that needs looking, not
+   * reasoning: matching twenty photos to nine lines took 30 to 75 seconds
+   * at the default.
+   */
+  thinking?: "low" | "medium" | "high";
+  /**
    * Which pages a search may use (lib/api/freshness.ts). Default: the past
    * month, so search answers are current. "any" for no date limit.
    */
@@ -108,6 +115,7 @@ export async function geminiGenerate(opts: {
           ...(opts.json && !opts.search && { responseMimeType: "application/json" }),
           ...(opts.temperature !== undefined && { temperature: opts.temperature }),
           ...(opts.maxTokens && { maxOutputTokens: opts.maxTokens }),
+          ...(opts.thinking && { thinkingConfig: { thinkingLevel: opts.thinking } }),
         },
       }),
       signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),

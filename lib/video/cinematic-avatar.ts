@@ -2,6 +2,7 @@ import { chatJson } from "@/lib/api/perplexity-chat";
 import { openaiChatJson } from "@/lib/api/openai-chat";
 import { makeCinematicAvatarClip } from "@/lib/api/agent-opener";
 import { labelPhotoRooms, scriptRoomOrder } from "@/lib/utils/photo-rooms";
+import { matchPhotosToSentences } from "@/lib/utils/photo-sort";
 
 /**
  * Cinematic AI Avatar (2026-11-24, the owner's ask and approved mockup:
@@ -300,6 +301,13 @@ const CLOSING_LINE = { test: (s: string) => CLOSING_ASK.test(s) || CLOSING_NAME.
  *   3. the photos left over go to the other lines in order, but not to the
  *      sign-off, which keeps a made-up place (an office, a café).
  * A photo is used once. Without the labeller, photos are dealt in order.
+ *
+ * Looked at first (2026-12-16, the owner's Quakertown video): the rules took
+ * only the first room a line named, so "two bedrooms" put the bedroom behind
+ * the price, and the leftovers went out in gallery order, so the fireplace
+ * line got the front of the house at dusk. Now Gemini sees the photos and
+ * reads the lines and picks for each (matchPhotosToSentences, as listing
+ * videos do); the rules are the fallback when it can't.
  */
 export async function matchScenePhotos(
   lines: string[],
@@ -308,10 +316,23 @@ export async function matchScenePhotos(
   const out: { photo: string | null; place: string | null }[] = lines.map(() => ({ photo: null, place: null }));
   if (!urls.length || !lines.length) return out;
   let labels: string[] = urls.map(() => "");
-  try {
-    labels = await labelPhotoRooms(urls);
-  } catch (err) {
-    console.warn("[cinematic] photo labels failed:", err instanceof Error ? err.message : err);
+  const [labelled, picks] = await Promise.all([
+    labelPhotoRooms(urls).catch((err) => {
+      console.warn("[cinematic] photo labels failed:", err instanceof Error ? err.message : err);
+      return null;
+    }),
+    matchPhotosToSentences(urls, lines).catch(() => null),
+  ]);
+  if (labelled) labels = labelled;
+  if (picks) {
+    // One photo a scene, never the same one twice; a sign-off keeps its made-up place.
+    const taken = new Set<number>();
+    return lines.map((line, n) => {
+      const k = picks[n];
+      if (CLOSING_LINE.test(line) || taken.has(k)) return { photo: null, place: null };
+      taken.add(k);
+      return { photo: urls[k], place: ROOM_PLACE[labels[k]] ?? null };
+    });
   }
   const used = new Set<number>();
   const give = (n: number, fits: (k: number) => boolean) => {
