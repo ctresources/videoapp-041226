@@ -1769,7 +1769,15 @@ export async function startRender(
                 photo_url: listingPhotos[0] || directPhotos[0],
                 // The twin says "Welcome to …" in its own voice (2026-11-03). Only a
                 // twin has the agent's voice linked; a headshot look stays silent.
-                ...((profile.heygen_digital_twin_look_id && !profile.twin_consent_needed)
+                // Asked of the look the opener uses, not the profile: a twin
+                // borrowed from a linked account has no id on this profile, and
+                // its opener stood there silent for six seconds (2026-12-15).
+                ...(isTwinLook(
+                  (profile.heygen_digital_twin_look_id && !profile.twin_consent_needed)
+                    ? profile.heygen_digital_twin_look_id
+                    : directAvatarId,
+                  profile,
+                )
                   && welcomeLine(listingData?.address as string | undefined)
                   && { line: welcomeLine(listingData?.address as string | undefined) }),
               },
