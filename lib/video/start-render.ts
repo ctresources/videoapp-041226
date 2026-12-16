@@ -1180,7 +1180,7 @@ export async function startRender(
     const bgAsked = parseChoice(twinBackground);
     const uprightTwinPicked = !!avatarId
       && ((avatarId === twin1 && profile.twin_upright !== false) || (avatarId === twin2 && profile.twin2_upright !== false)
-        || (avatarId === borrowedTwin?.lookId && borrowedTwin.upright !== false));
+        || (avatarId === borrowedTwin?.lookId && !borrowedTwin.outfit && borrowedTwin.upright !== false));
     if (wantsFull && !useDirectVideo && orientation === "landscape" && uprightTwinPicked
         && bgAsked && bgAsked.type !== "circle" && canUseTwinInFullVideo(tier, profile.role, profile.plan_perks)) {
       useDirectVideo = true;
@@ -1253,7 +1253,7 @@ export async function startRender(
         ? (profile.twin_upright === false ? "landscape" : "portrait")
         : avatarId === profile.heygen_twin2_look_id
           ? (profile.twin2_upright === false ? "landscape" : "portrait")
-          : avatarId === borrowedTwin?.lookId
+          : avatarId === borrowedTwin?.lookId && !borrowedTwin.outfit
             ? (borrowedTwin.upright === false ? "landscape" : "portrait")
             : await lookOrientation(avatarId);
     const canvasShape = videoType === "short_1x1" ? null : orientation === "portrait" ? "portrait" : "landscape";

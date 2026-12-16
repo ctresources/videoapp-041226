@@ -58,11 +58,19 @@ export async function GET() {
     photoGroupId ? getAvatarLooks(photoGroupId) : Promise.resolve([]),
     dtLookPromise,
     twin2Group ? getAvatarLooks(twin2Group) : Promise.resolve([] as AvatarLook[]),
-    Promise.all(borrowed.map(async (t) => {
-      if (!t.groupId) return null;
-      const look = (await getAvatarLooks(t.groupId).catch(() => [] as AvatarLook[])).find((l) => l.id === t.lookId);
-      return look ? { ...look, name: "Twin · other account" } : null;
-    })),
+    // Each linked twin's group once; its outfits (2026-12-16) are found in
+    // whichever group lists them.
+    Promise.all(Array.from(new Set(borrowed.map((t) => t.groupId).filter((g): g is string => !!g)))
+      .map((g) => getAvatarLooks(g).catch(() => [] as AvatarLook[])))
+      .then((groups) => {
+        const seen = new Set<string>();
+        return groups.flat().map((look) => {
+          const t = borrowed.find((b) => b.lookId === look.id);
+          if (!t || seen.has(look.id)) return null;
+          seen.add(look.id);
+          return { ...look, name: t.outfit ? "Twin outfit · other account" : "Twin · other account" };
+        });
+      }),
   ]);
 
   const p2 = profile as { heygen_twin2_look_id?: string | null; twin_upright?: boolean | null; twin2_upright?: boolean | null } | null;
@@ -75,7 +83,7 @@ export async function GET() {
   const shapeOf = (l: AvatarLook): "landscape" | "portrait" | "square" | null => {
     if (l.id === dtLookId) return p2?.twin_upright === false ? "landscape" : "portrait";
     if (l.id === p2?.heygen_twin2_look_id) return p2?.twin2_upright === false ? "landscape" : "portrait";
-    const lent = borrowed.find((t) => t.lookId === l.id);
+    const lent = borrowed.find((t) => t.lookId === l.id && !t.outfit);
     if (lent) return lent.upright === false ? "landscape" : "portrait";
     const raw = l as unknown as { image_width?: number; image_height?: number; preferred_orientation?: string };
     const w = Number(raw.image_width), h = Number(raw.image_height);

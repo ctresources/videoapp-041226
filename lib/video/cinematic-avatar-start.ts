@@ -116,7 +116,8 @@ export async function startCinematicAvatar(user: { id: string }, body: Cinematic
   ].filter((t): t is { id: string; ok: boolean; slot: 1 | 2; group: string | null; lent?: boolean } => !!t.id);
   // A linked account's approved twin, picked on purpose (2026-12-12).
   if (body.lookId && !twins.some((t) => t.id === body.lookId)) {
-    const lent = (await linkedTwins(admin, user.id).catch(() => [] as LinkedTwin[])).find((t) => t.lookId === body.lookId);
+    // The twin itself, not an outfit: an outfit of their own isn't used here either.
+    const lent = (await linkedTwins(admin, user.id).catch(() => [] as LinkedTwin[])).find((t) => t.lookId === body.lookId && !t.outfit);
     if (lent) twins.unshift({ id: lent.lookId, ok: true, slot: 1, group: lent.groupId, lent: true });
   }
   if (twins.length === 0) {
