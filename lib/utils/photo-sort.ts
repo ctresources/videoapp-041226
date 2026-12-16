@@ -99,7 +99,11 @@ Return ONLY JSON: {"photos":[{"n":1,"label":"front","quality":4,"junk":false,"wh
  * for an equal share, so "a fireplace in the family room" played over the
  * front of the house. Gemini looks at the photos and reads the sentences and
  * picks one photo per sentence: what it talks about, the front of the home on
- * the opening line, each photo once before any is used again.
+ * the opening line, an unused photo when one fits as well.
+ *
+ * "Each photo once before any repeats" was a rule until 2026-12-16: with more
+ * photos than sentences it had to put the leftover rooms somewhere, and they
+ * landed on the closing lines about trails and the clubhouse.
  *
  * Returns a 0-based photo index per sentence, or null when it can't, and the
  * caller keeps the even spread.
@@ -122,10 +126,12 @@ export async function matchPhotosToSentences(urls: string[], sentences: string[]
 ${sentences.map((s, k) => `Sentence ${k + 1}: ${s.replace(/\s+/g, " ").trim().slice(0, 300)}`).join("\n")}
 
 For every sentence, pick the photo that best shows what that sentence is about (a room, feature or part of the home it names).
-Rules:
+Rules, in order of importance:
+- What the sentence is about comes first. Never put a room or feature behind a sentence about something else: no bedroom behind "walking trails", no dining room behind "the clubhouse".
 - Sentence 1 gets the best front-of-home exterior photo, if there is one.
-- Use each photo at most once until every photo has been used; only then may one repeat.
-- A sentence that names nothing visible (the price, a call to action, the agent's phone number) gets a good photo not used yet, keeping a natural tour order.
+- A sentence about the community, the neighborhood, trails, a clubhouse, nearby shopping or the lifestyle gets an outdoor or community photo of that place if there is one, otherwise the best exterior of the home. Reusing such a photo is fine.
+- Prefer a photo not used yet when it fits the sentence equally well. Not every photo has to be used.
+- A sentence that names nothing visible (the price, a call to action, the agent's phone number) gets a good exterior or main-room photo, keeping a natural tour order.
 - Never put the same photo on two sentences in a row.
 Return ONLY JSON: {"picks":[{"sentence":1,"photo":3}]}`,
   });

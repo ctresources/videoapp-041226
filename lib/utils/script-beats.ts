@@ -124,8 +124,13 @@ function beatsFromTimed(words: TimedWord[], minSeconds: number, maxBeats: number
     beats = [...beats.slice(0, at), join(beats[at], beats[at + 1]), ...beats.slice(at + 2)];
   }
 
-  // Too long: cut at the word nearest the middle, and again if need be. The
-  // words are found again by their times, which is all a beat keeps of them.
+  // Too long: cut in two, and again if need be. The words are found again by
+  // their times, which is all a beat keeps of them.
+  //
+  // At a comma when there is one near enough the middle (2026-12-16). Cutting
+  // at the middle word split "the scenic walking | trails" and "an inviting
+  // living | area", so each half named half a thing and the photo picked for
+  // "the scenic walking" was a bedroom. A clause is one thing to show.
   if (Number.isFinite(maxSeconds)) {
     const cut = (b: Beat): Beat[] => {
       if (b.end - b.start <= maxSeconds) return [b];
@@ -136,6 +141,17 @@ function beatsFromTimed(words: TimedWord[], minSeconds: number, maxBeats: number
       for (let i = 1; i < inside.length - 1; i++) {
         if (Math.abs(inside[i].at - middle) < Math.abs(inside[at].at - middle)) at = i;
       }
+      // A cut after a comma, semicolon or colon, with at least a quarter of
+      // the beat on each side, nearest the middle.
+      const span = b.end - b.start;
+      let clause = -1;
+      for (let i = 1; i < inside.length; i++) {
+        if (!/[,;:\u2014]["')\]]*$/.test(inside[i - 1].w)) continue;
+        const t = inside[i].at;
+        if (t - b.start < span / 4 || b.end - t < span / 4) continue;
+        if (clause < 0 || Math.abs(t - middle) < Math.abs(inside[clause].at - middle)) clause = i;
+      }
+      if (clause > 0) at = clause;
       const left = inside.slice(0, at);
       const right = inside.slice(at);
       return [
