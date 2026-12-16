@@ -39,6 +39,7 @@ import { promises as fs } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { randomUUID } from "crypto";
+import { photosFromPlan, type PhotoPlanStep } from "@/lib/utils/photo-plan";
 
 const BUCKET = "videos";
 
@@ -46,6 +47,8 @@ export interface StoreOptions {
   musicUrl?: string | null;
   /** Photos to composite as b-roll behind the avatar (Direct Video renders). */
   photoUrls?: string[] | null;
+  /** The listing script's photo-by-photo plan, when it was written to the photos (photo-plan.ts). */
+  photoPlan?: PhotoPlanStep[] | null;
   /**
    * Stock footage to use as b-roll when the user supplied no photos of their
    * own. Only consulted if photoUrls is empty — the user's own photos always
@@ -381,8 +384,18 @@ export async function storeVideoDetailed(
     // when the photos are the whole background. Falls back to the even spread.
     let matchedToWords: BackgroundItem[] | null = null;
     if (!cutToWords && clips.length === 0 && photos.length > 1 && spoken > 0) {
-      matchedToWords = await photosUnderSentences(videoId, photos, (srt ?? opts.cachedSrt) as string);
-      if (matchedToWords) await mergeMetadata(admin, videoId, { photos_matched: matchedToWords.length });
+      // The script was written to the photos in the agent's order: play them
+      // in that order, each under its own words (2026-12-16). Matching is the
+      // fallback, for a script rewritten since or written without photos.
+      const planned = photosFromPlan(opts.photoPlan, photos, (srt ?? opts.cachedSrt) as string);
+      if (planned) {
+        matchedToWords = planned.map((p) => ({ url: p.url, kind: "photo" as const, seconds: p.seconds }));
+        console.log(`[store-video] ${videoId}: ${planned.length} photo(s) in the order the script was written to`);
+        await mergeMetadata(admin, videoId, { photos_by_plan: planned.length });
+      } else {
+        matchedToWords = await photosUnderSentences(videoId, photos, (srt ?? opts.cachedSrt) as string);
+        if (matchedToWords) await mergeMetadata(admin, videoId, { photos_matched: matchedToWords.length });
+      }
     }
     let broll: BackgroundItem[] = cutToWords ?? matchedToWords ?? [
       ...photos.map((url) => (hold ? { url, kind: "photo" as const, seconds: hold } : { url, kind: "photo" as const })),

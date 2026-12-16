@@ -1586,6 +1586,9 @@ export async function startRender(
             // now: the photos lead and stock tops up the sequence behind them,
             // because a handful of photos under a long script just looped.
             ...(directPhotos.length > 0 && { photo_urls: directPhotos }),
+            // The listing script was written photo by photo (2026-12-16): which
+            // photos go under which words, for store-video to follow.
+            ...(directPhotos.length > 1 && Array.isArray(aiScript?.photo_plan) && { photo_plan: aiScript!.photo_plan }),
             ...(stockClips.length > 0 && { stock_clip_urls: stockClips }),
             // The background is made for this script when the render comes
             // back (store-video), and the stock clips above are what it falls

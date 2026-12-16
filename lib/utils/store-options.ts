@@ -14,6 +14,7 @@
 import { getVideoStatus } from "@/lib/api/heygen";
 import type { StoreOptions } from "@/lib/utils/store-video";
 import { parseOpenerStyle } from "@/lib/api/agent-opener";
+import type { PhotoPlanStep } from "@/lib/utils/photo-plan";
 
 export async function buildStoreOptions(
   metadata: Record<string, unknown> | null,
@@ -41,6 +42,7 @@ export async function buildStoreOptions(
   return {
     musicUrl: (meta.music_url as string | undefined) || null,
     photoUrls: Array.isArray(meta.photo_urls) ? (meta.photo_urls as string[]) : null,
+    photoPlan: Array.isArray(meta.photo_plan) ? (meta.photo_plan as PhotoPlanStep[]) : null,
     clipUrls: Array.isArray(meta.stock_clip_urls) ? (meta.stock_clip_urls as string[]) : null,
     sceneScript: typeof meta.scene_script === "string" && meta.scene_script.trim() ? meta.scene_script : null,
     dimension: (meta.dimension as { width: number; height: number } | undefined) || null,

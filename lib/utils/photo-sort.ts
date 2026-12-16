@@ -152,6 +152,44 @@ Return ONLY JSON: {"picks":[{"sentence":1,"photo":3}]}`,
 }
 
 /**
+ * What each listing photo shows, in the agent's order (2026-12-16, the
+ * owner's idea): "write the script after the photos are in order, to match
+ * the photos". The script writer reads these and walks the tour photo by
+ * photo, instead of the photos being matched to a script afterwards.
+ *
+ * One short line per photo: the room or view and what a buyer would notice.
+ * Null when it can't look, and the script is written the old way.
+ */
+export async function describeListingPhotos(urls: string[]): Promise<string[] | null> {
+  if (!geminiKey() || urls.length < 2) return null;
+  const list = urls.slice(0, 24);
+  const parts = await Promise.all(list.map((u) => smallPart(u, 384)));
+  if (parts.filter(Boolean).length < 2) return null;
+  const content: GeminiPart[] = [];
+  list.forEach((_, i) => {
+    if (!parts[i]) return;
+    content.push({ text: `Photo ${i + 1}:` });
+    content.push(parts[i] as GeminiPart);
+  });
+  content.push({
+    text: `These are the photos of one home for sale, in the order the agent wants them shown in a video tour.
+For each photo write one short line (at most 12 words): the room or view, and the details a buyer would notice (for example "kitchen with granite island, dark cabinets and stainless fridge", "front of the home at dusk with two-car garage", "floor plan drawing", "paved walking trail through woods").
+Describe only what is visible. Do not guess what is not in the photo.
+Return ONLY JSON: {"photos":[{"photo":1,"shows":"..."}]}`,
+  });
+  const out = await geminiJson<{ photos?: { photo?: number; shows?: string }[] }>({
+    parts: content, temperature: 0.1, timeoutMs: 45_000, label: "photo-describe", thinking: "low",
+  });
+  if (!out?.photos?.length) return null;
+  void countGemini("photo_descriptions");
+  const byPhoto = new Map(out.photos.map((p) => [Number(p.photo), String(p.shows ?? "").trim().slice(0, 120)]));
+  // A photo it couldn't see keeps its place with no description, so the
+  // numbers still line up with the agent's order.
+  const lines = list.map((_, i) => byPhoto.get(i + 1) || "");
+  return lines.filter(Boolean).length >= 2 ? lines : null;
+}
+
+/**
  * Screens the pictures pulled off an article or other web page (2026-12-08,
  * the owner's ask).
  *

@@ -17,6 +17,8 @@ import { PLAIN_COPY_RULES, plainCopy, plainCopyAll } from "@/lib/utils/copy-styl
 import { dropDuplicateCta, scriptWithoutRepeats } from "@/lib/utils/script-assembly";
 import { expandShortArticle } from "@/lib/api/blog-length";
 import { writerContextFor, writerRules } from "@/lib/api/writer-rules";
+import { describeListingPhotos } from "@/lib/utils/photo-sort";
+import type { PhotoPlanStep } from "@/lib/utils/photo-plan";
 
 // The script, the YouTube metadata and the article are three Perplexity calls
 // already, and a short article gets a fourth. The platform default is not
@@ -173,6 +175,13 @@ async function generateListingScript(
   unbranded = false,
   /** My voice and Video Language (lib/api/writer-rules.ts). */
   rules = "",
+  /**
+   * What each photo shows, in the agent's order (describeListingPhotos). With
+   * these the tour is written photo by photo, in that order, and comes back
+   * as segments (2026-12-16, the owner's idea: write the script to match the
+   * photos rather than match the photos to the script).
+   */
+  photoLines: string[] | null = null,
 ): Promise<{
   title: string;
   script: string;
@@ -181,6 +190,7 @@ async function generateListingScript(
   description: string;
   hashtags: string[];
   keywords: string[];
+  segments?: { photos?: number[]; text?: string }[];
 }> {
   const featureList = listing.features.slice(0, 6).join(", ");
   const details = [
@@ -196,6 +206,11 @@ async function generateListingScript(
   // ruler as every other script and by the clamp that trims it at render.
   const target = targetWords(length, tier);
   const cap = maxWords(length, tier);
+  // About one segment per 16 spoken words (about 6 seconds): short enough that
+  // the photos change with the words, long enough to see them. More photos
+  // than that share segments.
+  const segmentsAbout = Math.max(3, Math.round(target / 16));
+  const byPhoto = photoLines && photoLines.filter(Boolean).length >= 2;
 
   const prompt = `${FAIR_HOUSING_GUARDRAIL}
 ${rules ? `\n${rules}\n` : ""}
@@ -221,7 +236,20 @@ ${unbranded
   : `- Do NOT write a closing call to action inside "script". It goes in the separate "cta" field below and is appended to the end of the narration at render time. A script that closes with its own ask makes the avatar say the whole thing twice, which is what used to happen.
 - End "script" on the property itself — the last thing it describes, not an invitation.`}
 - Aim for ${target} words and never pass ${cap} — this is a voiceover script, not text. Do not pad or repeat to reach the length; if the listing genuinely has less to say, say less.
-${length === "long" ? "- This is a long tour: walk the property room by room, and give each space a specific detail from the listing rather than an adjective.\n" : ""}
+${length === "long" ? "- This is a long tour: walk the property room by room, and give each space a specific detail from the listing rather than an adjective.\n" : ""}${byPhoto ? `
+PHOTOS (the agent's own order; the video shows them in exactly this order while the script is spoken):
+${photoLines!.map((l, i) => `Photo ${i + 1}: ${l || "(not described)"}`).join("\n")}
+
+WRITE THE TOUR TO FOLLOW THE PHOTOS:
+- The hook is spoken over photo 1. Then walk through the photos in order, talking about what each one shows, using the listing's facts for that space.
+- Return the body as "segments": each segment is ONE sentence about what its photos show, and the photo numbers shown while it is spoken. About ${segmentsAbout} segments. Mention things in the same order as the photos inside a segment.
+- Photo numbers only go forward: each segment's photos come after the previous segment's. Never go back to an earlier photo.
+- Put two or three consecutive photos in one segment when they show the same space, or when there are more photos than segments. Every segment shows at least one photo.
+- Leave out a photo only if it is a floor plan, a duplicate angle, or shows nothing worth a sentence.
+- Price, beds, baths and square feet go in a segment over an exterior or main room photo.
+- Only describe what the listing facts say or the photo line shows. Do not invent features.
+- The last segment ends with the Fair Housing Equal Opportunity line.
+` : ""}
 - Do NOT mention schools, churches, demographics, neighborhood composition, or anything that could violate Fair Housing laws
 - Naturally include Fair Housing Equal Opportunity language at the very end
 
@@ -239,7 +267,9 @@ Return ONLY a JSON object:
 {
   "title": "short listing video title (max 60 chars)",
   "hook": "the opening sentence/hook only",
-  "script": "the full voiceover script",
+${byPhoto
+  ? `  "segments": [{"photos": [1], "text": "one or two sentences spoken over these photos"}],`
+  : `  "script": "the full voiceover script",`}
   "cta": ${unbranded ? `""` : `"the closing call to action sentence"`},
   "description": "2-sentence social media description",
   "hashtags": ["hashtag1", "hashtag2", ...] (10 tags, no # symbol),
@@ -260,7 +290,7 @@ Return ONLY a JSON object:
       // 10 hashtags and 6 keywords. 1000 was sized for a 200-word script; a
       // 1,160-word one needs roughly 1,600 tokens before the rest of the
       // object, and a JSON response cut off mid-string reads as a failure.
-      max_tokens: length === "long" ? 2600 : 1400,
+      max_tokens: (length === "long" ? 2600 : 1400) + (byPhoto ? 300 : 0),
     }),
   });
 
@@ -270,7 +300,42 @@ Return ONLY a JSON object:
 
   const jsonMatch = text.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error("No JSON in script response");
-  return JSON.parse(jsonMatch[0]);
+  const parsed = JSON.parse(jsonMatch[0]);
+  // The body comes back as segments; the script is them in order. A reply
+  // that forgot them and wrote a plain script is still a script.
+  if (byPhoto && Array.isArray(parsed.segments) && parsed.segments.length > 0) {
+    const texts = (parsed.segments as { text?: unknown }[])
+      .map((g) => (typeof g?.text === "string" ? g.text.trim() : ""))
+      .filter(Boolean);
+    if (texts.length) parsed.script = texts.join(" ");
+  }
+  if (typeof parsed.script !== "string" || !parsed.script.trim()) throw new Error("No script in response");
+  return parsed;
+}
+
+/**
+ * The segments as a plan the render can follow: the photos' URLs in order and
+ * the words they go under. Null when the reply broke the rules (a photo out of
+ * range, or going backwards), and the render matches photos the old way.
+ */
+function photoPlanFrom(
+  segments: { photos?: number[]; text?: string }[] | undefined,
+  photoUrls: string[],
+): PhotoPlanStep[] | null {
+  if (!Array.isArray(segments) || segments.length < 2) return null;
+  const plan: PhotoPlanStep[] = [];
+  let last = 0;
+  for (const g of segments) {
+    const text = typeof g?.text === "string" ? plainCopy(g.text.trim()) : "";
+    const nums = (Array.isArray(g?.photos) ? g.photos : []).map(Number).filter((n) => Number.isInteger(n));
+    if (!text || nums.length === 0) return null;
+    for (const n of nums) {
+      if (n < 1 || n > photoUrls.length || n < last) return null;
+      last = n;
+    }
+    plan.push({ urls: Array.from(new Set(nums.map((n) => photoUrls[n - 1]))), text });
+  }
+  return plan;
 }
 
 export async function POST(req: NextRequest) {
@@ -326,11 +391,21 @@ export async function POST(req: NextRequest) {
   const listingRules = writerRules(writer, { community: "" });
   const listingCopyRules = writerRules(writer, { community: "", voice: false });
 
+  // What each photo shows, in the agent's order, so the tour is written to
+  // follow them (2026-12-16). Capped: a slow look never costs the script.
+  const listingPhotos = (Array.isArray(listing.photoUrls) ? listing.photoUrls : []).filter((u) => typeof u === "string").slice(0, 20);
+  const photoLines = listingPhotos.length >= 2
+    ? await Promise.race([
+        describeListingPhotos(listingPhotos).catch(() => null),
+        new Promise<null>((r) => setTimeout(() => r(null), 40_000)),
+      ])
+    : null;
+
   // Generate script
   let scriptData: Awaited<ReturnType<typeof generateListingScript>>;
   try {
     const agentName = (profile as { full_name?: string | null }).full_name || undefined;
-    scriptData = await generateListingScript(listing, agentName, length, tier, isUnbranded, listingRules);
+    scriptData = await generateListingScript(listing, agentName, length, tier, isUnbranded, listingRules, photoLines);
   } catch (err) {
     console.error("Listing script error:", err);
     return NextResponse.json({ error: "Failed to generate script. Please try again." }, { status: 500 });
@@ -365,6 +440,10 @@ export async function POST(req: NextRequest) {
   scriptData.description = plainCopy(scriptData.description ?? "");
   scriptData.hashtags = plainCopyAll(scriptData.hashtags);
 
+  // Which photos go under which words, for the render (store-video).
+  const photoPlan = photoLines ? photoPlanFrom(scriptData.segments, listingPhotos) : null;
+  console.log(`[listing-video] photos ${listingPhotos.length}, described ${photoLines ? "yes" : "no"}, plan ${photoPlan ? `${photoPlan.length} segment(s)` : "none"}`);
+
   const aiScript = {
     title: scriptData.title,
     hook: scriptData.hook,
@@ -387,6 +466,7 @@ export async function POST(req: NextRequest) {
     // Read back by the editor, which otherwise opens on its avatar default —
     // so a tour asked for as voice-only arrived with a face on screen anyway.
     render_mode: renderMode === "voice_only" ? "voice_only" : "avatar_voice",
+    ...(photoPlan && { photo_plan: photoPlan }),
   };
 
   // Everything below this point exists to make a renderable project. A camera
