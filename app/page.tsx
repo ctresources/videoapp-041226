@@ -9,6 +9,10 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { HomeDemoVideo } from "@/components/marketing/home-demo-video";
 import { pricingTiers } from "@/components/marketing/pricing-section";
 import { LANDING_FAQS } from "@/lib/marketing/content";
+import { listPublishedPosts, postDate, readMinutes } from "@/lib/blog/posts";
+
+/** The newest blog posts are shown, so the page is rebuilt now and then (as /blog is). */
+export const revalidate = 300;
 
 // Title and description come from the root layout.
 export const metadata: Metadata = {
@@ -101,8 +105,21 @@ function Marquee({ row, dir }: { row: typeof marqueeRow1; dir: "left" | "right" 
   );
 }
 
-export default function LandingPage() {
+/**
+ * The blog section (2026-12-16, the owner's ask: "add the blog section back").
+ * The old home page had three blog cards; the redesign dropped them. What a
+ * blog post is, in the names CLAUDE.md lists, and the three newest posts.
+ */
+const blogPoints = [
+  { title: "A blog post with every video", text: "Every video comes with a full article for your own site, usually 1,000 to 1,500 words, in Your Share Kit." },
+  { title: "Or a blog post on its own", text: "About your town, a listing or a question buyers ask. A blog post never uses a video from your plan." },
+  { title: "Written to be found", text: "Headings are the questions people search, answered in the first line, the shape Google and AI assistants quote. Copy it to your site as HTML." },
+];
+
+export default async function LandingPage() {
   const faqs = LANDING_FAQS.slice(0, 4);
+  // The three newest with something to show: a cover, or a frame of the post's video.
+  const posts = (await listPublishedPosts(10)).filter((p) => p.cover_url || p.video_url).slice(0, 3);
   return (
     <div className="sr-home">
       <SiteNav variant="dark" />
@@ -340,6 +357,51 @@ export default function LandingPage() {
               </Link>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── Blog ── */}
+      <section className="blog" id="blog">
+        <div className="wrap">
+          <div className="head">
+            <span className="eyebrow">Blog posts</span>
+            <h2>Be the answer, <em>not just the video.</em></h2>
+            <p className="sub">Unlimited blog posts, included on every paid plan.</p>
+          </div>
+          <div className="bpoints">
+            {blogPoints.map((b, i) => (
+              <div key={b.title} className="bpoint">
+                <span className="bnum">{i + 1}</span>
+                <h3>{b.title}</h3>
+                <p>{b.text}</p>
+              </div>
+            ))}
+          </div>
+          {posts.length > 0 && (
+            <>
+              <div className="sdivider"><span />Fresh from our blog<span /></div>
+              <div className="bposts">
+                {posts.map((p) => (
+                  <Link key={p.id} href={`/blog/${p.slug}`} className="bpost">
+                    <span className="bimg">
+                      {p.cover_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={p.cover_url} alt="" loading="lazy" />
+                      ) : p.video_url ? (
+                        // No cover: a still from the post's own video, loaded no further than that frame.
+                        <video src={`${p.video_url.split("#")[0]}#t=2`} muted playsInline preload="metadata" aria-hidden="true" />
+                      ) : null}
+                      {p.video_url && <span className="stag">▶ Video</span>}
+                    </span>
+                    {p.topic && <span className="btopic">{p.topic}</span>}
+                    <b>{p.title}</b>
+                    <small>{[postDate(p.published_at), `${readMinutes(p.word_count)} min read`].join(" · ")}</small>
+                  </Link>
+                ))}
+              </div>
+              <p className="faq-all"><Link href="/blog">Read the blog →</Link></p>
+            </>
+          )}
         </div>
       </section>
 
