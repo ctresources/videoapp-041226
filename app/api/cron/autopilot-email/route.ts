@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AUTOPILOT_PROFILE_SELECT, autopilotEligible, mondayFor, zoneOf, type AutopilotProfile } from "@/lib/autopilot";
 import { sendAutopilotWeek } from "@/lib/email";
+import { hubAlert, weekReadyText } from "@/lib/exp-hub/sparklee";
 
 export const dynamic = "force-dynamic";
 // Without this the job replays saved replies: see cron/ai-visibility (2026-12-01).
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
   const profiles = ((data ?? []) as AutopilotProfile[]).filter((p) => autopilotEligible(p) && !!p.email);
 
   let sent = 0;
+  let hub = 0;
   for (const p of profiles) {
     const monday = mondayFor(new Date(), zoneOf(p));
     const { data: drafts } = await admin
@@ -39,14 +41,12 @@ export async function GET(req: NextRequest) {
       .eq("status", "draft");
     const list = (drafts ?? []) as { kind: string }[];
     if (!list.length) continue;
-    const ok = await sendAutopilotWeek({
-      email: p.email!,
-      name: p.full_name,
-      videos: list.filter((d) => d.kind === "video").length,
-      blogs: list.filter((d) => d.kind === "blog").length,
-      monday,
-    });
+    const videos = list.filter((d) => d.kind === "video").length;
+    const blogs = list.filter((d) => d.kind === "blog").length;
+    const ok = await sendAutopilotWeek({ email: p.email!, name: p.full_name, videos, blogs, monday });
     if (ok) sent++;
+    // And in the eXp Hub, for an agent who connected it (2026-12-17).
+    if (await hubAlert(admin, p.id, weekReadyText(videos, blogs))) hub++;
   }
-  return NextResponse.json({ accounts: profiles.length, sent });
+  return NextResponse.json({ accounts: profiles.length, sent, hub });
 }

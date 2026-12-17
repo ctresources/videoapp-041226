@@ -16,6 +16,7 @@ import { HomeScreenCard } from "@/components/settings/home-screen-card";
 import { AffiliateCard } from "@/components/settings/affiliate-card";
 import { MyVoiceCard } from "@/components/settings/my-voice-card";
 import { AiConnectionsCard } from "@/components/settings/ai-connections-card";
+import { ExpHubCard } from "@/components/settings/exp-hub-card";
 import { useHomeScreen } from "@/lib/hooks/use-home-screen";
 import { DEFAULT_CTA_TEMPLATE, MAX_CTA_WORDS, ctaWords, resolveCta } from "@/lib/utils/default-cta";
 import Link from "next/link";
@@ -558,6 +559,9 @@ export default function SettingsPage() {
       {/* AI connections (2026-11-22): ChatGPT, Claude, Gemini, Grok, Muse and keys.
           Optional, so not a numbered step. */}
       <AiConnectionsCard />
+
+      {/* eXp Hub (2026-12-17): Sparklee's messages in the Hub. Hidden until the key is set. */}
+      <ExpHubCard />
 
       {/* Change Password */}
       <Card id="account" className="scroll-mt-28">

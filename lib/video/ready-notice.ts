@@ -2,6 +2,7 @@ import { waitUntil } from "@vercel/functions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendVideoReadyEmail } from "@/lib/email";
 import { giveVideoItsThumbnail } from "@/lib/utils/video-thumbnail";
+import { hubAlert, videoReadyText } from "@/lib/exp-hub/sparklee";
 
 const APP = "https://www.sparkreels.ai";
 /** How long Sparklee's in-app pop-up gets to show it before the email goes. */
@@ -48,12 +49,16 @@ export async function announceVideoReady(admin: SupabaseClient, videoId: string)
           : Promise.resolve({ data: null }),
       ]);
       const prof = p as { email: string | null; full_name: string | null } | null;
+      const title = (proj as { title: string | null } | null)?.title ?? "Your video";
+      const url = `${APP}/videos?highlight=${row.id}`;
+      // And in the eXp Hub, for an agent who connected it (2026-12-17).
+      await hubAlert(admin, row.user_id!, videoReadyText(title, url));
       if (!prof?.email) return;
       await sendVideoReadyEmail({
         email: prof.email,
         name: prof.full_name,
-        title: (proj as { title: string | null } | null)?.title ?? "Your video",
-        url: `${APP}/videos?highlight=${row.id}`,
+        title,
+        url,
       });
     })().catch((err) => console.error("[ready-notice] email failed:", err instanceof Error ? err.message : err)));
   } catch (err) {

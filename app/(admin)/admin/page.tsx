@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { EmailsTab } from "@/components/admin/emails-tab";
 import { StaffTab } from "@/components/admin/staff-tab";
 import { SparkreelsModeCard } from "@/components/admin/sparkreels-mode-card";
+import { ExpHubCard } from "@/components/admin/exp-hub-card";
 import { HaloTab } from "@/components/admin/halo-tab";
 import { AiVisibilityTab } from "@/components/admin/ai-visibility-tab";
 import { VideoChecksTab } from "@/components/admin/video-checks-tab";
@@ -925,6 +926,7 @@ export default function AdminPage() {
 
       {adminTab === "users" && (<>
       <SparkreelsModeCard />
+      <ExpHubCard />
       {/* Filters */}
       <Card className="mb-4">
         <div className="flex flex-col sm:flex-row gap-3">
