@@ -293,7 +293,7 @@ export async function compositePhotos(
   opts: {
     followSubject?: boolean;
     /** The contact card over the last seconds: headline first (2026-10-24). */
-    endCard?: { lines: string[]; logoUrl?: string | null } | null;
+    endCard?: { lines: string[]; logoUrl?: string | null; notice?: string | null } | null;
     /**
      * The video is a see-through WebM of the twin (2026-10-31): laid over
      * the background where they stand, not cut into a circle.
@@ -546,6 +546,18 @@ export async function compositePhotos(
             label = out;
             y += Math.round(size * (i === 0 ? 1.9 : 1.55));
           });
+          // Small print under the contact lines: the Fair Housing notice on
+          // listing videos, shown rather than spoken (2026-12-17).
+          if (opts.endCard.notice) {
+            const size = Math.round(S * 0.03);
+            y += Math.round(S * 0.02);
+            cardParts.push(
+              `[${label}]drawtext=text='${escapeDrawtext(opts.endCard.notice)}':${bodyFont}fontsize=${size}:` +
+              `fontcolor=white:borderw=1:bordercolor=black@0.5:box=1:boxcolor=black@0.55:boxborderw=${Math.round(size * 0.34)}:` +
+              `x=(${areaW}-text_w)/2:y=${y}:${when}[cardnotice]`,
+            );
+            label = "cardnotice";
+          }
           if (cardLogoPath) {
             cardParts.push(`[${label}][3:v]overlay=x=(${areaW}-overlay_w)/2:y=${Math.round(outH * 0.16)}:${when}:shortest=1[cardlogo]`);
             label = "cardlogo";

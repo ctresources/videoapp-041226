@@ -74,10 +74,14 @@ function openerOf(v: unknown): StoreOptions["opener"] {
 
 /** The contact card recorded at render time, if it has anything to say. */
 function cardOf(v: unknown): StoreOptions["endCard"] {
-  const c = v as { lines?: unknown; logo_url?: unknown } | null;
+  const c = v as { lines?: unknown; logo_url?: unknown; notice?: unknown } | null;
   const lines = Array.isArray(c?.lines) ? c!.lines.filter((l): l is string => typeof l === "string" && !!l.trim()) : [];
   if (!lines.length) return null;
-  return { lines, logoUrl: typeof c?.logo_url === "string" ? c.logo_url : null };
+  return {
+    lines,
+    logoUrl: typeof c?.logo_url === "string" ? c.logo_url : null,
+    notice: typeof c?.notice === "string" && c.notice.trim() ? c.notice.trim().slice(0, 60) : null,
+  };
 }
 
 /** True once post-processing has run for this render — see store-video. */

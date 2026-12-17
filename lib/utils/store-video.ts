@@ -103,7 +103,7 @@ export interface StoreOptions {
    */
   cutout?: "side" | "corner" | null;
   /** The contact card over the last seconds: headline first (2026-10-24). */
-  endCard?: { lines: string[]; logoUrl?: string | null } | null;
+  endCard?: { lines: string[]; logoUrl?: string | null; notice?: string | null } | null;
   /** The agent in front of the home, put first (2026-10-24). */
   opener?: { style: OpenerStyle; lookId: string; photoUrl: string; line?: string | null } | null;
 }

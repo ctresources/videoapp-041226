@@ -489,7 +489,8 @@ ${params.noContactCard ? NO_CONTACT_FINAL : `FINAL SCENE — CTA CONTACT CARD${p
 - Display the attached agent/brokerage logo LARGE and prominently (top-left or top-center): at least one fifth of the frame width, about one and a half times a typical logo size, never small or tucked into a corner.` : ""}
 - On-screen only, never narrated: ${contactLine}
 - Show phone numbers exactly as provided — no leading "1", no country code.
-- Bold CTA headline: "${ctaText}"
+- Bold CTA headline: "${ctaText}"${params.isListing ? `
+- In small white text along the bottom of the card, on-screen only and never spoken: "Equal Housing Opportunity"` : ""}
 ${pipMode
   ? "- A photo of the property fills the frame behind the card, presenter still in their corner inset. Never black bars."
   : twinInset
@@ -1757,6 +1758,11 @@ export async function startRender(
                 (profile.website ?? "").replace(/^https?:\/\//i, "").replace(/\/$/, ""),
               ].filter((l): l is string => !!l && !!l.trim()).map((l) => l.trim().slice(0, 60)),
               logo_url: profile.logo_url || null,
+              // Listing videos carry the Fair Housing notice in small print on
+              // the card, not spoken (2026-12-17, the owner's ask).
+              ...((project.project_type === "listing_video" || !!listingData?.address) && {
+                notice: "Equal Housing Opportunity",
+              }),
             } }),
             // The agent in front of the home, opening a listing video in the
             // circle (2026-10-24): made and put first when the video is finished.

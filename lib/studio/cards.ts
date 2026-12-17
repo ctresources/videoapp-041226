@@ -1097,17 +1097,16 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
 // ── Laying them over the video ───────────────────────────────────────────────
 
 /**
- * Where a card sits (the mockup's "Where they sit"). Tall: under the face and
- * above the captions on a full avatar video; at the top when the agent is a
- * circle over b-roll. Wide: to the right, near the top.
+ * Where a card sits: the top left, on every shape (2026-12-17, the owner's
+ * ask). It was under the face on a tall full-avatar video and top right on a
+ * wide one. A tall card is narrower than it was (80% of the width) so it
+ * really sits at the left instead of across the top.
  */
-function placement(W: number, H: number, backdrop: boolean): { cardW: number; x: (w: number) => number; y: number } {
+function placement(W: number, H: number, _backdrop: boolean): { cardW: number; x: (w: number) => number; y: number } {
   if (H > W) {
-    const cardW = Math.round(W * 0.8);
-    return { cardW, x: (w) => Math.round((W - w) / 2), y: Math.round(H * (backdrop ? 0.07 : 0.46)) };
+    return { cardW: Math.round(W * 0.64), x: () => Math.round(W * 0.04), y: Math.round(H * 0.07) };
   }
-  const cardW = Math.round(W * 0.34);
-  return { cardW, x: (w) => Math.round(W - w - W * 0.03), y: Math.round(H * 0.07) };
+  return { cardW: Math.round(W * 0.34), x: () => Math.round(W * 0.03), y: Math.round(H * 0.07) };
 }
 
 async function overlay(video: Buffer, frames: Frame[], W: number, H: number, backdrop: boolean, th: Theme, aac = false): Promise<Buffer> {
