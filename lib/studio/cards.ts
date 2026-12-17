@@ -1100,13 +1100,15 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
  * Where a card sits: the top left, on every shape (2026-12-17, the owner's
  * ask). It was under the face on a tall full-avatar video and top right on a
  * wide one. Small enough to stay clear of the agent's head (2026-12-17):
- * under half the width on a tall video (it was 80%), a quarter on a wide one.
+ * about half the width on a tall video (it was 80%), under a third on a wide
+ * one. The whole card scales with its width, text included: 0.46 and 0.26
+ * read too small on a phone, so it went up a step and a little higher.
  */
 function placement(W: number, H: number, _backdrop: boolean): { cardW: number; x: (w: number) => number; y: number } {
   if (H > W) {
-    return { cardW: Math.round(W * 0.46), x: () => Math.round(W * 0.03), y: Math.round(H * 0.06) };
+    return { cardW: Math.round(W * 0.53), x: () => Math.round(W * 0.03), y: Math.round(H * 0.045) };
   }
-  return { cardW: Math.round(W * 0.26), x: () => Math.round(W * 0.025), y: Math.round(H * 0.05) };
+  return { cardW: Math.round(W * 0.3), x: () => Math.round(W * 0.025), y: Math.round(H * 0.04) };
 }
 
 async function overlay(video: Buffer, frames: Frame[], W: number, H: number, backdrop: boolean, th: Theme, aac = false): Promise<Buffer> {
