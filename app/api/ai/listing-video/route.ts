@@ -248,10 +248,9 @@ WRITE THE TOUR TO FOLLOW THE PHOTOS:
 - Leave out a photo only if it is a floor plan, a duplicate angle, or shows nothing worth a sentence.
 - Price, beds, baths and square feet go in a segment over an exterior or main room photo.
 - Only describe what the listing facts say or the photo line shows. Do not invent features.
-- The last segment ends with the Fair Housing Equal Opportunity line.
 ` : ""}
 - Do NOT mention schools, churches, demographics, neighborhood composition, or anything that could violate Fair Housing laws
-- Naturally include Fair Housing Equal Opportunity language at the very end
+- Do not say "Equal Housing Opportunity" or any other Fair Housing statement in the script, the hook or the CTA (the owner's call, 2026-12-16)
 
 PRONUNCIATION RULES (CRITICAL — this is a voiceover, every word will be SPOKEN):
 - ALWAYS spell out street-suffix abbreviations as full words: "Ln" → "Lane", "St" → "Street", "Rd" → "Road", "Ave" → "Avenue", "Blvd" → "Boulevard", "Dr" → "Drive", "Ct" → "Court", "Cir" → "Circle", "Pl" → "Place", "Pkwy" → "Parkway", "Hwy" → "Highway", "Ter" → "Terrace", "Trl" → "Trail", "Pt" → "Point", "Sq" → "Square"
@@ -314,6 +313,18 @@ ${byPhoto
 }
 
 /**
+ * The spoken "Equal Housing Opportunity." line taken out (2026-12-16, the
+ * owner's ask: "remove the equal housing line at the end"). The prompt says
+ * not to write it; this is for the times it is written anyway.
+ */
+function withoutEqualHousing(text: string): string {
+  return (text ?? "")
+    .replace(/(^|[.!?]\s+)[^.!?]*\bequal (housing )?opportunit(y|ies)\b[^.!?]*[.!?]?/gi, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
  * The segments as a plan the render can follow: the photos' URLs in order and
  * the words they go under. Null when the reply broke the rules (a photo out of
  * range, or going backwards), and the render matches photos the old way.
@@ -326,7 +337,7 @@ function photoPlanFrom(
   const plan: PhotoPlanStep[] = [];
   let last = 0;
   for (const g of segments) {
-    const text = typeof g?.text === "string" ? plainCopy(g.text.trim()) : "";
+    const text = typeof g?.text === "string" ? withoutEqualHousing(plainCopy(g.text.trim())) : "";
     const nums = (Array.isArray(g?.photos) ? g.photos : []).map(Number).filter((n) => Number.isInteger(n));
     if (!text || nums.length === 0) return null;
     for (const n of nums) {
@@ -435,8 +446,9 @@ export async function POST(req: NextRequest) {
   // the instruction is written, and the one in five is the one that ships.
   scriptData.title = plainCopy(scriptData.title ?? "");
   scriptData.hook = plainCopy(scriptData.hook ?? "");
-  scriptData.script = plainCopy(scriptData.script);
-  scriptData.cta = plainCopy(scriptData.cta);
+  scriptData.script = withoutEqualHousing(plainCopy(scriptData.script));
+  scriptData.cta = withoutEqualHousing(plainCopy(scriptData.cta));
+  scriptData.hook = withoutEqualHousing(scriptData.hook);
   scriptData.description = plainCopy(scriptData.description ?? "");
   scriptData.hashtags = plainCopyAll(scriptData.hashtags);
 

@@ -20,6 +20,7 @@ import {
   type CinematicScene,
 } from "@/lib/video/cinematic-avatar";
 import type { WordTimestamp } from "@/lib/api/whisper";
+import { scenePhotosFromPlan, type PhotoPlanStep } from "@/lib/utils/photo-plan";
 
 /**
  * A Cinematic AI Avatar video (2026-11-24, the owner's approved mockup): the
@@ -54,7 +55,7 @@ const SHOTS_BUDGET_MS = 480_000;
 /** The scenes for a script: a line each, and a place for each line. Plans only. */
 export async function planCinematicScenes(
   user: { id: string },
-  input: { script?: unknown; town?: unknown; photos?: unknown },
+  input: { script?: unknown; town?: unknown; photos?: unknown; projectId?: unknown },
 ): Promise<Result> {
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("subscription_tier, role, plan_perks").eq("id", user.id).single();
@@ -70,7 +71,22 @@ export async function planCinematicScenes(
   const photos = (Array.isArray(input.photos) ? input.photos : [])
     .filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u) && u.length < 2000)
     .slice(0, 20);
-  const [places, matched] = await Promise.all([planScenePlaces(lines, town), matchScenePhotos(lines, photos)]);
+  // A listing script written photo by photo (2026-12-16): each line takes the
+  // photo its words were written about, in the agent's order. Matching is the
+  // fallback, for a script without a plan or rewritten since.
+  let planned: (string | null)[] | null = null;
+  if (photos.length > 0 && typeof input.projectId === "string" && input.projectId.length < 64) {
+    const { data: proj } = await admin.from("projects").select("ai_script").eq("id", input.projectId).eq("user_id", user.id).maybeSingle();
+    const plan = (proj?.ai_script as { photo_plan?: unknown } | null)?.photo_plan;
+    planned = Array.isArray(plan) ? scenePhotosFromPlan(lines, plan as PhotoPlanStep[], photos) : null;
+    if (planned) console.log(`[cinematic] ${planned.filter(Boolean).length} of ${lines.length} scene(s) take their photo from the script's photo plan`);
+  }
+  const [places, matched] = await Promise.all([
+    planScenePlaces(lines, town),
+    planned
+      ? Promise.resolve(planned.map((photo) => ({ photo, place: null as string | null })))
+      : matchScenePhotos(lines, photos),
+  ]);
   return {
     status: 200,
     body: {

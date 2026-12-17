@@ -1927,7 +1927,7 @@ export default function ProjectEditorPage() {
       const r = await fetch("/api/video/cinematic-avatar/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ script: text, town: project?.location_city ?? undefined, photos }),
+        body: JSON.stringify({ script: text, town: project?.location_city ?? undefined, photos, projectId: project?.id }),
       });
       const d = (await r.json().catch(() => ({}))) as { scenes?: { line: string; place: string; photo?: string | null }[]; error?: string };
       if (!r.ok || !Array.isArray(d.scenes)) throw new Error(d.error || "Couldn't plan your scenes.");
