@@ -56,6 +56,8 @@ type Plan =
   | { kind: "choice"; a: string; b: string; at: number }
   | { kind: "cta"; text: string; phone: string; at: number }
   | { kind: "name"; name: string; company: string }
+  // Big words for the punch of a line (2026-12-17): "HOME PRICES / UP 85%+ / Two Raleigh ZIP codes".
+  | { kind: "headline"; top: string; big: string; sub: string; at: number }
   // Charts
   | { kind: "stat"; items: { label: string; value: string; change: string; at: number }[] }
   | { kind: "gauge"; title: string; rate: number; at: number }
@@ -376,6 +378,47 @@ Return ONLY JSON: {"kind": one of ${kinds.map((k) => `"${k}"`).join(", ")} or "n
   return k && kinds.includes(k) ? k : null;
 }
 
+/**
+ * More cards on one video (2026-12-17, the owner's ask, after a market reel
+ * with a new card every few lines): headlines for the punch of a line, a
+ * number with what it is, and the closing ask. Picked around the main card's
+ * lines, never on them, and only from what is said.
+ */
+async function extraPlans(sentences: Sentence[], busy: Set<number>, phone: string, withAsk: boolean): Promise<Plan[]> {
+  const count = sentences.length;
+  if (count < 5) return [];
+  const raw = await openaiChatJson(
+    `You add a few short on-screen cards to a real estate agent's video, the way a sharp market-update reel does: each card pops up while its line is said.
+The sentences are numbered.${busy.size ? ` Sentences ${Array.from(busy).map((i) => i + 1).join(", ")} already have a card: use none of them.` : ""}
+Pick 2 to 5 moments, spread across the video, each on a different sentence and at least 2 sentences apart. Kinds:
+- headline: the punch of the line in big words. {"kind": "headline", "at": sentence number, "top": "2 to 4 words", "big": "1 to 3 words: the number or the punch, e.g. UP 85%+ or $1 MILLION", "sub": "2 to 5 words that frame it, e.g. Two Raleigh ZIP codes, else empty"}
+  Make the first card a headline on one of the first 3 sentences: what the video is about.
+- stat: one number said with what it is. {"kind": "stat", "at": sentence number, "label": "what the number is, at most 4 words", "value": "the number as said, short", "change": "the change if said, at most 5 words, else empty"}${withAsk ? `
+- cta: only on the closing ask to get in touch. {"kind": "cta", "at": sentence number, "text": "the ask as a short question, at most 6 words, e.g. What is your home worth?"}` : ""}
+Use only words, names and numbers said in the sentences. Never add a number, price or fact. Numbers in digits ($1,346,959; 88%). No emojis, no quotes.
+Return ONLY JSON: {"cards": [ ... ]}`,
+    [{ role: "user", content: sentences.map((x, i) => `${i + 1}. ${x.text}`).join("\n").slice(0, 12_000) }],
+    { maxTokens: 900, label: "studio-cards-extra", timeoutMs: 30_000 },
+  ).catch(() => null);
+  const list = Array.isArray(raw?.cards) ? (raw!.cards as Record<string, unknown>[]) : [];
+  const out: Plan[] = [];
+  for (const o of list.slice(0, 6)) {
+    const at = Math.round(Number(o?.at)) - 1;
+    if (!Number.isFinite(at) || at < 0 || at >= count || busy.has(at)) continue;
+    if (o.kind === "headline") {
+      const big = str(o.big, 18).toUpperCase();
+      if (big) out.push({ kind: "headline", top: str(o.top, 30).toUpperCase(), big, sub: str(o.sub, 34), at });
+    } else if (o.kind === "stat") {
+      const value = str(o.value, 22);
+      if (/\d/.test(value)) out.push({ kind: "stat", items: [{ label: str(o.label, 30), value, change: str(o.change, 36), at }] });
+    } else if (o.kind === "cta" && withAsk) {
+      const text = str(o.text, 48);
+      if (text) out.push({ kind: "cta", text, phone, at });
+    }
+  }
+  return out;
+}
+
 /** A card's words, picked from the sentences and checked (a map's, found on the map). */
 export async function cardPlan(kind: Exclude<CardKind, "name">, sentences: Sentence[], phone: string, ctx: MapContext = { town: "", comps: null }): Promise<Plan | null> {
   if (kind === "pin" || kind === "route" || kind === "comps") return mapPlan(kind, sentences, ctx);
@@ -433,7 +476,15 @@ function wrap(t: string, maxW: number, size: number, font: Font, lines = 2): str
  * near-white or near-black), deepened if too pale to show on the cream card;
  * Grok's gold when they have none. The card itself stays cream with dark text.
  */
-interface Theme { gold: string; amber: string; light: string; on: string; onInk: string }
+interface Theme {
+  gold: string; amber: string; light: string; on: string; onInk: string;
+  /** The card and the words on it (2026-12-17): cream with dark words, or near-black with white. */
+  card: string; cardOpacity: number; ink: string; line: string; muted: string; faint: string;
+  border: string; borderOpacity: number;
+}
+export type CardStyle = "dark" | "light";
+/** The dark card (2026-12-17, the owner's ask, after a reel with near-black cards and gold). */
+const NIGHT = "#141416";
 const rgbOf = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const hexOf = (c: number[]) => "#" + c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("");
 const mix = (h: string, to: number, t: number) => hexOf(rgbOf(h).map((v) => v + (to - v) * t));
@@ -442,19 +493,34 @@ function lum(h: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const GOLD_THEME: Theme = { gold: DEFAULT_GOLD, amber: DEFAULT_AMBER, light: "#e2b862", on: INK, onInk: DEFAULT_GOLD };
+const LIGHT_SURFACE = { card: CARD, cardOpacity: 0.96, ink: INK, line: LINE, muted: MUTED, faint: FAINT, border: LINE, borderOpacity: 1 };
+const DARK_SURFACE = { card: NIGHT, cardOpacity: 0.93, ink: "#ffffff", line: "#3a342a", muted: "#cfc4ae", faint: "#7d7364", border: DEFAULT_GOLD, borderOpacity: 0.55 };
 
-export function cardTheme(brand: (string | null)[] | null | undefined): Theme {
-  let c = (brand ?? []).find((x) => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) && lum(x) > 0.02 && lum(x) < 0.85) ?? null;
-  if (!c) return GOLD_THEME;
-  c = c.toLowerCase();
-  for (let i = 0; i < 6 && contrast(c, CARD) < 1.9; i++) c = mix(c, 0, 0.15);
+/**
+ * Dark is the default (2026-12-17): near-black cards, white words, the brand
+ * colour (or gold) for what matters. Light is the cream look from before.
+ */
+export function cardTheme(brand: (string | null)[] | null | undefined, style: CardStyle = "dark"): Theme {
+  const dark = style !== "light";
+  const surface = dark ? DARK_SURFACE : LIGHT_SURFACE;
+  let c = (brand ?? []).find((x) => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) && lum(x) > 0.02 && lum(x) < 0.85)?.toLowerCase() ?? null;
+  if (!c) {
+    return {
+      gold: DEFAULT_GOLD, amber: dark ? "#e2b862" : DEFAULT_AMBER, light: "#e2b862", on: INK,
+      onInk: dark ? INK : DEFAULT_GOLD, ...surface,
+    };
+  }
+  // Deepened to show on cream, or lightened to show on near-black.
+  for (let i = 0; i < 6 && contrast(c, surface.card) < (dark ? 3 : 1.9); i++) c = mix(c, dark ? 255 : 0, 0.15);
   return {
     gold: c,
-    amber: mix(c, 0, 0.22),
+    amber: dark ? mix(c, 255, 0.2) : mix(c, 0, 0.22),
     light: mix(c, 255, 0.18),
     on: contrast(c, "#ffffff") > contrast(c, INK) ? "#ffffff" : INK,
-    onInk: contrast(c, INK) >= 3 ? c : CARD,
+    // Words on an ink-coloured pill: dark ink takes the colour, white ink takes black.
+    onInk: dark ? INK : contrast(c, INK) >= 3 ? c : CARD,
+    ...surface,
+    border: dark ? c : LINE,
   };
 }
 
@@ -480,7 +546,7 @@ async function cardPng(width: number, body: (u: number) => { svg: string; h: num
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${w + m * 2} ${h + m * 2}">` +
     `<defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.28"/></filter>` +
     `<linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${th.light}"/><stop offset="0.5" stop-color="${th.gold}"/><stop offset="1" stop-color="${th.amber}"/></linearGradient></defs>` +
-    `<rect x="${m}" y="${m}" width="${w}" height="${h}" rx="22" fill="${CARD}" fill-opacity="0.96" stroke="${LINE}" stroke-width="1.5" filter="url(#s)"/>` +
+    `<rect x="${m}" y="${m}" width="${w}" height="${h}" rx="22" fill="${th.card}" fill-opacity="${th.cardOpacity}" stroke="${th.border}" stroke-opacity="${th.borderOpacity}" stroke-width="1.5" filter="url(#s)"/>` +
     `<g transform="translate(${m} ${m})">${svg}</g></svg>`;
   await sharp(Buffer.from(doc)).png().toFile(dest);
   return { w: W, h: H };
@@ -529,9 +595,9 @@ function arc(cx: number, cy: number, r: number, a: number, b: number, color: str
   const [x1, y1] = dialPt(cx, cy, r, b);
   return `<path d="M${esc(x0)} ${esc(y0)} A${r} ${r} 0 0 1 ${esc(x1)} ${esc(y1)}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
 }
-function dialNeedle(cx: number, cy: number, len: number, f: number): string {
+function dialNeedle(cx: number, cy: number, len: number, f: number, color = INK): string {
   const [x, y] = dialPt(cx, cy, len, f);
-  return `<line x1="${cx}" y1="${cy}" x2="${esc(x)}" y2="${esc(y)}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="${INK}"/>`;
+  return `<line x1="${cx}" y1="${cy}" x2="${esc(x)}" y2="${esc(y)}" stroke="${color}" stroke-width="6" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="9" fill="${color}"/>`;
 }
 /** Text centred on x but kept inside the card. */
 function wordsIn(t: string, x: number, y: number, size: number, font: Font, fill: string): string {
@@ -556,6 +622,10 @@ function needleAt(plan: { side: "buyer" | "balanced" | "seller" | null; months: 
 function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
   const { bold, semi } = getFonts();
   const GOLD = th.gold, AMBER = th.amber;
+  // The card's own colours, light or dark (2026-12-17). Boxes drawn on a map
+  // stay dark whatever the card: the map under them is always light.
+  const INK = th.ink, CARD = th.card, LINE = th.line, MUTED = th.muted, FAINT = th.faint;
+  const ON_MAP = "#151517";
   const STACK = [th.gold, th.amber, INK, mix(th.gold, 255, 0.45), "#c9b48d"];
   // A map card: its title, then the map, cut to a rounded frame.
   const mapImage = (url: string, transform = "") =>
@@ -769,7 +839,7 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
           let svg = words(plan.title, 210, PAD + 20, fitSize(plan.title, 376, 21, bold, 13), bold, INK, "middle");
           svg += arc(cx, cy, r, 0, 1, LINE, 18);
           if (e * f > 0.004) svg += arc(cx, cy, r, 0, e * f, GOLD, 18);
-          svg += dialNeedle(cx, cy, r - 24, e * f);
+          svg += dialNeedle(cx, cy, r - 24, e * f, INK);
           svg += words(`${lo}%`, cx - r, cy + 26, 14, semi, MUTED, "middle") + words(`${hi}%`, cx + r, cy + 26, 14, semi, MUTED, "middle");
           svg += words(`${(lo + (plan.rate - lo) * e).toFixed(dec)}%`, cx, cy + 50, 34, bold, INK, "middle");
           return { svg, h: cy + 62 };
@@ -788,7 +858,7 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
           const cx = 210, r = 100, cy = PAD + 62 + r;
           let svg = words("Buyer's or seller's market?", 210, PAD + 20, fitSize("Buyer's or seller's market?", 376, 20, bold, 13), bold, INK, "middle");
           svg += arc(cx, cy, r, 0, 1 / 3, MUTED, 18, "butt") + arc(cx, cy, r, 1 / 3, 2 / 3, LINE, 18, "butt") + arc(cx, cy, r, 2 / 3, 1, GOLD, 18, "butt");
-          svg += dialNeedle(cx, cy, r - 24, 0.5 + (f - 0.5) * e);
+          svg += dialNeedle(cx, cy, r - 24, 0.5 + (f - 0.5) * e, INK);
           const lab = (i: number) => (e > 0.9 && i === side ? INK : MUTED);
           svg += words("Balanced", cx, cy - r - 16, 13, bold, lab(1), "middle");
           svg += words("Buyer's", cx - r - 9, cy + 26, 13, bold, lab(0), "middle") + words("Seller's", cx + r + 9, cy + 26, 13, bold, lab(2), "middle");
@@ -982,7 +1052,7 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
             const lines = [plan.date.toUpperCase(), plan.time, plan.address].filter(Boolean);
             const bw = 190, bh = 18 + lines.length * 24;
             const bx = MX + MW - bw - 12 + (1 - s) * 60, by = MY + MH - bh - 12;
-            let box = `<rect x="${esc(bx)}" y="${by}" width="${bw}" height="${bh}" rx="12" fill="${INK}"/>`;
+            let box = `<rect x="${esc(bx)}" y="${by}" width="${bw}" height="${bh}" rx="12" fill="${ON_MAP}"/>`;
             let y = by + 28;
             if (plan.date) { box += words(plan.date.toUpperCase(), bx + 14, y, fitSize(plan.date.toUpperCase(), bw - 28, 15, bold, 10), bold, GOLD); y += 26; }
             if (plan.time) { box += words(plan.time, bx + 14, y, fitSize(plan.time, bw - 28, 21, bold, 12), bold, "#ffffff"); y += 24; }
@@ -1016,14 +1086,14 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
             }
             if (plan.home) inner += pinMark(MX + plan.home[0], MY + plan.home[1], 1);
             const pop = plan.home ? part(p, 0.6, 0.8) : part(p, 0, 0.3);
-            if (pop > 0) inner += `<g transform="translate(${esc(MX + st.pt[0])} ${esc(MY + st.pt[1])}) scale(${esc(ease(pop))})"><circle r="10" fill="${INK}" stroke="${GOLD}" stroke-width="3"/><circle r="3.5" fill="${GOLD}"/></g>`;
+            if (pop > 0) inner += `<g transform="translate(${esc(MX + st.pt[0])} ${esc(MY + st.pt[1])}) scale(${esc(ease(pop))})"><circle r="10" fill="${ON_MAP}" stroke="${GOLD}" stroke-width="3"/><circle r="3.5" fill="${GOLD}"/></g>`;
             // Its name and the drive, at the foot of the map.
             const l = part(p, 0.65, 1);
             if (l > 0) {
               const label = st.minutes ? `${st.name} · ${st.minutes} min` : st.name;
               const size = fitSize(label, MW - 40, 17, bold, 11);
               const w = bold.getAdvanceWidth(label, size) + 28;
-              inner += fade(l, `<rect x="${MX + 10}" y="${MY + MH - 46}" width="${esc(w)}" height="36" rx="10" fill="${INK}"/>` + words(label, MX + 24, MY + MH - 22, size, bold, "#ffffff"));
+              inner += fade(l, `<rect x="${MX + 10}" y="${MY + MH - 46}" width="${esc(w)}" height="36" rx="10" fill="${ON_MAP}"/>` + words(label, MX + 24, MY + MH - 22, size, bold, "#ffffff"));
             }
             return { svg: mapCard("What's nearby", inner), h: MY + MH + 12 };
           },
@@ -1048,7 +1118,7 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
           let inner = mapImage(plan.map);
           const step = 0.8 / Math.max(1, n);
           const end = plan.home ? part(p, 0.85, 1) : 0;
-          if (plan.home) inner += `<circle cx="${esc(MX + plan.home[0])}" cy="${esc(MY + plan.home[1])}" r="11" fill="${INK}" stroke="${GOLD}" stroke-width="3"/>`;
+          if (plan.home) inner += `<circle cx="${esc(MX + plan.home[0])}" cy="${esc(MY + plan.home[1])}" r="11" fill="${ON_MAP}" stroke="${GOLD}" stroke-width="3"/>`;
           plan.sales.forEach((sl, i) => {
             const e = ease(part(p, i * step, i * step + step * 0.9));
             if (e <= 0) return;
@@ -1056,7 +1126,7 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
             const tw = bold.getAdvanceWidth(sl.price, 15) + 22;
             const fill = end > 0 ? mix(th.amber, 255, 0.55 * end) : th.amber;
             inner += `<g transform="translate(${esc(MX + x)} ${esc(MY + y)}) scale(${esc(e)})">` +
-              `<circle cx="${esc(MX + sl.pt[0] - (MX + x))}" cy="${esc(MY + sl.pt[1] - (MY + y))}" r="4" fill="${INK}"/>` +
+              `<circle cx="${esc(MX + sl.pt[0] - (MX + x))}" cy="${esc(MY + sl.pt[1] - (MY + y))}" r="4" fill="${ON_MAP}"/>` +
               `<rect x="${esc(-tw / 2)}" y="-13" width="${esc(tw)}" height="26" rx="13" fill="${fill}" stroke="#fff" stroke-width="1.5"/>` +
               words(sl.price, 0, 6, 15, bold, "#ffffff", "middle") + `</g>`;
           });
@@ -1064,9 +1134,37 @@ function framesFor(plan: Plan, s: Sentence[], end: number, th: Theme): Frame[] {
             const label = "Your home";
             const hw = bold.getAdvanceWidth(label, 17) + 30;
             const hx = Math.min(MW - hw / 2 - 6, Math.max(hw / 2 + 6, plan.home[0])), hy = Math.max(24, plan.home[1] - 26);
-            inner += fade(ease(end), `<rect x="${esc(MX + hx - hw / 2)}" y="${esc(MY + hy - 17)}" width="${esc(hw)}" height="34" rx="17" fill="${INK}" stroke="${GOLD}" stroke-width="2"/>` + words(label, MX + hx, MY + hy + 6, 17, bold, GOLD, "middle"));
+            inner += fade(ease(end), `<rect x="${esc(MX + hx - hw / 2)}" y="${esc(MY + hy - 17)}" width="${esc(hw)}" height="34" rx="17" fill="${ON_MAP}" stroke="${GOLD}" stroke-width="2"/>` + words(label, MX + hx, MY + hy + 6, 17, bold, GOLD, "middle"));
           }
           return { svg: mapCard("Recent sales nearby", inner), h: MY + MH + 12 };
+        },
+      });
+      break;
+    }
+    case "headline": {
+      const from = startOf(plan.at);
+      frames.push({
+        from, to: Math.min(end, Math.max(endOf(plan.at) + 1, from + 3.5), from + 6), fadeIn: true,
+        draw: () => {
+          let y = PAD;
+          let svg = "";
+          if (plan.top) {
+            const size = fitSize(plan.top, 420 - PAD * 2, 30, bold, 16);
+            svg += words(plan.top, PAD, y + size * 0.86, size, bold, INK);
+            y += size * 1.12;
+          }
+          const bs = fitSize(plan.big, 420 - PAD * 2, 54, bold, 22);
+          svg += words(plan.big, PAD, y + bs * 0.86, bs, bold, GOLD);
+          y += bs * 1.08;
+          if (plan.sub) {
+            const ss = fitSize(plan.sub.toUpperCase(), 420 - PAD * 2 - 28, 15, bold, 10);
+            const sw = bold.getAdvanceWidth(plan.sub.toUpperCase(), ss) + 28;
+            y += 6;
+            svg += `<rect x="${PAD}" y="${esc(y)}" width="${esc(sw)}" height="${esc(ss + 16)}" rx="${esc((ss + 16) / 2)}" fill="${INK}"/>`;
+            svg += words(plan.sub.toUpperCase(), PAD + 14, y + 8 + ss * 0.82, ss, bold, th.onInk);
+            y += ss + 16;
+          }
+          return { svg, h: y + PAD };
         },
       });
       break;
@@ -1213,8 +1311,8 @@ export async function addStudioCards(
     }
     const end = sentences[sentences.length - 1].end + 0.5;
 
-    const { data: prof } = await admin.from("profiles").select("full_name, company_name, phone, company_phone, brand_colors, location_city, location_state").eq("id", row.user_id).maybeSingle();
-    const pr = (prof ?? {}) as { full_name?: string | null; company_name?: string | null; phone?: string | null; company_phone?: string | null; brand_colors?: string[] | null; location_city?: string | null; location_state?: string | null };
+    const { data: prof } = await admin.from("profiles").select("full_name, company_name, phone, company_phone, brand_colors, card_style, location_city, location_state").eq("id", row.user_id).maybeSingle();
+    const pr = (prof ?? {}) as { full_name?: string | null; company_name?: string | null; phone?: string | null; company_phone?: string | null; brand_colors?: string[] | null; card_style?: string | null; location_city?: string | null; location_state?: string | null };
     // Where the maps look: the draft's town, else the agent's own.
     const city = (project?.location_city || pr.location_city || "").trim();
     const state = (project?.location_state || pr.location_state || "").trim();
@@ -1234,16 +1332,35 @@ export async function addStudioCards(
       console.warn(`[studio-cards] ${videoId}: nothing for a ${kind} card in this script; left off`);
       return null;
     }
-    const th = cardTheme(pr.brand_colors);
+    const th = cardTheme(pr.brand_colors, pr.card_style === "light" ? "light" : "dark");
     const frames = framesFor(plan, sentences, end, th);
     if (frames.length === 0) return null;
+    // More cards around the main one (2026-12-17). Not on a camera take: the
+    // agent's own recording keeps to its one card. The closing ask only where
+    // no contact card will be drawn over the end.
+    let extras = 0;
+    if (!camera) {
+      const busy = new Set<number>();
+      sentences.forEach((x, i) => {
+        if (frames.some((f) => x.start < f.to + 0.5 && x.end > f.from - 0.5)) busy.add(i);
+      });
+      const more = await extraPlans(sentences, busy, formatPhone(pr.phone || pr.company_phone), !row.metadata?.contact_card).catch(() => []);
+      for (const m of more) {
+        for (const f of framesFor(m, sentences, end, th)) {
+          if (frames.some((g) => f.from < g.to + 0.8 && f.to > g.from - 0.8)) continue;
+          frames.push(f);
+          extras++;
+        }
+      }
+      frames.sort((a, b) => a.from - b.from);
+    }
     // Placed on the picture as it really is (2026-12-14): a wide video with
     // b-roll comes out of compositing at 1280x720 while its record says
     // 1920x1080, which put the card off the right edge.
     const real = await videoSize(video).catch(() => null);
     const [w, h] = real?.width && real?.height ? [real.width, real.height] : [dim.width, dim.height];
     const buf = await overlay(video, frames, w, h, backdrop, th, camera);
-    console.log(`[studio-cards] ${videoId}: ${kind}, ${frames.length} card state(s), in ${Math.round((Date.now() - startedAt) / 1000)}s`);
+    console.log(`[studio-cards] ${videoId}: ${kind}${extras ? ` + ${extras} more` : ""}, ${frames.length} card state(s), ${th.card === NIGHT ? "dark" : "light"}, in ${Math.round((Date.now() - startedAt) / 1000)}s`);
     return { buf, kind, cards: frames.length };
   } catch (err) {
     console.error(`[studio-cards] ${videoId}: cards skipped:`, err instanceof Error ? err.message : err);
@@ -1257,11 +1374,17 @@ export async function testMapPlan(kind: "pin" | "route" | "comps", srt: string, 
   return (await mapPlan(kind, beatsFromSrt(srt, 0, 500), { town, comps })) as Record<string, unknown> | null;
 }
 
-export async function testCards(video: Buffer, plan: Record<string, unknown>, srt: string, dim: { width: number; height: number }, backdrop: boolean, brand: string[] = [], aac = false): Promise<Buffer> {
+export async function testCards(video: Buffer, plan: Record<string, unknown>, srt: string, dim: { width: number; height: number }, backdrop: boolean, brand: string[] = [], aac = false, style: CardStyle = "dark", extra: Record<string, unknown>[] = []): Promise<Buffer> {
   const sentences = beatsFromSrt(srt, 0, 500);
   const end = sentences[sentences.length - 1].end + 0.5;
-  const th = cardTheme(brand);
-  return overlay(video, framesFor(plan as unknown as Plan, sentences, end, th), dim.width, dim.height, backdrop, th, aac);
+  const th = cardTheme(brand, style);
+  const frames = [plan, ...extra].flatMap((p) => framesFor(p as unknown as Plan, sentences, end, th)).sort((a, b) => a.from - b.from);
+  return overlay(video, frames, dim.width, dim.height, backdrop, th, aac);
+}
+
+/** For a local test: the extra cards the planner picks for a script. */
+export async function testExtraPlans(srt: string, busy: number[] = [], withAsk = true): Promise<Record<string, unknown>[]> {
+  return (await extraPlans(beatsFromSrt(srt, 0, 500), new Set(busy), "(215) 555-0100", withAsk)) as unknown as Record<string, unknown>[];
 }
 
 /** A video's picture size and length, from its bytes. */

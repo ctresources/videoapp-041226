@@ -45,6 +45,8 @@ export interface BrandProfileInitial {
   heygen_brand_kit_id: string | null;
   /** Up to three hex colours: thumbnail editor swatches and the AI image palette. */
   brand_colors?: string[] | null;
+  /** The on-screen cards' look (2026-12-17): "dark" (the default) or "light". */
+  card_style?: string | null;
   /** The two photo slots (2026-10-29): vertical for Reels/Shorts, horizontal for YouTube. */
   photo_tall_url?: string | null;
   photo_wide_url?: string | null;
@@ -1556,6 +1558,7 @@ export function BrandProfile({ userId, email, initial }: BrandProfileProps) {
     const saved = (initial.brand_colors ?? []).filter((c) => /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 3);
     return [...saved, "", "", ""].slice(0, 3);
   });
+  const [cardStyle, setCardStyle] = useState<"dark" | "light">(initial.card_style === "light" ? "light" : "dark");
   /** Ticked means "you may text me". Unticking is how someone stops it. */
   const [smsConsent, setSmsConsent] = useState(!!initial.sms_consent_at);
 
@@ -1590,6 +1593,7 @@ export function BrandProfile({ userId, email, initial }: BrandProfileProps) {
         website:         fields.website.trim()         || null,
         license_number:  fields.license_number.trim()  || null,
         brand_colors:    brandColors.filter((c) => /^#[0-9a-fA-F]{6}$/.test(c)),
+        card_style:      cardStyle,
         onboarding_done: true,
       })
       .eq("id", userId);
@@ -1765,6 +1769,34 @@ export function BrandProfile({ userId, email, initial }: BrandProfileProps) {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* The cards and charts on videos (2026-12-17): dark with the brand
+              colour by default, or the cream look they had before. */}
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-medium text-slate-500 mb-1.5">Cards and charts on your videos</label>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cards and charts on your videos">
+              {([
+                ["dark", "Dark", "#151517", "#ffffff"],
+                ["light", "Light", "#fffdf8", "#151517"],
+              ] as const).map(([value, name, bg, fg]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={cardStyle === value}
+                  onClick={() => setCardStyle(value)}
+                  className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-semibold ${cardStyle === value ? "border-spark-amber" : "border-slate-200"}`}
+                >
+                  <span className="flex h-7 w-11 items-center justify-center rounded-md border border-slate-200 text-[10px] font-extrabold"
+                    style={{ background: bg, color: fg }}>
+                    <span style={{ color: brandColors.find((c) => c) || "#D4A24C" }}>88</span>%
+                  </span>
+                  {name}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-slate-400">The numbers and words that pop up on your videos, in your brand colour.</p>
           </div>
         </div>
       </div>
