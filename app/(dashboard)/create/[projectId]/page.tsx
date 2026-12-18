@@ -2874,6 +2874,11 @@ export default function ProjectEditorPage() {
                   <span className="ml-1 inline-block rounded-full bg-spark-amber px-1.5 py-px align-[1px] text-[8.5px] font-bold tracking-wide text-white">NEW</span>
                 )}
               </span>
+              {/* The one line kept under a tile (2026-12-18, the owner's ask):
+                  it was not clear Cinematic is made with the Digital Twin. */}
+              {key === "cinematic" && (
+                <span className="text-[10.5px] leading-tight text-spark-ink-soft">Uses your Digital Twin</span>
+              )}
             </button>
             );
           })}
