@@ -16,6 +16,7 @@ import {
   DIMENSIONS,
   type VideoType,
   type VideoAgentFile,
+  type HeygenEngine,
 } from "@/lib/api/heygen";
 import { sanitizeNarration } from "@/lib/utils/sanitize-narration";
 import { spokenAddressWords } from "@/lib/utils/spoken-addresses";
@@ -1622,8 +1623,7 @@ export async function startRender(
 
       // Engine choice is a cost/quality trade (HeyGen bills per second):
       //   avatar_iii  digital twin $1.00/min · photo avatar $2.60/min
-      //   avatar_iv   photo avatar $3.00/min · digital twin $4.00/min
-      //   avatar_v    digital twin $4.00/min — highest-fidelity motion/lip-sync
+      //   (avatar_iv and avatar_v: retired by HeyGen 2027-01-31, never used)
       //
       // LONG videos run 8 minutes, so the per-minute rate dominates: Avatar III
       // keeps a 10-min twin render at ~$8 instead of ~$32, and the avatar shares
@@ -1647,7 +1647,8 @@ export async function startRender(
       // An Agent Intro with a Digital Twin was Avatar V (2026-10-23); Avatar 6
       // since 2026-11-18, the owner's call after a test on her twin: $6/min
       // against $7.20, gestures that follow the script, and a faster render.
-      const preferredEngine = (isAgentIntro && isDigitalTwin ? "heygen-avatar-6" : "avatar_iii") as "avatar_iii" | "avatar_iv" | "avatar_v" | "heygen-avatar-6";
+      // Avatar IV and V are gone from HeyGen on 2027-01-31; never ask for them.
+      const preferredEngine: HeygenEngine = isAgentIntro && isDigitalTwin ? "heygen-avatar-6" : "avatar_iii";
 
       /**
        * Ask the look what it supports before asking it for anything.
@@ -1663,17 +1664,19 @@ export async function startRender(
        * A render is not worth blocking on a question about a render.
        */
       const look = await getLookInfo(directAvatarId);
-      let directEngine = preferredEngine;
-      if (preferredEngine && look.engines && !look.engines.includes(preferredEngine)) {
-        // Cheapest supported first. Never Avatar V (2026-10-20): a look that
-        // supports neither III nor IV gets HeyGen's default instead.
-        const order = ["avatar_iii", "avatar_iv"];
-        const fallback = order.find((e) => look.engines!.includes(e));
+      let directEngine: HeygenEngine = preferredEngine;
+      if (look.engines && !look.engines.includes(preferredEngine)) {
+        // Cheapest supported first (2026-12-18, HeyGen retiring Avatar IV and
+        // V): Avatar III, then Avatar 6 Turbo, then Avatar 6. A look that lists
+        // none of them still gets Avatar 6 by name, which is what HeyGen would
+        // pick anyway; an engine is always sent, so HeyGen never chooses one
+        // we haven't priced.
+        const order: HeygenEngine[] = ["avatar_iii", "heygen-avatar-6-turbo", "heygen-avatar-6"];
+        directEngine = order.find((e) => look.engines!.includes(e)) ?? "heygen-avatar-6";
         console.warn(
           `[create-blog] Look ${directAvatarId} does not support ${preferredEngine} ` +
-          `(supports ${look.engines.join(", ")}) — using ${fallback ?? "HeyGen's default"}.`,
+          `(supports ${look.engines.join(", ")}) — using ${directEngine}.`,
         );
-        directEngine = fallback as typeof preferredEngine;
       }
 
       // Same question on the Direct path, priced by the engine and look that
@@ -1717,7 +1720,7 @@ export async function startRender(
         // The Video Agent asks for captions in its prompt; Direct Video has no
         // prompt, so the same flag has to be sent to HeyGen explicitly here.
         captions: captions !== false,
-        ...(directEngine && { engine: directEngine }),
+        engine: directEngine,
         ...((twinBackdrop ?? photoBackdrop) && { backdrop: (twinBackdrop ?? photoBackdrop)! }),
         ...(cutoutLayout && { transparent: true }),
       });
@@ -1741,7 +1744,7 @@ export async function startRender(
             // the engine and the avatar type each move the rate, by up to four
             // times between them. Recorded here because this is the only place
             // that knows, and store-video is where the cost gets worked out.
-            heygen_engine: directEngine ?? "avatar_iv",
+            heygen_engine: directEngine,
             heygen_avatar_type: look.avatarType,
             is_digital_twin: isDigitalTwin,
             // The contact card drawn over the last seconds (2026-10-24, the

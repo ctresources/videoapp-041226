@@ -247,7 +247,18 @@ const RATE_PER_SECOND_USD: Record<string, Record<string, number>> = {
   // Avatar 6, measured 2026-11-18 on the owner's twin: 22.15 s charged $2.20
   // from the wallet ($0.099/sec, about $6/min). Twin rate copied across.
   "heygen-avatar-6": { photo_avatar: 0.099, digital_twin: 0.099, studio: 0.099 },
+  // Avatar 6 Turbo, a backup engine since 2026-12-18. PRICE NOT CONFIRMED:
+  // Avatar 6's rate stands in, so a cost is never shown as lower than it is.
+  // Replace with the rate from the owner's HeyGen pricing page.
+  "heygen-avatar-6-turbo": { photo_avatar: 0.099, digital_twin: 0.099, studio: 0.099 },
 };
+
+/**
+ * The engines this app may ask for. Avatar IV and V are left out on purpose:
+ * HeyGen refuses them from 2027-01-31. Their rate rows above stay, to price
+ * videos already made with them.
+ */
+export type HeygenEngine = "avatar_iii" | "heygen-avatar-6" | "heygen-avatar-6-turbo";
 
 /**
  * Video Agent ("Avatar video"), corrected 2026-10-19 from the owner's HeyGen
@@ -273,7 +284,7 @@ const TRANSLATE_RATE_PER_SECOND = Number(process.env.HEYGEN_RATE_TRANSLATE || ""
  */
 export function estimateRenderCostUsd(params: {
   renderProvider: string | null | undefined;
-  /** avatar_iii | avatar_iv | avatar_v | heygen-avatar-6 — absent means HeyGen's default, avatar_iv. */
+  /** The engine recorded on the video. Absent means HeyGen's default, Avatar 6 since 2027-01-01. */
   engine?: string | null;
   /** HeyGen's own classification of the look, which is what it bills on. */
   avatarType?: string | null;
@@ -286,9 +297,9 @@ export function estimateRenderCostUsd(params: {
   if (renderProvider === "heygen_v3_translate") return round2(secs * TRANSLATE_RATE_PER_SECOND);
 
   if (renderProvider === "heygen_v3_direct") {
-    // Omitting the engine means HeyGen's default, which the card names as
-    // Avatar IV — so an absent value is a known engine, not an unknown one.
-    const table = RATE_PER_SECOND_USD[engine || "avatar_iv"];
+    // Omitting the engine means HeyGen's default: Avatar 6 from 2027-01-01
+    // (it was Avatar IV). Every render now sends one, so this is a backstop.
+    const table = RATE_PER_SECOND_USD[engine || "heygen-avatar-6"];
     if (!table) return null;
     // Trust HeyGen's classification of the look over our own idea of it: their
     // "digital twin" look came back typed photo_avatar, and the bill follows
@@ -732,14 +743,16 @@ export interface GenerateVideoV3Params {
   callbackId?: string;
   backgroundColor?: string;
   /**
-   * Avatar rendering engine. Omit to use HeyGen's default (avatar_iv).
-   * avatar_v = highest-fidelity motion/lip-sync — Digital Twin looks only,
-   * same $0.0667/sec price as avatar_iv on twins (measured ~3.5 min for a
-   * ~22s render vs ~4.2 min on avatar_iv).
+   * Avatar rendering engine. Always send one: left out, HeyGen picks its
+   * default, which is Avatar 6 from 2027-01-01 (about $6/min).
+   * avatar_iii = the cheap one (about $1/min), used for nearly everything.
    * heygen-avatar-6 = Avatar 6 (2026-11-18): gestures follow the script,
    * $0.099/sec on a twin, 22 s rendered in 2 min 22 s. 1080p or 2K only.
+   * heygen-avatar-6-turbo = Avatar 6 Turbo, a backup only.
+   * avatar_iv and avatar_v are not allowed: HeyGen refuses them from
+   * 2027-01-31 (their notice, December 2026).
    */
-  engine?: "avatar_iii" | "avatar_iv" | "avatar_v" | "heygen-avatar-6";
+  engine?: HeygenEngine;
   /**
    * Burn synchronized captions into the render.
    *
