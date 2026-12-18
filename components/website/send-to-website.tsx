@@ -238,7 +238,11 @@ function HaloSend({ info, projectId, onSent }: { info: Info; projectId: string; 
           className="inline-flex items-center gap-1.5 rounded-xl bg-spark-blue px-3.5 py-2 text-[14px] font-bold text-white hover:opacity-90">
           <MessageSquare size={14} /> {needsArticle ? "2 · Text Halo" : "Text Halo"}
         </a>
-        <button type="button" className={btn} onClick={() => { void copy(message, "Message"); remember(); }}><Copy size={14} /> Copy message</button>
+        {/* The message and the article it says is coming, in one copy
+            (2026-12-18, the owner's report: the copy stopped at "Here's the
+            article:"). Text Halo stays two steps: a text link can't carry a
+            whole article. */}
+        <button type="button" className={btn} onClick={() => { void copy(needsArticle ? `${message}\n\n${info.text}` : message, needsArticle ? "Message and article" : "Message"); remember(); }}><Copy size={14} /> Copy message</button>
       </div>
       {needsArticle && <p className="mt-1.5 text-[12.5px] text-spark-ink-muted">After the message, paste the article into the same text.</p>}
 
