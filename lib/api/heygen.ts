@@ -247,10 +247,10 @@ const RATE_PER_SECOND_USD: Record<string, Record<string, number>> = {
   // Avatar 6, measured 2026-11-18 on the owner's twin: 22.15 s charged $2.20
   // from the wallet ($0.099/sec, about $6/min). Twin rate copied across.
   "heygen-avatar-6": { photo_avatar: 0.099, digital_twin: 0.099, studio: 0.099 },
-  // Avatar 6 Turbo, a backup engine since 2026-12-18. PRICE NOT CONFIRMED:
-  // Avatar 6's rate stands in, so a cost is never shown as lower than it is.
-  // Replace with the rate from the owner's HeyGen pricing page.
-  "heygen-avatar-6-turbo": { photo_avatar: 0.099, digital_twin: 0.099, studio: 0.099 },
+  // Avatar 6 Turbo, a backup engine since 2026-12-18: $0.05/sec at 1080p
+  // (about $3/min) on HeyGen's API pricing page, read by the owner 2026-12-18.
+  // One rate for every avatar kind there. (Avatar 6 itself is listed $0.10/sec.)
+  "heygen-avatar-6-turbo": { photo_avatar: 0.05, digital_twin: 0.05, studio: 0.05 },
 };
 
 /**
