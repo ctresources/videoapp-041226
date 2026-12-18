@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Fragment } from "react";
 import { Check, Minus } from "lucide-react";
 
@@ -126,15 +125,13 @@ const COMPARISON: { group: string; rows: Row[] }[] = [
 ];
 
 /**
- * The two kinds of avatar, side by side (2026-12-18). Stills are from real
- * videos: a photo avatar in a circle, and a Digital Twin.
+ * The two kinds of avatar, side by side (2026-12-18). Simple drawings, the
+ * same as the video-style cards (the owner didn't want photos here).
  */
 const AVATARS = [
   {
     name: "Photo avatar",
     made: "Made from one photo of you",
-    img: "/images/pricing/photo-avatar.jpg",
-    alt: "A photo avatar speaking in a circle over a train station scene",
     lines: ["Just upload a headshot", "Your face and lips move as you talk", "Full screen or in a circle"],
     plans: [true, true],
     twin: false,
@@ -142,8 +139,6 @@ const AVATARS = [
   {
     name: "Digital Twin",
     made: "Made from a short video clip of you",
-    img: "/images/pricing/digital-twin.jpg",
-    alt: "A Digital Twin of the agent speaking to camera",
     lines: ["Moves and gestures like you", "Change outfits by describing them", "Full screen or in a circle"],
     plans: [false, true],
     twin: true,
@@ -157,11 +152,10 @@ function Cell({ value }: { value: boolean | string }) {
   return <span className="font-semibold text-white">{value}</span>;
 }
 
-/** A simple drawing of each video style. */
-function StyleCard({ kind, title, text }: { kind: "full" | "circle"; title: string; text: string }) {
+/** A simple drawing: a person full size, or in a circle over a scene. */
+function StyleDrawing({ kind, outlined = false }: { kind: "full" | "circle"; outlined?: boolean }) {
   return (
-    <div className="flex flex-col rounded-xl border border-neutral-800 bg-[#151517] p-4">
-      <div className="relative aspect-video overflow-hidden rounded-lg" style={{ background: "linear-gradient(135deg,#3a3226,#1d2024 60%,#35291a)" }} aria-hidden="true">
+      <div className={`relative aspect-video overflow-hidden rounded-lg ${outlined ? "ring-2 ring-[#D4A24C]" : ""}`} style={{ background: "linear-gradient(135deg,#3a3226,#1d2024 60%,#35291a)" }} aria-hidden="true">
         <div className="absolute inset-x-0 bottom-0 h-[38%]" style={{ background: "linear-gradient(180deg,#2c2a24,#1b1a17)", clipPath: "polygon(0 45%,18% 25%,34% 42%,52% 12%,72% 40%,100% 18%,100% 100%,0 100%)" }} />
         {kind === "full" ? (
           <div className="absolute bottom-0 left-1/2 h-[82%] w-[32%] -translate-x-1/2" style={{ borderRadius: "48% 48% 8px 8px / 30% 30% 4px 4px", background: "linear-gradient(180deg,#8a7b66,#5b5143)" }} />
@@ -169,6 +163,14 @@ function StyleCard({ kind, title, text }: { kind: "full" | "circle"; title: stri
           <div className="absolute bottom-[7%] right-[5%] aspect-square w-[21%] rounded-full border-[3px]" style={{ borderColor: GOLD, background: "radial-gradient(circle at 50% 36%, #a18f76 0 22%, #5b5143 23% 100%)" }} />
         )}
       </div>
+  );
+}
+
+/** A simple drawing of each video style. */
+function StyleCard({ kind, title, text }: { kind: "full" | "circle"; title: string; text: string }) {
+  return (
+    <div className="flex flex-col rounded-xl border border-neutral-800 bg-[#151517] p-4">
+      <StyleDrawing kind={kind} />
       <p className="mt-3 text-lg font-bold text-white">{title}</p>
       <p className="mt-0.5 text-base text-neutral-400">{text}</p>
     </div>
@@ -267,9 +269,9 @@ export function PricingSection() {
                 key={a.name}
                 className={`flex flex-col overflow-hidden rounded-2xl border bg-[#151517] ${a.twin ? "border-[#D4A24C]/60" : "border-neutral-800"}`}
               >
-                <div className="relative aspect-video">
-                  <Image src={a.img} alt={a.alt} fill sizes="(max-width: 768px) 100vw, 540px" className="object-cover" />
-                  <span className={`absolute left-3.5 top-3.5 rounded-full px-3 py-1.5 text-sm font-bold ${a.twin ? "text-black" : "bg-black/75 text-white"}`} style={a.twin ? { background: GOLD } : undefined}>
+                <div className="relative p-4 pb-0">
+                  <StyleDrawing kind={a.twin ? "full" : "circle"} outlined={a.twin} />
+                  <span className={`absolute left-7 top-7 rounded-full px-3 py-1.5 text-sm font-bold ${a.twin ? "text-black" : "bg-black/75 text-white"}`} style={a.twin ? { background: GOLD } : undefined}>
                     {a.name}
                   </span>
                 </div>
