@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Fragment } from "react";
 import { Check, Minus } from "lucide-react";
 
@@ -125,13 +126,15 @@ const COMPARISON: { group: string; rows: Row[] }[] = [
 ];
 
 /**
- * The two kinds of avatar, side by side (2026-12-18). Simple drawings, the
- * same as the video-style cards (the owner didn't want photos here).
+ * The two kinds of avatar, side by side (2026-12-18). Sample pictures are
+ * the owner's own picks: a thumbnail made with each kind of avatar.
  */
 const AVATARS = [
   {
     name: "Photo avatar",
     made: "Made from one photo of you",
+    img: "/images/pricing/photo-avatar-sample.jpg",
+    alt: "Sample thumbnail made with a photo avatar: Will AI Search Find You?",
     lines: ["Just upload a headshot", "Your face and lips move as you talk", "Full screen or in a circle"],
     plans: [true, true],
     twin: false,
@@ -139,6 +142,8 @@ const AVATARS = [
   {
     name: "Digital Twin",
     made: "Made from a short video clip of you",
+    img: "/images/pricing/digital-twin-sample.jpg",
+    alt: "Sample listing video made with a Digital Twin: For Sale, $425,000",
     lines: ["Moves and gestures like you", "Change outfits by describing them", "Full screen or in a circle"],
     plans: [false, true],
     twin: true,
@@ -153,9 +158,9 @@ function Cell({ value }: { value: boolean | string }) {
 }
 
 /** A simple drawing: a person full size, or in a circle over a scene. */
-function StyleDrawing({ kind, outlined = false }: { kind: "full" | "circle"; outlined?: boolean }) {
+function StyleDrawing({ kind }: { kind: "full" | "circle" }) {
   return (
-      <div className={`relative aspect-video overflow-hidden rounded-lg ${outlined ? "ring-2 ring-[#D4A24C]" : ""}`} style={{ background: "linear-gradient(135deg,#3a3226,#1d2024 60%,#35291a)" }} aria-hidden="true">
+      <div className="relative aspect-video overflow-hidden rounded-lg" style={{ background: "linear-gradient(135deg,#3a3226,#1d2024 60%,#35291a)" }} aria-hidden="true">
         <div className="absolute inset-x-0 bottom-0 h-[38%]" style={{ background: "linear-gradient(180deg,#2c2a24,#1b1a17)", clipPath: "polygon(0 45%,18% 25%,34% 42%,52% 12%,72% 40%,100% 18%,100% 100%,0 100%)" }} />
         {kind === "full" ? (
           <div className="absolute bottom-0 left-1/2 h-[82%] w-[32%] -translate-x-1/2" style={{ borderRadius: "48% 48% 8px 8px / 30% 30% 4px 4px", background: "linear-gradient(180deg,#8a7b66,#5b5143)" }} />
@@ -269,11 +274,10 @@ export function PricingSection() {
                 key={a.name}
                 className={`flex flex-col overflow-hidden rounded-2xl border bg-[#151517] ${a.twin ? "border-[#D4A24C]/60" : "border-neutral-800"}`}
               >
-                <div className="relative p-4 pb-0">
-                  <StyleDrawing kind={a.twin ? "full" : "circle"} outlined={a.twin} />
-                  <span className={`absolute left-7 top-7 rounded-full px-3 py-1.5 text-sm font-bold ${a.twin ? "text-black" : "bg-black/75 text-white"}`} style={a.twin ? { background: GOLD } : undefined}>
-                    {a.name}
-                  </span>
+                <div className="p-4 pb-0">
+                  <div className={`relative aspect-video overflow-hidden rounded-lg ${a.twin ? "ring-2 ring-[#D4A24C]" : ""}`}>
+                    <Image src={a.img} alt={a.alt} fill sizes="(max-width: 768px) 100vw, 520px" className="object-cover" />
+                  </div>
                 </div>
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <h4 className="text-2xl font-black text-white">{a.name}</h4>
