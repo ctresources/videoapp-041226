@@ -45,6 +45,17 @@ function youtubeId(link: string): string | null {
   return m ? m[1] : null;
 }
 
+/**
+ * An Instagram post or reel (2026-12-18, the owner's ask). Instagram doesn't
+ * let apps open someone's reel, so it is recognised only to say how to bring
+ * it in: saved or screen-recorded, then uploaded.
+ */
+const INSTAGRAM_HELP = "Instagram doesn't let apps open reels. Save the reel to your phone (or screen-record it), then tap Upload a video.";
+
+function isInstagram(link: string): boolean {
+  return /(?:^|\/\/|\.)instagram\.com\/|(?:^|\/\/)instagr\.am\//i.test(link.trim());
+}
+
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
@@ -149,7 +160,7 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
 
   async function read() {
     if (!canRead) {
-      if (!file && !ytId) toast.error(link.trim() ? "That isn't a YouTube link." : "Add a video first.");
+      if (!file && !ytId) toast.error(!link.trim() ? "Add a video first." : isInstagram(link) ? INSTAGRAM_HELP : "That isn't a YouTube link.");
       else toast.error("Say or type your topic first.");
       return;
     }
@@ -276,7 +287,7 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
                 >
                   <Clapperboard size={28} className="text-[#A3660F]" />
                   <span className="text-[16px] font-bold text-spark-ink">Upload a video</span>
-                  <span className="text-[13.5px] text-spark-ink-muted">Up to 3 minutes</span>
+                  <span className="text-[13.5px] text-spark-ink-muted">Up to 3 minutes, Instagram reels too</span>
                 </button>
                 <input
                   ref={fileRef}
@@ -290,9 +301,12 @@ export function LikeVideoPanel({ mode, city, state, brief, initialTopic = "", on
                   type="url"
                   value={link}
                   onChange={(e) => setLink(e.target.value)}
-                  placeholder="Paste a YouTube link"
+                  placeholder="Paste a YouTube or Instagram link"
                   className="w-full rounded-xl border-[1.5px] border-spark-rule px-3 py-2.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-spark-amber"
                 />
+                {isInstagram(link) && (
+                  <p className="mt-2 rounded-xl border border-[#f1d29a] bg-spark-amber-tint px-3 py-2 text-[13.5px] leading-[1.45] text-spark-ink">{INSTAGRAM_HELP}</p>
+                )}
               </>
             )}
           </div>
