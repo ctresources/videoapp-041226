@@ -34,7 +34,7 @@ export async function GET() {
   // avoids the RLS surprises the admin path used to produce here.
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("youtube_channel_id, youtube_channel_name, youtube_channel_thumbnail, youtube_refresh_token, subscription_tier, role, social_profile_created_at")
+    .select("youtube_channel_id, youtube_channel_name, youtube_channel_thumbnail, youtube_refresh_token, subscription_tier, role, plan_perks, social_profile_created_at")
     .eq("id", user.id)
     .single();
 
@@ -84,7 +84,7 @@ export async function GET() {
       }))
     : [];
 
-  const limit = partnerPlatformLimit(p?.subscription_tier, p?.role);
+  const limit = partnerPlatformLimit(p?.subscription_tier, p?.role, (p as { plan_perks?: string[] | null } | null)?.plan_perks);
   const available = uploadPostConfigured();
   let connectedMap: Record<string, ConnectedAccount | string | null> = {};
   if (available && limit > 0 && p?.social_profile_created_at) {

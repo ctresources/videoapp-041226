@@ -87,10 +87,13 @@ export function platformFromAccountId(accountId: string): PartnerPlatform | null
  * entry gets none, which keeps unpaid accounts from holding a paid slot.
  * Infinity for unlimited, so callers can compare without a special case.
  */
-export function partnerPlatformLimit(tier: string | null | undefined, role?: string | null): number {
+export function partnerPlatformLimit(tier: string | null | undefined, role?: string | null, perks?: string[] | null): number {
   if (hasAdminPerks(role)) return Infinity;
   if (tier === "agent" || tier === "pro") return Infinity;
-  if (tier === "starter") return 3;
+  // 'extra_platform' (profiles.plan_perks, 2026-12-18, the owner's gift to
+  // Abby Vellucci): one more than the plan gives.
+  const extra = Array.isArray(perks) && perks.includes("extra_platform") ? 1 : 0;
+  if (tier === "starter") return 3 + extra;
   return 0;
 }
 

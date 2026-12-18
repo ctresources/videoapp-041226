@@ -122,11 +122,11 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
   const { data: ownerRow } = await admin
     .from("profiles")
-    .select("subscription_tier, role, social_profile_created_at")
+    .select("subscription_tier, role, plan_perks, social_profile_created_at")
     .eq("id", user.id)
     .maybeSingle();
-  const owner = ownerRow as { subscription_tier: string | null; role: string | null; social_profile_created_at: string | null } | null;
-  const limit = partnerPlatformLimit(owner?.subscription_tier, owner?.role);
+  const owner = ownerRow as { subscription_tier: string | null; role: string | null; plan_perks: string[] | null; social_profile_created_at: string | null } | null;
+  const limit = partnerPlatformLimit(owner?.subscription_tier, owner?.role, owner?.plan_perks);
 
   if (!uploadPostConfigured()) return NextResponse.json({ error: "Posting photos isn't available right now." }, { status: 503 });
   if (limit <= 0) return NextResponse.json({ error: "Posting to these platforms comes with a paid plan.", code: "plan_required" }, { status: 403 });

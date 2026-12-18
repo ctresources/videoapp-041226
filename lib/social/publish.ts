@@ -374,13 +374,13 @@ export async function publishToTargets(
 
     const { data: ownerRow } = await admin
       .from("profiles")
-      .select("subscription_tier, role, full_name, social_profile_created_at")
+      .select("subscription_tier, role, plan_perks, full_name, social_profile_created_at")
       .eq("id", userId)
       .maybeSingle();
     const owner = ownerRow as {
-      subscription_tier: string | null; role: string | null; full_name: string | null; social_profile_created_at: string | null;
+      subscription_tier: string | null; role: string | null; plan_perks: string[] | null; full_name: string | null; social_profile_created_at: string | null;
     } | null;
-    const limit = partnerPlatformLimit(owner?.subscription_tier, owner?.role);
+    const limit = partnerPlatformLimit(owner?.subscription_tier, owner?.role, owner?.plan_perks);
 
     if (!uploadPostConfigured()) {
       await failAll("Only YouTube can be published to right now. More platforms are coming.", false);
