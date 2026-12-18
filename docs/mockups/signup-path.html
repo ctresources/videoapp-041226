@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Sign-up path (/beta and /register)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#151517; --ink2:#0B0B0C; --cream:#fbf3e4; --cream2:#f5e8cf; --gold:#D4A24C; --amber:#BA7517; --deep:#A3660F; --muted:#6a6355; --line:#e8d9b8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: #e9e6e0; color: var(--ink); padding: 40px 24px 80px; }
+  .doc { max-width: 1320px; margin: 0 auto; }
+  .doc > h1 { font-size: 30px; margin-bottom: 6px; }
+  .doc > p.lead { font-size: 17px; color: #555; margin-bottom: 34px; }
+  .label { font-size: 15px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #444; margin: 44px 0 12px; }
+  .note { font-size: 15px; color: #555; margin: 10px 0 0; max-width: 900px; }
+  .note b { color: var(--deep); }
+
+  /* browser frame */
+  .frame { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 50px -20px rgba(0,0,0,.35); position: relative; }
+  .bar { height: 34px; background: #ececec; display: flex; align-items: center; gap: 7px; padding: 0 14px; }
+  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #d0d0d0; display: block; }
+  .bar span { margin-left: 14px; font-size: 12px; color: #777; background: #fff; border-radius: 6px; padding: 3px 12px; }
+  .fold { position: absolute; left: 0; right: 0; border-top: 2px dashed #e0533d; z-index: 5; }
+  .fold::after { content: "first screen ends here (1440×900 laptop)"; position: absolute; right: 12px; top: 4px; font-size: 12px; font-weight: 700; color: #e0533d; background: #fff; padding: 2px 8px; border-radius: 4px; }
+
+  /* site nav, same as the home page */
+  .nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 56px; }
+  .logo { font-family: "Playfair Display", serif; font-weight: 700; font-size: 24px; color: #fff; }
+  .logo b { color: var(--gold); }
+  .nav a { color: rgba(255,255,255,.75); font-size: 15px; text-decoration: none; }
+  .nav a u { color: var(--gold); text-decoration: none; font-weight: 600; }
+
+  /* /beta desktop */
+  .beta { background: radial-gradient(900px 520px at 80% 30%, rgba(212,162,76,.22), transparent 60%), var(--ink); color: #fff; height: 866px; }
+  .beta .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; padding: 40px 56px 0; align-items: start; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin-bottom: 18px; }
+  .beta h2 { font-family: "Playfair Display", serif; font-size: 58px; line-height: 1.06; font-weight: 700; }
+  .beta h2 em { color: var(--gold); }
+  .beta .sub { font-size: 20px; color: rgba(255,255,255,.72); margin: 20px 0 28px; max-width: 520px; }
+  .perks { list-style: none; display: grid; gap: 14px; }
+  .perks li { display: flex; gap: 14px; align-items: center; font-size: 19px; color: rgba(255,255,255,.9); }
+  .perks li i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: rgba(212,162,76,.16); color: var(--gold); display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 15px; }
+  .after { margin-top: 26px; font-size: 15px; color: rgba(255,255,255,.55); max-width: 520px; }
+
+  .card { background: #fff; color: var(--ink); border-radius: 26px; padding: 38px 38px 30px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.6); }
+  .card h3 { font-family: "Playfair Display", serif; font-size: 34px; margin-bottom: 6px; }
+  .card .mini { font-size: 16px; color: var(--muted); margin-bottom: 24px; }
+  .spots { display: inline-block; background: var(--cream); color: var(--deep); font-weight: 700; font-size: 14px; padding: 6px 14px; border-radius: 99px; margin-bottom: 20px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; border-radius: 999px; padding: 17px 20px; font-size: 18px; font-weight: 700; border: 0; cursor: pointer; }
+  .btn-google { background: #fff; border: 1.5px solid #d8d2c4; color: var(--ink); }
+  .btn-gold { background: linear-gradient(135deg, #E3B35A, var(--gold) 55%, var(--amber)); color: var(--ink2); box-shadow: 0 10px 30px -8px rgba(212,162,76,.7); }
+  .or { display: flex; align-items: center; gap: 12px; color: #aaa; font-size: 14px; margin: 16px 0; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: #e6e0d4; }
+  .fine { text-align: center; font-size: 14px; color: #8a8478; margin-top: 16px; }
+  .fine a { color: var(--deep); font-weight: 600; text-decoration: none; }
+  .g { width: 22px; height: 22px; }
+
+  /* phone */
+  .phones { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  .phone { width: 390px; border-radius: 44px; background: #111; padding: 14px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
+  .screen { border-radius: 32px; overflow: hidden; height: 800px; position: relative; }
+  .pbeta { background: var(--ink); color: #fff; height: 100%; padding: 0 0 20px; }
+  .pbeta .nav { padding: 18px 20px; }
+  .pbeta .logo { font-size: 20px; }
+  .pbeta .in { padding: 8px 20px 0; }
+  .pbeta h2 { font-family: "Playfair Display", serif; font-size: 36px; line-height: 1.08; }
+  .pbeta h2 em { color: var(--gold); }
+  .pbeta .sub { font-size: 17px; color: rgba(255,255,255,.72); margin: 12px 0 18px; }
+  .pbeta .card { padding: 22px; border-radius: 22px; }
+  .pbeta .btn { font-size: 17px; padding: 15px; }
+  .pbeta .perks { margin-top: 22px; }
+  .pbeta .perks li { font-size: 16px; }
+  .pbeta .perks li i { width: 28px; height: 28px; font-size: 13px; }
+  .pfold { position: absolute; left: 0; right: 0; top: 740px; border-top: 2px dashed #e0533d; }
+
+  /* /register */
+  .reg { display: grid; grid-template-columns: 1fr 1.1fr; min-height: 820px; }
+  .reg .side { background: radial-gradient(700px 500px at 30% 20%, rgba(212,162,76,.2), transparent 60%), var(--ink); color: #fff; padding: 26px 48px; display: flex; flex-direction: column; }
+  .reg .side .logo { margin-bottom: 70px; }
+  .reg .side h2 { font-family: "Playfair Display", serif; font-size: 46px; line-height: 1.08; }
+  .reg .side h2 em { color: var(--gold); }
+  .reg .side .sub { font-size: 19px; color: rgba(255,255,255,.7); margin-top: 16px; }
+  .plan { margin-top: 40px; border: 1.5px solid rgba(212,162,76,.55); border-radius: 22px; padding: 22px 24px; background: rgba(212,162,76,.08); }
+  .plan .k { font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .plan .n { font-family: "Playfair Display", serif; font-size: 30px; margin-top: 6px; }
+  .plan .n small { font-family: Inter, sans-serif; font-size: 17px; color: rgba(255,255,255,.65); font-weight: 500; }
+  .plan ul { list-style: none; margin-top: 12px; display: grid; gap: 7px; font-size: 16px; color: rgba(255,255,255,.85); }
+  .plan ul li::before { content: "✓"; color: var(--gold); font-weight: 800; margin-right: 10px; }
+  .plan .chg { display: inline-block; margin-top: 14px; font-size: 14px; color: var(--gold); font-weight: 600; }
+  .reg .form { background: var(--cream); padding: 60px 64px; display: flex; flex-direction: column; justify-content: center; }
+  .reg .form h3 { font-family: "Playfair Display", serif; font-size: 36px; }
+  .reg .form .mini { font-size: 16px; color: var(--muted); margin: 6px 0 22px; }
+  .f { margin-bottom: 14px; }
+  .f label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .f div { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 16px; color: #a49d8f; }
+  .f small { display: block; font-size: 13px; color: #8a8478; margin-top: 5px; }
+  .tick { display: flex; gap: 10px; font-size: 13px; color: #7a7466; margin: 4px 0 14px; }
+  .tick span { flex: none; width: 18px; height: 18px; border: 1.5px solid #c9c0ad; border-radius: 4px; background: #fff; margin-top: 1px; }
+  .code { font-size: 14px; color: #7a7466; font-weight: 600; margin-bottom: 18px; }
+  .robot { width: 300px; height: 64px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: #666; margin-bottom: 18px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Sign-up path: /beta and /register</h1>
+  <p class="lead">Mockup only. Same dark-and-gold look as the home page. Every home page button that goes to /beta shows the sign-up buttons on the first screen.</p>
+
+  <!-- ===================== 1. /beta desktop ===================== -->
+  <div class="label">1 · /beta: desktop</div>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>sparkreels.ai/beta</span></div>
+    <div class="beta">
+      <div class="nav">
+        <div class="logo">✦ Spark<b>Reels</b>.ai</div>
+        <a href="#">Already have an account? <u>Log In</u></a>
+      </div>
+      <div class="grid">
+        <div>
+          <span class="eyebrow">Beta · First 100 agents</span>
+          <h2>Make your first<br>AI video <em>free.</em></h2>
+          <p class="sub">See your avatar and hear your voice before you decide anything.</p>
+          <ul class="perks">
+            <li><i>1</i>1 free AI video, up to 2 minutes</li>
+            <li><i>✦</i>Your photo, speaking in your cloned voice</li>
+            <li><i>14</i>14 days of camera recording + teleprompter</li>
+            <li><i>14</i>14 days of blog posts and Spark Tools</li>
+          </ul>
+          <p class="after">The 14 days start when you make your free video. No auto-charge.</p>
+        </div>
+        <div class="card">
+          <span class="spots">12 free spots left</span>
+          <h3>Start free</h3>
+          <p class="mini">No credit card. No invite code.</p>
+          <button class="btn btn-google">
+            <svg class="g" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Continue with Google
+          </button>
+          <div class="or">or</div>
+          <button class="btn btn-gold">Sign up with email →</button>
+          <p class="fine">Questions? <a href="#">support@sparkreels.ai</a></p>
+        </div>
+      </div>
+    </div>
+    <div class="fold" style="top: 900px;"></div>
+  </div>
+  <p class="note"><b>What changes:</b> sign-up buttons move to the right, on the first screen. The free list drops from seven long lines to four short ones. The "After your free video" box becomes one line. "12 free spots left" shows only when 25 or fewer are left (as today).</p>
+
+  <!-- ===================== 2. phones ===================== -->
+  <div class="label">2 · /beta: phone, and when the free spots are gone</div>
+  <div class="phones">
+    <div class="phone"><div class="screen">
+      <div class="pbeta">
+        <div class="nav"><div class="logo">✦ Spark<b>Reels</b>.ai</div><a href="#"><u>Log In</u></a></div>
+        <div class="in">
+          <span class="eyebrow" style="font-size:12px;margin-bottom:10px">Beta · First 100 agents</span>
+          <h2>Make your first AI video <em>free.</em></h2>
+          <p class="sub">No credit card. No invite code.</p>
+          <div class="card">
+            <button class="btn btn-google"><svg class="g" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google</button>
+            <div class="or" style="margin:12px 0">or</div>
+            <button class="btn btn-gold">Sign up with email →</button>
+          </div>
+          <ul class="perks">
+            <li><i>1</i>1 free AI video, up to 2 minutes</li>
+            <li><i>✦</i>Your photo, your cloned voice</li>
+            <li><i>14</i>14 days of camera + teleprompter</li>
+            <li><i>14</i>14 days of blogs and Spark Tools</li>
+          </ul>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="phone"><div class="screen">
+      <div class="pbeta">
+        <div class="nav"><div class="logo">✦ Spark<b>Reels</b>.ai</div><a href="#"><u>Log In</u></a></div>
+        <div class="in">
+          <span class="eyebrow" style="font-size:12px;margin-bottom:10px">Beta · Full</span>
+          <h2>All 100 free spots <em>are taken.</em></h2>
+          <p class="sub">Join the waitlist, or start today on a plan.</p>
+          <div class="card">
+            <div class="f"><div>Your email</div></div>
+            <button class="btn btn-gold">Join the waitlist</button>
+            <div class="or" style="margin:12px 0">or</div>
+            <button class="btn btn-google">See plans →</button>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+  <p class="note"><b>Phone:</b> the buttons come right after the headline. The free list moves under them. <b>Full:</b> same look, with the waitlist and plans (same as today, restyled).</p>
+
+  <!-- ===================== 3. /register free ===================== -->
+  <div class="label">3 · /register: from "Sign up with email" (free)</div>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>sparkreels.ai/register</span></div>
+    <div class="reg">
+      <div class="side">
+        <div class="logo">✦ Spark<b>Reels</b>.ai</div>
+        <span class="eyebrow">Speak. Spark. Share.</span>
+        <h2>Your first AI video<br>is <em>on us.</em></h2>
+        <p class="sub">No credit card. No invite code.</p>
+      </div>
+      <div class="form">
+        <h3>Create your account</h3>
+        <p class="mini">Already have one? <a href="#" style="color:var(--deep);font-weight:600;text-decoration:none">Log In</a></p>
+        <button class="btn btn-google" style="margin-bottom:6px"><svg class="g" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google</button>
+        <div class="or">or with email</div>
+        <div class="two">
+          <div class="f"><label>Full name</label><div>Jane Smith</div></div>
+          <div class="f"><label>Mobile number</label><div>(215) 555-0142</div><small>Never shown on your videos.</small></div>
+        </div>
+        <div class="f"><label>Email</label><div>you@example.com</div></div>
+        <div class="f"><label>Password</label><div>At least 8 characters</div></div>
+        <div class="tick"><span></span>Text me tips and updates. Msg &amp; data rates may apply. Reply STOP anytime. Not required.</div>
+        <div class="code">Have an invite code?</div>
+        <div class="robot">☐ Verify you are human</div>
+        <button class="btn btn-gold">Create Free Account →</button>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>What changes:</b> the same dark-and-gold look as the home page, not the orange-to-teal button. Google goes on this page too. The mobile number stays (your choice), next to the name. The long help line under it is cut to "Never shown on your videos."</p>
+
+  <!-- ===================== 4. /register paid ===================== -->
+  <div class="label">4 · /register: from "Get Started" on a plan (Creator shown)</div>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>sparkreels.ai/register?plan=starter</span></div>
+    <div class="reg">
+      <div class="side">
+        <div class="logo">✦ Spark<b>Reels</b>.ai</div>
+        <span class="eyebrow">Step 1 of 2 · Your account</span>
+        <h2>Start <em>showing up.</em></h2>
+        <div class="plan">
+          <div class="k">Your plan</div>
+          <div class="n">Creator <small>$99/month</small></div>
+          <ul>
+            <li>4 AI videos a month</li>
+            <li>Unlimited blog posts</li>
+            <li>AutoSparks: 3 drafts every week</li>
+          </ul>
+          <a class="chg" href="#">Change plan</a>
+        </div>
+        <p class="sub" style="font-size:16px;margin-top:22px">Billed monthly. Cancel anytime.</p>
+      </div>
+      <div class="form">
+        <h3>Create your account</h3>
+        <p class="mini">Then you'll pay securely on the next step.</p>
+        <button class="btn btn-google" style="margin-bottom:6px"><svg class="g" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google</button>
+        <div class="or">or with email</div>
+        <div class="two">
+          <div class="f"><label>Full name</label><div>Jane Smith</div></div>
+          <div class="f"><label>Mobile number</label><div>(215) 555-0142</div><small>Never shown on your videos.</small></div>
+        </div>
+        <div class="f"><label>Email</label><div>you@example.com</div></div>
+        <div class="f"><label>Password</label><div>At least 8 characters</div></div>
+        <div class="tick"><span></span>Text me tips and updates. Msg &amp; data rates may apply. Reply STOP anytime. Not required.</div>
+        <div class="robot">☐ Verify you are human</div>
+        <button class="btn btn-gold">Continue to Payment →</button>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>What changes:</b> the plan they picked shows on the left, with its price. After the account is made, they go straight to secure payment for that plan. <b>Today</b> the plan is forgotten: they land on Create and have to find the plans again. Producer shows "Producer · $149/month" and its own three lines.</p>
+
+  <p class="note" style="margin-top:34px"><b>Not in this step:</b> /login gets the same look (dark side panel, cream form, gold button) so the whole path matches. /pricing and the feature pages stay as they are for now.</p>
+</div>
+</body>
+</html>

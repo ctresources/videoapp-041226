@@ -1,16 +1,32 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
 import toast from "react-hot-toast";
-import { Gift } from "lucide-react";
+import { Gift, Loader2, ArrowRight } from "lucide-react";
 import { TurnstileWidget, TURNSTILE_SITE_KEY } from "@/components/auth/turnstile-widget";
 import { isValidMobile } from "@/lib/utils/format-phone";
+import { pricingTiers } from "@/components/marketing/pricing-section";
+import {
+  AuthShell, Eyebrow, SideHeadline, GoogleIcon, OrDivider,
+  goldButton, outlineButton, creamField,
+} from "@/components/auth/auth-shell";
+
+/**
+ * The plan picked on a pricing card, if any (?plan=starter|agent, set by
+ * /api/stripe/checkout for a signed-out visitor). Read from the same
+ * pricingTiers the cards use, so the name, price and lines always match.
+ */
+function tierFor(plan: string | null) {
+  if (!plan) return null;
+  return pricingTiers.find((t) => t.href.endsWith(`plan=${plan}`)) ?? null;
+}
+
+/** Where a new account goes to pay for the plan it picked. */
+const checkoutPath = (plan: string) => `/api/stripe/checkout?plan=${encodeURIComponent(plan)}`;
 
 function RegisterForm() {
   const router = useRouter();
@@ -32,6 +48,11 @@ function RegisterForm() {
   // The invite-code box is folded away (2026-12-17): /beta says no code is
   // needed. It opens on a tap, when a link carries a code, or when beta is full.
   const [showCode, setShowCode] = useState(false);
+
+  // Came from a plan's button: show the plan, then go straight to payment
+  // (2026-12-17). Before, the plan was dropped and they landed on Create.
+  const plan = searchParams.get("plan");
+  const tier = tierFor(plan);
 
   useEffect(() => {
     const code = searchParams.get("code");
@@ -105,6 +126,14 @@ function RegisterForm() {
       return;
     }
 
+    // Picked a plan: straight to secure payment for it. A full page load,
+    // since the checkout route answers with a redirect to the payment page.
+    if (tier && plan) {
+      toast.success("Account created. Next: payment.");
+      window.location.assign(checkoutPath(plan));
+      return;
+    }
+
     // Apply invite code if provided
     if (form.inviteCode.trim()) {
       const codeRes = await fetch("/api/auth/apply-invite-code", {
@@ -134,20 +163,70 @@ function RegisterForm() {
 
   async function handleGoogleRegister() {
     const supabase = createClient();
+    // With a plan, the callback sends a new account on to pay for it.
+    const next = tier && plan ? `?next=${encodeURIComponent(checkoutPath(plan))}` : "";
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: `${window.location.origin}/auth/callback${next}` },
     });
   }
 
   const hasBetaCode = !!form.inviteCode.trim();
 
-  return (
-    <Card>
-      <h1 className="text-2xl font-bold text-brand-text mb-1">Create your account</h1>
-      <p className="text-sm text-slate-500 mb-6">Start creating viral real estate videos today</p>
+  // "Start Showing Up" → Start *showing up.*
+  const [firstWord, ...restWords] = (tier?.positioning ?? "").split(" ");
 
-      {betaFull && (
+  const side = tier ? (
+    <div className="lg:max-w-[440px]">
+      <Eyebrow>Step 1 of 2 · Your account</Eyebrow>
+      <SideHeadline>
+        {firstWord} <em>{restWords.join(" ").toLowerCase()}.</em>
+      </SideHeadline>
+      <div className="mt-8 lg:mt-10 rounded-[22px] border-[1.5px] border-[#D4A24C]/55 bg-[#D4A24C]/[.08] px-6 py-5">
+        <p className="text-[13px] font-extrabold tracking-[.14em] uppercase text-[#D4A24C]">Your plan</p>
+        <p className="font-display text-3xl mt-1.5">
+          {tier.name}{" "}
+          <span className="font-body text-[17px] font-medium text-white/65">{tier.price}{tier.period}</span>
+        </p>
+        <ul className="mt-3 grid gap-2 text-base text-white/85">
+          {[tier.main.title, ...tier.highlights.slice(0, 2)].map((line) => (
+            <li key={line} className="flex gap-2.5">
+              <span className="text-[#D4A24C] font-extrabold">✓</span>
+              {line}
+            </li>
+          ))}
+        </ul>
+        <Link href="/pricing" className="inline-block mt-3.5 text-sm font-semibold text-[#D4A24C] hover:underline">
+          Change plan
+        </Link>
+      </div>
+      <p className="mt-5 text-base text-white/70">Billed monthly. Cancel anytime.</p>
+    </div>
+  ) : (
+    <div className="lg:max-w-[440px]">
+      <Eyebrow>Speak. Spark. Share.</Eyebrow>
+      <SideHeadline>
+        Your first AI video<br className="hidden sm:block" /> is <em>on us.</em>
+      </SideHeadline>
+      <p className="mt-4 text-lg sm:text-[19px] text-white/70">No credit card. No invite code.</p>
+    </div>
+  );
+
+  return (
+    <AuthShell side={side}>
+      <h1 className="font-display font-bold text-[34px] sm:text-4xl text-[#151517]">Create your account</h1>
+      <p className="text-base text-[#6a6355] mt-1.5 mb-6">
+        {tier ? (
+          "Then you'll pay securely on the next step."
+        ) : (
+          <>
+            Already have one?{" "}
+            <Link href="/login" className="font-semibold text-[#A3660F] hover:underline">Log In</Link>
+          </>
+        )}
+      </p>
+
+      {betaFull && !tier && (
         <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4">
           <Gift size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-amber-800">
@@ -160,7 +239,7 @@ function RegisterForm() {
         </div>
       )}
 
-      {hasBetaCode && !betaFull && (
+      {hasBetaCode && !betaFull && !tier && (
         <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 mb-4">
           <Gift size={16} className="text-emerald-600 shrink-0" />
           <p className="text-sm text-emerald-700 font-medium">
@@ -169,16 +248,38 @@ function RegisterForm() {
         </div>
       )}
 
-      <form onSubmit={handleRegister} className="flex flex-col gap-4">
-        <Input
-          label="Full Name"
-          type="text"
-          placeholder="Jane Smith"
-          value={form.fullName}
-          onChange={(e) => set("fullName", e.target.value)}
-          error={errors.fullName}
-          autoComplete="name"
-        />
+      <button type="button" onClick={handleGoogleRegister} className={outlineButton}>
+        <GoogleIcon /> Continue with Google
+      </button>
+
+      <OrDivider label="or with email" />
+
+      <form onSubmit={handleRegister} className="flex flex-col gap-3.5">
+        <div className="grid sm:grid-cols-2 gap-3.5">
+          <Input
+            label="Full name"
+            type="text"
+            placeholder="Jane Smith"
+            value={form.fullName}
+            onChange={(e) => set("fullName", e.target.value)}
+            error={errors.fullName}
+            autoComplete="name"
+            className={creamField}
+          />
+          {/* Mobile — the agent's own number, not the one printed on their
+              videos. That one is asked for in onboarding, where it says so. */}
+          <Input
+            label="Mobile number"
+            type="tel"
+            placeholder="(215) 555-0142"
+            value={form.mobilePhone}
+            onChange={(e) => set("mobilePhone", e.target.value)}
+            error={errors.mobilePhone}
+            autoComplete="tel"
+            hint="Never shown on your videos."
+            className={creamField}
+          />
+        </div>
         <Input
           label="Email"
           type="email"
@@ -187,115 +288,87 @@ function RegisterForm() {
           onChange={(e) => set("email", e.target.value)}
           error={errors.email}
           autoComplete="email"
+          className={creamField}
         />
         <Input
           label="Password"
           type="password"
-          placeholder="Min. 8 characters"
+          placeholder="At least 8 characters"
           value={form.password}
           onChange={(e) => set("password", e.target.value)}
           error={errors.password}
-          hint="At least 8 characters"
           autoComplete="new-password"
+          className={creamField}
         />
 
-        {/* Mobile — the agent's own number, not the one printed on their
-            videos. That one is asked for in onboarding, where it says so. */}
-        <div>
-          <Input
-            label="Mobile Number"
-            type="tel"
-            placeholder="(215) 555-0142"
-            value={form.mobilePhone}
-            onChange={(e) => set("mobilePhone", e.target.value)}
-            error={errors.mobilePhone}
-            autoComplete="tel"
-            hint="Yours, for account help. Never shown on your videos. Outside the US, start with +."
+        <label className="flex items-start gap-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            id="sms-consent"
+            checked={smsConsent}
+            onChange={(e) => setSmsConsent(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#BA7517]"
           />
-          <label className="mt-2 flex items-start gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              id="sms-consent"
-              checked={smsConsent}
-              onChange={(e) => setSmsConsent(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600"
-            />
-            <span className="text-xs leading-relaxed text-slate-500">
-              Text me occasional tips and updates about SparkReels at this number. Message and data
-              rates may apply, frequency varies, and you can reply STOP at any time. Not required to
-              create an account.
-            </span>
-          </label>
-        </div>
+          <span className="text-xs leading-relaxed text-[#7a7466]">
+            Text me occasional tips and updates about SparkReels at this number. Message and data
+            rates may apply, frequency varies, and you can reply STOP at any time. Not required to
+            create an account.
+          </span>
+        </label>
 
-        {/* Invite code */}
-        {!(showCode || betaFull || hasBetaCode) ? (
-          <button type="button" onClick={() => setShowCode(true)} className="self-start text-xs font-semibold text-slate-500 hover:text-slate-700 hover:underline">
+        {/* Invite code — not offered on the paid path, where it does nothing. */}
+        {!tier && (!(showCode || betaFull || hasBetaCode) ? (
+          <button type="button" onClick={() => setShowCode(true)} className="self-start text-sm font-semibold text-[#7a7466] hover:text-[#151517] hover:underline">
             Have an invite code?
           </button>
         ) : (
-        <div>
-          <label className="text-xs font-semibold text-slate-600 block mb-1">
-            Beta Invite Code <span className="font-normal text-slate-400">(optional)</span>
-          </label>
-          <input
-            type="text"
-            value={form.inviteCode}
-            onChange={(e) => set("inviteCode", e.target.value.toUpperCase())}
-            placeholder="BETA-XXXXXX"
-            className={`w-full text-sm px-3 py-2.5 border rounded-xl bg-white focus:outline-none focus:ring-2 uppercase tracking-widest font-mono ${
-              hasBetaCode
-                ? "border-emerald-300 focus:ring-emerald-400 bg-emerald-50"
-                : "border-slate-200 focus:ring-blue-500"
-            }`}
-          />
-        </div>
-        )}
+          <div>
+            <label className="text-sm font-medium text-slate-700 block mb-1.5">
+              Beta invite code <span className="font-normal text-slate-400">(optional)</span>
+            </label>
+            <input
+              type="text"
+              value={form.inviteCode}
+              onChange={(e) => set("inviteCode", e.target.value.toUpperCase())}
+              placeholder="BETA-XXXXXX"
+              className={`w-full text-base px-4 py-3.5 border-[1.5px] rounded-[14px] focus:outline-none focus:ring-2 uppercase tracking-widest font-mono ${
+                hasBetaCode
+                  ? "border-emerald-300 focus:ring-emerald-400 bg-emerald-50"
+                  : "border-[#e8d9b8] bg-white focus:ring-[#D4A24C]"
+              }`}
+            />
+          </div>
+        ))}
 
         <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
 
-        <Button type="submit" loading={loading} size="lg" className={`w-full mt-1 ${hasBetaCode ? "bg-emerald-600 hover:bg-emerald-700" : ""}`}>
-          {hasBetaCode ? "Activate Beta Access" : "Create Free Account"}
-        </Button>
+        <button type="submit" disabled={loading} className={`${goldButton} mt-1`}>
+          {loading && <Loader2 size={18} className="animate-spin" />}
+          {tier ? "Continue to Payment" : hasBetaCode ? "Activate Beta Access" : "Create Free Account"}
+          {!loading && <ArrowRight size={18} />}
+        </button>
       </form>
 
-      <div className="relative my-5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-slate-200" />
-        </div>
-        <div className="relative flex justify-center text-xs text-slate-400 bg-white px-2">or</div>
-      </div>
-
-      <Button variant="outline" size="lg" className="w-full" onClick={handleGoogleRegister}>
-        <svg className="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-        </svg>
-        Continue with Google
-      </Button>
-
-      <p className="text-xs text-slate-400 text-center mt-4">
+      <p className="text-xs text-[#8a8478] text-center mt-5">
         By signing up, you agree to our{" "}
-        <Link href="/terms" className="text-primary-500 hover:underline">Terms</Link>{" "}
+        <Link href="/terms" className="text-[#A3660F] hover:underline">Terms</Link>{" "}
         and{" "}
-        <Link href="/privacy" className="text-primary-500 hover:underline">Privacy Policy</Link>
+        <Link href="/privacy" className="text-[#A3660F] hover:underline">Privacy Policy</Link>
       </p>
 
-      <p className="text-center text-sm text-slate-500 mt-4">
-        Already have an account?{" "}
-        <Link href="/login" className="text-primary-500 font-medium hover:underline">
-          Sign in
-        </Link>
-      </p>
-    </Card>
+      {tier && (
+        <p className="text-center text-sm text-[#6a6355] mt-3">
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-[#A3660F] hover:underline">Log In</Link>
+        </p>
+      )}
+    </AuthShell>
   );
 }
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse bg-slate-100 rounded-2xl" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#fbf3e4]" />}>
       <RegisterForm />
     </Suspense>
   );

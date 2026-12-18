@@ -140,6 +140,10 @@ export async function GET(req: NextRequest) {
       return redirectTo("/home");
     }
 
+    // Signed up from a plan's button (2026-12-17): on to pay for that plan,
+    // even for someone who already had an account.
+    if (/^\/api\/stripe\/checkout\?plan=[a-z]+$/.test(next)) return redirectTo(next);
+
     if (profile?.onboarding_done) {
       const tier = profile.subscription_tier ?? "free";
       const paidPlans = ["starter", "agent", "pro"];
