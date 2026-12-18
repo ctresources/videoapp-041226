@@ -6,7 +6,7 @@ import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqList } from "@/components/marketing/faq-list";
 import { PricingSection, pricingTiers } from "@/components/marketing/pricing-section";
 import { PRICING_FAQS } from "@/lib/marketing/content";
-import { SITE_URL, canonicalUrl } from "@/lib/seo/public-pages";
+import { SHARE_IMAGE, SHARE_IMAGES, SITE_URL, canonicalUrl } from "@/lib/seo/public-pages";
 
 const title = "SparkReels Pricing: AI Video Plans for Real Estate Agents";
 const description =
@@ -16,7 +16,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: canonicalUrl("/pricing") },
-  openGraph: { title, description, url: canonicalUrl("/pricing"), type: "website" },
+  openGraph: { title, description, url: canonicalUrl("/pricing"), type: "website", images: SHARE_IMAGES },
+  twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE] },
 };
 
 /** The plans as a software offer, for search results (2026-10-22). */

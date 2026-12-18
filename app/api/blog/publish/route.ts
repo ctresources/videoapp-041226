@@ -72,7 +72,9 @@ export async function POST(req: NextRequest) {
 
   // The Share Kit's Headline, never the long project name (2026-11-10).
   const headline = articleHeadline(s, proj.seo_data, proj.title);
-  const title = (body.title?.trim() || (headline === "Untitled post" ? "" : headline)).slice(0, 200);
+  // Long titles end at a whole word (2026-12-17): one was cut to "...or a spotli".
+  const fullTitle = (body.title?.trim() || (headline === "Untitled post" ? "" : headline)).replace(/\s+/g, " ");
+  const title = fullTitle.length > 200 ? `${fullTitle.slice(0, 199).replace(/\s+\S*$/, "").replace(/[\s,;:—–-]+$/, "")}…` : fullTitle;
   if (!title) return NextResponse.json({ error: "Give the post a title." }, { status: 400 });
   const slug = slugify(body.slug?.trim() || title);
 
@@ -91,14 +93,14 @@ export async function POST(req: NextRequest) {
   // Its latest finished video, if it has one, plays at the top of the post.
   const { data: video } = await admin
     .from("generated_videos")
-    .select("video_url, duration_seconds")
+    .select("video_url, duration_seconds, metadata")
     .eq("project_id", proj.id)
     .eq("render_status", "completed")
     .not("video_url", "is", null)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const vid = video as { video_url: string | null; duration_seconds: number | null } | null;
+  const vid = video as { video_url: string | null; duration_seconds: number | null; metadata: { thumbnail_url?: string } | null } | null;
 
   const { data: existing } = await admin.from("blog_posts").select("slug").eq("project_id", proj.id).maybeSingle();
   const row = {
@@ -106,7 +108,9 @@ export async function POST(req: NextRequest) {
     title,
     description: description || null,
     topic: body.topic?.trim().slice(0, 40) || null,
-    cover_url: s.blog_header_url?.startsWith("https://") ? s.blog_header_url : null,
+    // No header picture: the video's thumbnail stands in (2026-12-17), so the blog card isn't blank.
+    cover_url: s.blog_header_url?.startsWith("https://") ? s.blog_header_url
+      : vid?.metadata?.thumbnail_url?.startsWith("https://") ? vid.metadata.thumbnail_url : null,
     video_url: vid?.video_url?.startsWith("https://") ? vid.video_url : null,
     video_duration_seconds: vid?.duration_seconds ? Math.round(vid.duration_seconds) : null,
     header_video_url: s.blog_header_video_url?.startsWith("https://") ? s.blog_header_video_url : null,

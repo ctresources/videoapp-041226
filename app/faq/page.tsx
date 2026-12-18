@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqList, FaqSchema } from "@/components/marketing/faq-list";
 import { FAQ_GROUPS } from "@/lib/marketing/content";
-import { canonicalUrl } from "@/lib/seo/public-pages";
+import { SHARE_IMAGE, SHARE_IMAGES, canonicalUrl } from "@/lib/seo/public-pages";
 
 const title = "SparkReels FAQ: AI Video for Real Estate Agents";
 const description =
@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: canonicalUrl("/faq") },
-  openGraph: { title, description, url: canonicalUrl("/faq"), type: "website" },
+  openGraph: { title, description, url: canonicalUrl("/faq"), type: "website", images: SHARE_IMAGES },
+  twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE] },
 };
 
 /**

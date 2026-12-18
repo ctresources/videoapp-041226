@@ -13,6 +13,10 @@
  */
 export const SITE_URL = "https://www.sparkreels.ai";
 
+/** The picture shown when a page is shared (1200x630, 2026-12-17). Blog posts and feature pages use their own. */
+export const SHARE_IMAGE = `${SITE_URL}/og/sparkreels-share.jpg`;
+export const SHARE_IMAGES = [{ url: SHARE_IMAGE, width: 1200, height: 630, alt: "SparkReels: AI video for real estate agents" }];
+
 /** The feature pages, in Features-menu order. Their words are in lib/marketing/content.ts. */
 export const FEATURE_PATHS = [
   "/ai-video-for-real-estate-agents",

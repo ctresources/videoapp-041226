@@ -7,7 +7,9 @@ export function SiteFooter() {
   const col = "flex flex-col gap-2";
   const a = "hover:text-white transition-colors";
   return (
-    <footer className="bg-slate-900 text-slate-400 py-12 px-4 sm:px-6">
+    // Extra room at the bottom (2026-12-17) so the floating Ask Sparklee button
+    // never sits on the Fair Housing line.
+    <footer className="bg-slate-900 text-slate-400 pt-12 pb-28 px-4 sm:px-6">
       <div className="max-w-[1600px] mx-auto">
         <div className="flex flex-col lg:flex-row justify-between items-start gap-10 mb-8 pb-8 border-b border-slate-800">
           <div>

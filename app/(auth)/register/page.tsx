@@ -29,6 +29,9 @@ function RegisterForm() {
   // rejected signup landed on a blank form with no explanation — and then
   // succeeded anyway, because email registration wasn't capped.
   const [betaFull, setBetaFull] = useState(false);
+  // The invite-code box is folded away (2026-12-17): /beta says no code is
+  // needed. It opens on a tap, when a link carries a code, or when beta is full.
+  const [showCode, setShowCode] = useState(false);
 
   useEffect(() => {
     const code = searchParams.get("code");
@@ -226,6 +229,11 @@ function RegisterForm() {
         </div>
 
         {/* Invite code */}
+        {!(showCode || betaFull || hasBetaCode) ? (
+          <button type="button" onClick={() => setShowCode(true)} className="self-start text-xs font-semibold text-slate-500 hover:text-slate-700 hover:underline">
+            Have an invite code?
+          </button>
+        ) : (
         <div>
           <label className="text-xs font-semibold text-slate-600 block mb-1">
             Beta Invite Code <span className="font-normal text-slate-400">(optional)</span>
@@ -242,6 +250,7 @@ function RegisterForm() {
             }`}
           />
         </div>
+        )}
 
         <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
 

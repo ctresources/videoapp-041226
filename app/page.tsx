@@ -40,7 +40,8 @@ const marqueeRow1 = [
   { label: "Listing Video", len: "90 sec", id: "1762811054947-605b20298615" },
   { label: "Neighborhood Tour", len: "2 min", id: "1555192881-efc55b7550f5" },
   { label: "Just Sold", len: "60 sec", id: "1741156386380-0236c72eb6f9" },
-  { label: "Buyer Tips", len: "2 min", id: "1733244766159-f58f4184fd38" },
+  // Own picture (2026-12-17): the stock one matched Just Sold's keys photo.
+  { label: "Buyer Tips", len: "2 min", id: "", src: "/studio/cat-buyers.webp" },
   { label: "Interest Rate Update", len: "60 sec", id: "1648201637025-1c77b9be3013" },
   { label: "Open House Recap", len: "90 sec", id: "1781797221329-c3d083ab6d99" },
   { label: "Local Market Deep Dive", len: "2 min", id: "1780584447740-687fb6ff14eb" },
@@ -85,15 +86,17 @@ const studioOthers = [
   { title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", tag: "" },
 ];
 
-function Marquee({ row, dir }: { row: typeof marqueeRow1; dir: "left" | "right" }) {
+type MarqueeCard = { label: string; len: string; id: string; src?: string };
+
+function Marquee({ row, dir }: { row: MarqueeCard[]; dir: "left" | "right" }) {
   return (
     <div className="mtrack">
       <div className={`mrow ${dir}`}>
         {/* duplicated for a seamless loop */}
-        {[...row, ...row].map(({ label, len, id }, i) => (
+        {[...row, ...row].map(({ label, len, id, src }, i) => (
           <div key={i} className="mcard" aria-hidden={i >= row.length}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={unsplash(id, 400)} alt={label} loading="lazy" />
+            <img src={src ?? unsplash(id, 400)} alt={label} loading="lazy" />
             <div>
               <b>{label}</b>
               <small>AI-generated · {len}</small>
@@ -459,13 +462,17 @@ export default async function LandingPage() {
         <div className="wrap">
           <div className="cta-card">
             <Image src={`${IMG}/benefit-go-to-agent.jpg`} alt="" fill sizes="1200px" className="object-cover" style={{ objectPosition: "center 35%" }} />
-            <h2>Be the agent they <em>see first and Remember</em></h2>
-            <p>Make your first video free. It takes about 5 minutes.</p>
+            <h2>Be the agent they <em>see first and remember</em></h2>
+            <p>Make your first video free. It takes about a minute of your time.</p>
             <div className="ctas">
               <Link className="btn btn-gold" href="/beta">Make My First Video Free →</Link>
               <a className="btn btn-ghost" href="https://calendly.com/ctresources/strategy-call">Book a Strategy Call</a>
             </div>
-            <p className="fine">No credit card · No camera needed · Fair Housing compliant · Cancel anytime</p>
+            <p className="fine">
+              {["No credit card", "No camera needed", "Fair Housing compliant", "Cancel anytime"].map((t, i) => (
+                <span key={t} style={{ whiteSpace: "nowrap" }}>{i > 0 && " · "}{t}</span>
+              ))}
+            </p>
           </div>
         </div>
       </div>

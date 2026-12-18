@@ -4,7 +4,7 @@ import { SiteNav } from "@/components/marketing/site-nav";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { listPublishedPosts, postDate, readMinutes } from "@/lib/blog/posts";
-import { canonicalUrl } from "@/lib/seo/public-pages";
+import { SHARE_IMAGE, SHARE_IMAGES, canonicalUrl } from "@/lib/seo/public-pages";
 
 // Re-read every five minutes; publishing also refreshes it straight away.
 export const revalidate = 300;
@@ -17,7 +17,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: canonicalUrl("/blog") },
-  openGraph: { title, description, url: canonicalUrl("/blog"), type: "website" },
+  openGraph: { title, description, url: canonicalUrl("/blog"), type: "website", images: SHARE_IMAGES },
+  twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE] },
 };
 
 /** The blog home (2026-10-22): every published post, newest first. */
@@ -50,8 +51,14 @@ export default async function BlogHome() {
                     ) : p.cover_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.cover_url} alt="" className="aspect-video w-full object-cover" />
+                    ) : p.video_url ? (
+                      // No cover: a still from its video, as the home page's blog cards do
+                      // (2026-12-17; these were blank dark boxes).
+                      <video src={`${p.video_url.split("#")[0]}#t=2`} muted playsInline preload="metadata" className="aspect-video w-full bg-slate-900 object-cover" aria-hidden="true" />
                     ) : (
-                      <div className="aspect-video w-full bg-gradient-to-br from-slate-900 to-slate-800" />
+                      <div className="flex aspect-video w-full items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
+                        <span className="text-2xl font-bold text-[#D4A24C]">✦ SparkReels</span>
+                      </div>
                     )}
                     {p.video_url && (
                       <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs font-bold text-white">

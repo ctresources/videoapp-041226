@@ -51,7 +51,7 @@ export const FEATURE_PAGES: FeaturePage[] = [
     image: photo("photo-1576299090369-9067e4adca28"),
     imageAlt: "A real estate agent recording a short video update",
     steps: [
-      { title: "Hit the mic", text: "Say what the video is about: a market update, a neighborhood, a listing or a buyer question. Or tap one of 25 topics with your city already filled in." },
+      { title: "Hit the mic", text: "Say what the video is about: a market update, a neighborhood, a listing or a buyer question. Or tap one of 30+ topics with your city already filled in." },
       { title: "Spark it", text: "SparkReels writes the script with Fair Housing guardrails, then makes the video with your avatar speaking in your voice, with b-roll and captions." },
       { title: "Share it", text: "Publish to YouTube in one click, with the title, description and tags filled in. Paid plans post to Instagram, Facebook, LinkedIn, TikTok and more." },
     ],

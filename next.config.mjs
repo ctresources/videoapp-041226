@@ -1,5 +1,31 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * The first part of every real page address (create, settings, admin...),
+ * read from app/ when the site is built (2026-12-17). middleware.ts sends a
+ * signed-out visitor to /login only for these; any other address gets the
+ * real "page not found" instead of the login page. Route groups like
+ * (dashboard) are looked inside. A top-level [param] folder would match
+ * anything, so "*" is returned and every address counts as real.
+ */
+function appRouteRoots() {
+  const roots = new Set();
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory() || e.name.startsWith("_") || e.name.startsWith("@")) continue;
+      if (e.name.startsWith("(") && e.name.endsWith(")")) walk(join(dir, e.name));
+      else if (e.name.startsWith("[")) roots.add("*");
+      else roots.add(e.name);
+    }
+  };
+  walk(join(process.cwd(), "app"));
+  return [...roots].join(",");
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { APP_ROUTE_ROOTS: appRouteRoots() },
   // Search Console was given /sitemap-index.xml; the one sitemap is
   // /sitemap.xml (app/sitemap.ts). permanent: true sends a 308.
   async redirects() {

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { SupabaseProvider } from "@/providers/supabase-provider";
 import { ToastProvider } from "@/providers/toast-provider";
 import { Clarity } from "@/components/analytics/clarity";
+import { SHARE_IMAGE, SHARE_IMAGES } from "@/lib/seo/public-pages";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SparkReels — Speak, Spark, Share",
+  title: "SparkReels — AI Video for Real Estate Agents",
   description:
     "Real estate agents: transform your voice into viral video content and autopost to all social channels. Reclaim 10-15 hours every week.",
   keywords: ["real estate video", "voice to video", "AI video content", "real estate marketing"],
@@ -17,11 +18,13 @@ export const metadata: Metadata = {
     title: "SparkReels",
   },
   openGraph: {
-    title: "SparkReels — Speak, Spark, Share",
+    title: "SparkReels — AI Video for Real Estate Agents",
     description: "Transform your voice into viral real estate video content automatically.",
     type: "website",
     url: "https://www.sparkreels.ai",
+    images: SHARE_IMAGES,
   },
+  twitter: { card: "summary_large_image", images: [SHARE_IMAGE] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

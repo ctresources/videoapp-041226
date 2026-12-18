@@ -27,6 +27,11 @@ const isPublic = (pathname: string) =>
   // SparkReels' own sign-in file for BoldTrail's MCP (2026-12-13): read by BoldTrail, signed out.
   || pathname.startsWith("/oauth/");
 
+/** Whether the address starts like a real page; the list is built from app/ (next.config.mjs). */
+const ROUTE_ROOTS = (process.env.APP_ROUTE_ROOTS ?? "").split(",").filter(Boolean);
+const isRealPage = (pathname: string) =>
+  ROUTE_ROOTS.length === 0 || ROUTE_ROOTS.includes("*") || ROUTE_ROOTS.includes(pathname.split("/")[1] ?? "");
+
 // 60-day last-click attribution window for affiliate referrals.
 const REF_COOKIE_MAX_AGE = 60 * 60 * 24 * 60;
 
@@ -255,7 +260,13 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     return applyRef(NextResponse.redirect(new URL(hasPaidAccess ? "/home" : "/billing", request.url)));
   }
 
-  // Unauthenticated users on protected routes → login
+  // Unauthenticated users on protected routes → login. An address that is no
+  // page at all (/about, a typo) gets the real "page not found" instead
+  // (2026-12-17): sending it to /login hid the mistake from visitors and
+  // looked like a page to search engines.
+  if (!user && !isPublic(pathname) && !isRealPage(pathname)) {
+    return applyRef(supabaseResponse);
+  }
   if (!user && !isPublic(pathname)) {
     // Connecting an AI app (2026-11-22): come back to the consent page after signing in.
     const back = consentReturnPath(`${pathname}${request.nextUrl.search}`);
