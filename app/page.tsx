@@ -135,7 +135,7 @@ export default async function LandingPage() {
                 (Option A, 2026-12-18): who it's for, what they get, no camera. */}
             <span className="eyebrow" style={{ color: "var(--gold)" }}>AI video for real estate agents</span>
             <h1 className="long">
-              Post real estate videos every week, <em>without ever getting on camera.</em>
+              Create real estate videos every week, <em>without ever getting on camera.</em>
             </h1>
             {/* The other way in (2026-12-18, the owner's ask): camera is a choice too. */}
             <p className="alt">Prefer to be on camera? Record yourself with the built-in teleprompter.</p>
