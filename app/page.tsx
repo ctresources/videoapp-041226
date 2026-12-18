@@ -137,6 +137,8 @@ export default async function LandingPage() {
             <h1 className="long">
               Post real estate videos every week, <em>without ever getting on camera.</em>
             </h1>
+            {/* The other way in (2026-12-18, the owner's ask): camera is a choice too. */}
+            <p className="alt">Prefer to be on camera? Record yourself with the built-in teleprompter.</p>
             <p className="lead">
               Talk for a minute. SparkReels writes it, turns it into a video of you, and posts it for you.
             </p>
@@ -162,7 +164,7 @@ export default async function LandingPage() {
               <span className="dot">✓</span>
               <div>Posted to 4 accounts<small>YouTube · Instagram · Facebook · Google</small></div>
             </div>
-            <div className="chip c">No camera? Use your AI avatar ✦</div>
+            <div className="chip c">AI avatar or your camera + teleprompter ✦</div>
           </div>
         </div>
       </header>
