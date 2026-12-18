@@ -61,7 +61,7 @@ export function StudioStart({ name, onSpeak, onForMe, onMyself, forMeBusy, other
             <h2 className="font-display text-[22px] font-bold text-[#6b6254]">Or create something else</h2>
             <span className="h-px flex-1 bg-[#ecdcbd]" />
           </div>
-          <div className={`grid grid-cols-2 gap-3 ${others.length >= 4 ? "lg:grid-cols-4" : others.length === 3 ? "lg:grid-cols-3" : ""}`}>
+          <div className={`grid grid-cols-2 gap-3 ${others.length >= 5 ? "lg:grid-cols-5" : others.length === 4 ? "lg:grid-cols-4" : others.length === 3 ? "lg:grid-cols-3" : ""}`}>
             {others.map((t) => (
               <button
                 key={t.key}
@@ -70,7 +70,7 @@ export function StudioStart({ name, onSpeak, onForMe, onMyself, forMeBusy, other
                 className="flex flex-col gap-2.5 overflow-hidden rounded-[16px] border-[1.5px] border-[#ecdcbd] bg-[#fffdf8] pb-3 text-left transition-colors hover:border-[#D4A24C]"
               >
                 <span className="relative block aspect-[4/3] w-full overflow-hidden bg-[#f3e2bd]">
-                  <Image src={t.img} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" />
+                  <Image src={t.img} alt="" fill sizes="(min-width: 1024px) 20vw, 50vw" className="object-cover" />
                   {t.locked && <span className="absolute right-2 top-2 rounded-full bg-[#151517] px-2 py-0.5 text-[11px] font-bold text-[#D4A24C]">Locked</span>}
                 </span>
                 <span className="block px-3">

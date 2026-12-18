@@ -4130,6 +4130,9 @@ function CreatePageInner() {
               onMyself={() => { setInputMode("script"); setLastSparkTab("script"); setStudio("topic"); }}
               forMeBusy={locGenerating}
               others={[
+                // Straight to Copy a video I love (2026-12-18, the owner's ask):
+                // it sat on step 3, behind the topic step, and asks its own topic.
+                { key: "like", title: "Copy a video", desc: "Same style, your words.", img: "/studio/copy-video.webp", onClick: () => { setInputMode("like"); setLastSparkTab("like"); setStudio("script"); } },
                 { key: "blog", title: "Blog", desc: "A full article for your site.", img: "/studio/blog.webp", onClick: () => pickCreateCard("blog"), locked: blogLocked },
                 { key: "listing", title: "Listings & photos", desc: "A reel from your photos.", img: "/studio/listings.webp", onClick: () => pickCreateCard("listing") },
                 ...(account?.sparkPodcast ? [{ key: "podcast", title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", onClick: () => router.push("/podcast") }] : []),
