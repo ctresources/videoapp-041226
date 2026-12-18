@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { Fragment } from "react";
 import { Check, Minus } from "lucide-react";
 
 /**
@@ -64,37 +66,89 @@ const SHARED = [
 
 /**
  * Every line the old plan cards listed, plan by plan. `true` is included,
- * `false` is not, and a string is what that plan gets.
+ * `false` is not, and a string is what that plan gets. In groups since
+ * 2026-12-18 (docs/mockups/pricing-table.html), so the few differences
+ * between the plans are easy to spot.
  */
-const COMPARISON: { feature: string; values: [boolean | string, boolean | string] }[] = [
-  { feature: "AI Avatar in Circle videos (up to 2 minutes)", values: ["Counts in your 4", "1 every day, included"] },
-  { feature: "Full AI Avatar videos a month (up to 2 minutes, automatic b-roll)", values: ["4", "4"] },
-  { feature: "AutoSparks: 3 posts drafted for you every week, ready to approve", values: [true, true] },
-  // The Agent Intro (2026-10-23, the owner's call).
-  { feature: "Agent Intro video, 30 seconds, with a short and long bio", values: ["Uses 1 video", "1 free a month"] },
-  { feature: "Automatic b-roll, captions and titles on every video", values: [true, true] },
-  { feature: "MLS listing videos: paste a listing link, get a finished property tour", values: [true, true] },
-  { feature: "Unlimited camera and screen recordings (up to 15 minutes on camera, 10 on screen)", values: [true, true] },
-  { feature: "Unlimited blog posts: a full article with every script", values: [true, true] },
-  { feature: "Built-in teleprompter", values: [true, true] },
-  { feature: "Voice recording + AI script", values: [true, true] },
-  { feature: "AI content toolkit: title, script, description, tag, channel-name and LinkedIn profile generators", values: [true, true] },
-  { feature: "Thumbnail generator + banners for YouTube, Facebook and LinkedIn", values: [true, true] },
-  { feature: "AI Answer Blocks: turns what buyers ask ChatGPT into videos you can record", values: [true, true] },
-  { feature: "YouTube (16:9) and Reel (9:16) formats", values: [true, true] },
-  { feature: "Publishing per video", values: ["YouTube + 3 more platforms", "YouTube + every platform"] },
-  { feature: "Platforms: Instagram, Facebook, LinkedIn, TikTok, X, Threads and Google Business", values: [true, true] },
-  { feature: "Seller updates, newsletters and video emails, sent through BoldTrail or your own email", values: [true, true] },
-  // Paid-plan features added to the table 2026-10-28, at the owner's ask.
-  // Digital Twin is Producer only (2026-12-04, the owner's call).
-  { feature: "Digital Twin: a video avatar made from a short clip of you", values: [false, true] },
-  { feature: "Digital Twin outfits: describe a new outfit and your twin wears it", values: [false, true] },
-  { feature: "Spark Insights and Spark Calendar", values: [true, true] },
-  { feature: "Affiliate Program: earn 20% of what each customer you refer pays, for their first 12 months", values: [true, true] },
-  { feature: "Ask Sparklee voice help", values: [true, true] },
-  { feature: "Buy extra videos anytime (add-ons never expire)", values: [true, true] },
+type Row = { feature: string; values: [boolean | string, boolean | string] };
+const COMPARISON: { group: string; rows: Row[] }[] = [
+  {
+    group: "Videos",
+    rows: [
+      { feature: "Full AI Avatar videos a month (up to 2 minutes, automatic b-roll)", values: ["4", "4"] },
+      { feature: "AI Avatar in Circle videos (up to 2 minutes)", values: ["Counts in your 4", "1 every day, included"] },
+      // The Agent Intro (2026-10-23, the owner's call).
+      { feature: "Agent Intro video, 30 seconds, with a short and long bio", values: ["Uses 1 video", "1 free a month"] },
+      { feature: "MLS listing videos: paste a listing link, get a finished property tour", values: [true, true] },
+      { feature: "Automatic b-roll, captions and titles on every video", values: [true, true] },
+      { feature: "Unlimited camera and screen recordings (up to 15 minutes on camera, 10 on screen)", values: [true, true] },
+      { feature: "YouTube (16:9) and Reel (9:16) formats", values: [true, true] },
+    ],
+  },
+  {
+    group: "Your avatar",
+    rows: [
+      { feature: "Photo avatar in your cloned voice", values: [true, true] },
+      // Digital Twin is Producer only (2026-12-04, the owner's call).
+      { feature: "Digital Twin: a video avatar made from a short clip of you", values: [false, true] },
+      { feature: "Digital Twin outfits: describe a new outfit and your twin wears it", values: [false, true] },
+    ],
+  },
+  {
+    group: "Publishing",
+    rows: [
+      { feature: "Publishing per video", values: ["YouTube + 3 more platforms", "YouTube + every platform"] },
+      { feature: "Platforms: Instagram, Facebook, LinkedIn, TikTok, X, Threads and Google Business", values: [true, true] },
+      { feature: "AutoSparks: 3 posts drafted for you every week, ready to approve", values: [true, true] },
+      { feature: "Seller updates, newsletters and video emails, sent through BoldTrail or your own email", values: [true, true] },
+    ],
+  },
+  {
+    group: "Writing and tools",
+    rows: [
+      { feature: "Unlimited blog posts: a full article with every script", values: [true, true] },
+      { feature: "Built-in teleprompter", values: [true, true] },
+      { feature: "Voice recording + AI script", values: [true, true] },
+      { feature: "AI content toolkit: title, script, description, tag, channel-name and LinkedIn profile generators", values: [true, true] },
+      { feature: "Thumbnail generator + banners for YouTube, Facebook and LinkedIn", values: [true, true] },
+      { feature: "AI Answer Blocks: turns what buyers ask ChatGPT into videos you can record", values: [true, true] },
+      { feature: "Spark Insights and Spark Calendar", values: [true, true] },
+    ],
+  },
+  {
+    group: "Extras",
+    rows: [
+      { feature: "Affiliate Program: earn 20% of what each customer you refer pays, for their first 12 months", values: [true, true] },
+      { feature: "Ask Sparklee voice help", values: [true, true] },
+      { feature: "Buy extra videos anytime (add-ons never expire)", values: [true, true] },
+    ],
+  },
 ];
 
+/**
+ * The two kinds of avatar, side by side (2026-12-18). Stills are from real
+ * videos: a photo avatar in a circle, and a Digital Twin.
+ */
+const AVATARS = [
+  {
+    name: "Photo avatar",
+    made: "Made from one photo of you",
+    img: "/images/pricing/photo-avatar.jpg",
+    alt: "A photo avatar speaking in a circle over a train station scene",
+    lines: ["Just upload a headshot", "Your face and lips move as you talk", "Full screen or in a circle"],
+    plans: [true, true],
+    twin: false,
+  },
+  {
+    name: "Digital Twin",
+    made: "Made from a short video clip of you",
+    img: "/images/pricing/digital-twin.jpg",
+    alt: "A Digital Twin of the agent speaking to camera",
+    lines: ["Moves and gestures like you", "Change outfits by describing them", "Full screen or in a circle"],
+    plans: [false, true],
+    twin: true,
+  },
+];
 const GOLD = "#D4A24C";
 
 function Cell({ value }: { value: boolean | string }) {
@@ -203,6 +257,51 @@ export function PricingSection() {
           Recording yourself on camera is unlimited on both plans and never uses your videos.
         </p>
 
+        {/* The two kinds of avatar, so the $99 / $149 difference is seen. */}
+        <div className="mt-12">
+          <h3 className="text-2xl font-black text-white">Two kinds of AI avatar</h3>
+          <p className="mt-1 mb-5 text-lg text-neutral-400">Both speak in your cloned voice.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            {AVATARS.map((a) => (
+              <article
+                key={a.name}
+                className={`flex flex-col overflow-hidden rounded-2xl border bg-[#151517] ${a.twin ? "border-[#D4A24C]/60" : "border-neutral-800"}`}
+              >
+                <div className="relative aspect-video">
+                  <Image src={a.img} alt={a.alt} fill sizes="(max-width: 768px) 100vw, 540px" className="object-cover" />
+                  <span className={`absolute left-3.5 top-3.5 rounded-full px-3 py-1.5 text-sm font-bold ${a.twin ? "text-black" : "bg-black/75 text-white"}`} style={a.twin ? { background: GOLD } : undefined}>
+                    {a.name}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <h4 className="text-2xl font-black text-white">{a.name}</h4>
+                  <p className="mt-0.5 text-base text-neutral-400">{a.made}</p>
+                  <ul className="mt-4 space-y-2.5">
+                    {a.lines.map((l) => (
+                      <li key={l} className="flex items-start gap-2.5 text-lg text-neutral-100">
+                        <Check size={18} className="mt-1 shrink-0" style={{ color: GOLD }} aria-hidden="true" />
+                        {l}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-auto pt-5 flex gap-2" aria-label="Plans">
+                    {pricingTiers.map((t, i) => (
+                      <span
+                        key={t.name}
+                        className={`rounded-full border px-3 py-1 text-sm font-bold ${a.plans[i] ? "" : "border-neutral-800 text-neutral-600 line-through"}`}
+                        style={a.plans[i] ? { borderColor: GOLD, color: GOLD } : undefined}
+                      >
+                        {t.name}
+                        <span className="sr-only">{a.plans[i] ? " included" : " not included"}</span>
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
         {/* The two styles, so "in Circle" is seen before it's bought. */}
         <div className="mt-12">
           <h3 className="text-2xl font-black text-white mb-5">Two video styles</h3>
@@ -229,7 +328,7 @@ export function PricingSection() {
         </div>
 
         {/* The full list, plan by plan. <details> opens with Enter or Space. */}
-        <details className="group mt-8 rounded-xl border border-neutral-800 bg-[#151517]">
+        <details open className="group mt-8 rounded-xl border border-neutral-800 bg-[#151517]">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A24C]">
             Compare every feature
             <span className="text-2xl font-normal transition-transform group-open:rotate-45" style={{ color: GOLD }} aria-hidden="true">+</span>
@@ -249,13 +348,22 @@ export function PricingSection() {
                 </tr>
               </thead>
               <tbody>
-                {COMPARISON.map((row) => (
-                  <tr key={row.feature} className="border-b border-neutral-800 last:border-0">
-                    <th scope="row" className="py-3 pr-4 text-base font-normal text-neutral-200">{row.feature}</th>
-                    {row.values.map((v, i) => (
-                      <td key={i} className="py-3 px-2 text-center text-base"><Cell value={v} /></td>
+                {COMPARISON.map(({ group, rows }) => (
+                  <Fragment key={group}>
+                    <tr className="border-b border-neutral-700">
+                      <th scope="colgroup" colSpan={3} className="pt-6 pb-2.5 text-sm font-extrabold uppercase tracking-[.14em]" style={{ color: GOLD }}>
+                        {group}
+                      </th>
+                    </tr>
+                    {rows.map((row) => (
+                      <tr key={row.feature} className="border-b border-neutral-800">
+                        <th scope="row" className="py-3 pr-4 text-base font-normal text-neutral-200">{row.feature}</th>
+                        {row.values.map((v, i) => (
+                          <td key={i} className="py-3 px-2 text-center text-base"><Cell value={v} /></td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
