@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Home page headline</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#151517; --ink2:#0B0B0C; --gold:#D4A24C; --amber:#BA7517; --deep:#A3660F; --muted:#6a6355; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Inter, system-ui, sans-serif; background: #e9e6e0; color: var(--ink); padding: 40px 24px 80px; }
+  .doc { max-width: 1320px; margin: 0 auto; }
+  .doc > h1 { font-size: 30px; margin-bottom: 6px; }
+  .doc > p.lead { font-size: 17px; color: #555; margin-bottom: 30px; }
+  .label { font-size: 15px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #444; margin: 44px 0 12px; }
+  .label .tag { display: inline-block; margin-left: 10px; background: var(--gold); color: var(--ink2); font-size: 12px; padding: 3px 10px; border-radius: 99px; letter-spacing: .06em; }
+  .label .tag.old { background: #bbb; }
+  .note { font-size: 15px; color: #555; margin: 10px 0 0; max-width: 940px; }
+  .note b { color: var(--deep); }
+
+  .frame { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 50px -20px rgba(0,0,0,.35); }
+  .bar { height: 34px; background: #ececec; display: flex; align-items: center; gap: 7px; padding: 0 14px; }
+  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #d0d0d0; display: block; }
+  .bar span { margin-left: 14px; font-size: 12px; color: #777; background: #fff; border-radius: 6px; padding: 3px 12px; }
+
+  .hero { background: radial-gradient(1200px 600px at 78% 30%, rgba(212,162,76,.22), transparent 60%), var(--ink); color: #fff; padding: 28px 56px 70px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 60px; }
+  .logo { font-family: "Playfair Display", serif; font-weight: 700; font-size: 24px; }
+  .logo b { color: var(--gold); }
+  .nav ul { display: flex; gap: 28px; list-style: none; font-size: 15px; color: rgba(255,255,255,.75); align-items: center; }
+  .nav ul li.cta { background: var(--gold); color: var(--ink2); font-weight: 700; padding: 9px 18px; border-radius: 99px; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+  h2.h { font-family: "Playfair Display", serif; font-weight: 700; font-size: 66px; line-height: 1.04; }
+  h2.h em { color: var(--gold); }
+  h2.h.smaller { font-size: 60px; }
+  .sub { font-size: 20px; color: rgba(255,255,255,.78); margin: 22px 0 32px; max-width: 520px; line-height: 1.55; }
+  .ctas { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 16px 28px; border-radius: 999px; font-weight: 700; font-size: 16px; }
+  .gold { background: linear-gradient(135deg, #E3B35A, var(--gold) 55%, var(--amber)); color: var(--ink2); box-shadow: 0 10px 30px -8px rgba(212,162,76,.7); }
+  .ghost { border: 1.5px solid rgba(255,255,255,.35); color: #fff; }
+  .fine { margin-top: 20px; font-size: 14px; color: rgba(255,255,255,.6); }
+  .img { position: relative; }
+  .photo { border-radius: 36px; overflow: hidden; aspect-ratio: 4/3; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 80px -20px rgba(0,0,0,.7); background: #333 center/cover no-repeat; background-image: url("../../public/images/home/hero-agent-sofa.jpg"); }
+  .chip { position: absolute; background: #fff; color: var(--ink); border-radius: 18px; padding: 12px 16px; font-size: 13.5px; font-weight: 600; box-shadow: 0 24px 60px -20px rgba(21,21,23,.5); display: flex; align-items: center; gap: 10px; }
+  .chip small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+  .chip .dot { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; font-size: 13px; }
+  .chip.a { right: -16px; top: -5%; } .chip.b { right: -18px; bottom: 6%; }
+  .chip.c { left: -18px; top: 60%; background: var(--ink2); color: #fff; border: 1px solid rgba(212,162,76,.5); }
+  .rec { width: 10px; height: 10px; border-radius: 50%; background: #ff4a4a; box-shadow: 0 0 0 4px rgba(255,74,74,.25); }
+  .changed { outline: 2px dashed #e0533d; outline-offset: 6px; border-radius: 6px; }
+
+  .phones { display: flex; gap: 36px; flex-wrap: wrap; }
+  .phone { width: 390px; border-radius: 44px; background: #111; padding: 14px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
+  .screen { border-radius: 32px; overflow: hidden; height: 780px; background: radial-gradient(600px 400px at 70% 20%, rgba(212,162,76,.2), transparent 60%), var(--ink); color: #fff; padding: 20px 20px; }
+  .screen .nav { margin-bottom: 34px; }
+  .screen .logo { font-size: 20px; }
+  .screen h2.h { font-size: 40px; }
+  .screen .sub { font-size: 17px; margin: 14px 0 22px; }
+  .screen .btn { width: 100%; justify-content: center; padding: 15px; }
+  .screen .ctas { gap: 10px; }
+  .screen .photo { margin-top: 26px; border-radius: 24px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Home page: top of the page</h1>
+  <p class="lead">Mockup only. The look, photo and bubbles stay the same. Only the words (outlined in red) and the button change.</p>
+
+  <!-- ============ TODAY ============ -->
+  <div class="label">Today <span class="tag old">Live now</span></div>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>sparkreels.ai</span></div>
+    <div class="hero">
+      <div class="nav"><div class="logo">✦ Spark<b>Reels</b>.ai</div><ul><li>How It Works</li><li>Pricing</li><li>Blog</li><li>FAQ</li><li>Log In</li><li class="cta">Start Free</li></ul></div>
+      <div class="grid">
+        <div>
+          <span class="eyebrow">Speak. Spark. Share.</span>
+          <h2 class="h">Video marketing<br>that doesn’t feel<br>like a <em>second job.</em></h2>
+          <p class="sub">Say it once. SparkReels turns it into video and posts it for you — so you stay visible while you’re out selling homes.</p>
+          <div class="ctas"><span class="btn gold">Create Your First Spark →</span><span class="btn ghost">See How It Works</span></div>
+          <p class="fine">First 100 agents get 1 free AI video — no credit card.</p>
+        </div>
+        <div class="img">
+          <div class="photo"></div>
+          <div class="chip a"><span class="rec"></span> Recording… “Make a market update”</div>
+          <div class="chip b"><span class="dot">✓</span><div>Posted to 4 accounts<small>YouTube · Instagram · Facebook · Google</small></div></div>
+          <div class="chip c">No camera? Use your AI avatar ✦</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>The problem (from the site report):</b> a visitor can't tell in 5 seconds that this is for real estate agents, or that they never have to be on camera. "Create Your First Spark" is our word, not theirs.</p>
+
+  <!-- ============ OPTION A ============ -->
+  <div class="label">Option A <span class="tag">Recommended</span></div>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>sparkreels.ai</span></div>
+    <div class="hero">
+      <div class="nav"><div class="logo">✦ Spark<b>Reels</b>.ai</div><ul><li>How It Works</li><li>Pricing</li><li>Blog</li><li>FAQ</li><li>Log In</li><li class="cta">Start Free</li></ul></div>
+      <div class="grid">
+        <div>
+          <span class="eyebrow changed">AI video for real estate agents</span>
+          <h2 class="h smaller changed">Post real estate videos every week, <em>without ever getting on camera.</em></h2>
+          <p class="sub changed">Talk for a minute. SparkReels writes it, turns it into a video of you, and posts it for you.</p>
+          <div class="ctas"><span class="btn gold changed">Make My First Video Free →</span><span class="btn ghost">See How It Works</span></div>
+          <p class="fine changed">First 100 agents: 1 free AI video. No credit card.</p>
+        </div>
+        <div class="img">
+          <div class="photo"></div>
+          <div class="chip a"><span class="rec"></span> Recording… “Make a market update”</div>
+          <div class="chip b"><span class="dot">✓</span><div>Posted to 4 accounts<small>YouTube · Instagram · Facebook · Google</small></div></div>
+          <div class="chip c">No camera? Use your AI avatar ✦</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>Why:</b> says who it's for, what they get, and takes away the biggest fear (the camera), all in the headline. The button says what happens. "Speak. Spark. Share." stays in the logo.</p>
+
+  <!-- ============ OPTION B ============ -->
+  <div class="label">Option B <span class="tag">Keeps "second job"</span></div>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>sparkreels.ai</span></div>
+    <div class="hero">
+      <div class="nav"><div class="logo">✦ Spark<b>Reels</b>.ai</div><ul><li>How It Works</li><li>Pricing</li><li>Blog</li><li>FAQ</li><li>Log In</li><li class="cta">Start Free</li></ul></div>
+      <div class="grid">
+        <div>
+          <span class="eyebrow changed">AI video for real estate agents</span>
+          <h2 class="h">Video marketing<br>that doesn’t feel<br>like a <em>second job.</em></h2>
+          <p class="sub changed">Talk for a minute. SparkReels turns it into a video of you and posts it every week. No camera needed.</p>
+          <div class="ctas"><span class="btn gold changed">Make My First Video Free →</span><span class="btn ghost">See How It Works</span></div>
+          <p class="fine changed">First 100 agents: 1 free AI video. No credit card.</p>
+        </div>
+        <div class="img">
+          <div class="photo"></div>
+          <div class="chip a"><span class="rec"></span> Recording… “Make a market update”</div>
+          <div class="chip b"><span class="dot">✓</span><div>Posted to 4 accounts<small>YouTube · Instagram · Facebook · Google</small></div></div>
+          <div class="chip c">No camera? Use your AI avatar ✦</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>Why:</b> keeps your headline. The line above it says who it's for, and the line under it says "no camera." A smaller change.</p>
+
+  <!-- ============ PHONE ============ -->
+  <div class="label">On a phone: Option A</div>
+  <div class="phones">
+    <div class="phone"><div class="screen">
+      <div class="nav"><div class="logo">✦ Spark<b>Reels</b>.ai</div><span style="color:var(--gold);font-weight:600">☰</span></div>
+      <span class="eyebrow" style="font-size:12px">AI video for real estate agents</span>
+      <h2 class="h">Post real estate videos every week, <em>without ever getting on camera.</em></h2>
+      <p class="sub">Talk for a minute. SparkReels writes it, turns it into a video of you, and posts it for you.</p>
+      <div class="ctas"><span class="btn gold">Make My First Video Free →</span><span class="btn ghost">See How It Works</span></div>
+      <div class="photo"></div>
+    </div></div>
+  </div>
+  <p class="note" style="margin-top:30px"><b>Also changes with it:</b> the page title in Google stays "SparkReels — AI Video for Real Estate Agents" (done yesterday). The "Start Free" button in the top bar stays.</p>
+</div>
+</body>
+</html>

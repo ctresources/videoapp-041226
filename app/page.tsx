@@ -131,18 +131,20 @@ export default async function LandingPage() {
       <header className="hero">
         <div className="wrap">
           <div>
-            <span className="eyebrow" style={{ color: "var(--gold)" }}>Speak. Spark. Share.</span>
-            <h1>
-              Video marketing<br />that doesn&rsquo;t feel<br />like a <em>second job.</em>
+            {/* Headline from the approved mockup docs/mockups/home-headline.html
+                (Option A, 2026-12-18): who it's for, what they get, no camera. */}
+            <span className="eyebrow" style={{ color: "var(--gold)" }}>AI video for real estate agents</span>
+            <h1 className="long">
+              Post real estate videos every week, <em>without ever getting on camera.</em>
             </h1>
             <p className="lead">
-              Say it once. SparkReels turns it into video and posts it for you — so you stay visible while you&rsquo;re out selling homes.
+              Talk for a minute. SparkReels writes it, turns it into a video of you, and posts it for you.
             </p>
             <div className="ctas">
-              <Link className="btn btn-gold" href="/beta">Create Your First Spark →</Link>
+              <Link className="btn btn-gold" href="/beta">Make My First Video Free →</Link>
               <a className="btn btn-ghost" href="#how-it-works">See How It Works</a>
             </div>
-            <p className="fine">First 100 agents get 1 free AI video — no credit card.</p>
+            <p className="fine">First 100 agents: 1 free AI video. No credit card.</p>
           </div>
           <div className="hero-img">
             <div className="photo">

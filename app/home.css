@@ -31,6 +31,7 @@
 .sr-home .hero { background: radial-gradient(1200px 600px at 78% 30%, rgba(212,162,76,.22), transparent 60%), var(--ink); color: #fff; padding: 150px 0 90px; position: relative; overflow: hidden; }
 .sr-home .hero .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: center; }
 .sr-home .hero h1 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(2.6rem, 6vw, 4.9rem); font-weight: 700; }
+.sr-home .hero h1.long { font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.06; }
 .sr-home .hero .lead { font-size: 1.25rem; color: rgba(255,255,255,.78); margin: 22px 0 34px; max-width: 480px; }
 .sr-home .ctas { display: flex; gap: 14px; flex-wrap: wrap; }
 .sr-home .hero .fine { margin-top: 20px; font-size: .9rem; color: rgba(255,255,255,.6); }
