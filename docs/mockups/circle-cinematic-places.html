@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: AI Avatar in Circle over a new place each line</title>
+<style>
+  :root { --ink:#2C2C2A; --muted:#6F6D64; --faint:#9B978A; --rule:#E3E0D7; --rule-dim:#D5D1C5; --paper:#F1EFE8; --amber:#BA7517; --amber-dark:#A3660F; --amber-tint:#FDF7EE; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; background: var(--paper); color: var(--ink); padding: 24px 16px 60px; }
+  .note { max-width: 860px; margin: 0 auto 14px; font-size: 14px; color: var(--muted); }
+  .opt { max-width: 860px; margin: 26px auto 10px; font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--amber-dark); }
+  .card { max-width: 860px; margin: 0 auto; background:#fff; border:1px solid var(--rule); border-radius:18px; padding: 24px; }
+  h3 { font-size: 18px; margin: 0; letter-spacing: -0.01em; }
+  .sub { font-size: 14px; color: var(--faint); margin: 3px 0 20px; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--amber-dark); margin: 0 0 9px; }
+  .tiles { display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .tiles.six { grid-template-columns: repeat(6, 1fr); }
+  .tile { border:1px solid var(--rule); background:#fff; border-radius: 10px; padding: 13px 12px; font-size: 14.5px; font-weight: 500; text-align:left; color: var(--ink); font-family: inherit; }
+  .tile small { display:block; font-size: 12.5px; color: var(--faint); font-weight: 400; margin-top: 3px; }
+  .tile.on { border: 1.5px solid var(--amber); background: var(--amber-tint); }
+  .new { display:inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; color:#fff; background: var(--amber); border-radius: 999px; padding: 1px 7px; vertical-align: 2px; }
+
+  .behind { margin-top: 18px; display:flex; align-items:center; gap: 12px; flex-wrap: wrap; }
+  .behind .label { font-size: 14px; font-weight: 600; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius: 10px; overflow:hidden; }
+  .seg button { border:0; background:#fff; padding: 9px 14px; font-size: 14px; font-family: inherit; color: var(--muted); cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--rule); }
+  .seg button.on { background: var(--amber-tint); color: var(--amber-dark); font-weight: 600; }
+
+  .preview { margin-top: 18px; display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .frame { position:relative; aspect-ratio: 16/9; border-radius: 10px; overflow:hidden; color:#fff; }
+  .frame .bg { position:absolute; inset:0; }
+  .frame .where { position:absolute; left:10px; top:8px; font-size: 12px; font-weight: 600; background: rgba(0,0,0,.4); padding: 2px 8px; border-radius: 999px; }
+  .frame .me { position:absolute; right:10px; bottom:10px; width: 30%; aspect-ratio:1; border-radius:999px; border: 3px solid #fff; background: radial-gradient(circle at 50% 38%, #f2d6c2 0 17%, transparent 18%), radial-gradient(ellipse at 50% 92%, #34495e 0 38%, transparent 39%), #c9d6df; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+  .cafe { background: linear-gradient(160deg,#6b4a32,#c58f5c 55%,#e9c99a); }
+  .street { background: linear-gradient(170deg,#9fc3a5,#5f8f63 50%,#7d7f78 51%,#a3a59c); }
+  .kitchen { background: linear-gradient(160deg,#f4efe6,#dcd3c4 55%,#b9a88f); }
+  .frame.kitchen { color: var(--ink); }
+
+  .scenes { margin-top: 20px; border:1px solid var(--rule); border-radius: 14px; }
+  .scenes-head { display:flex; justify-content:space-between; align-items:center; padding: 14px 16px; border-bottom:1px solid var(--rule); gap: 12px; }
+  .scenes-head b { font-size: 16px; }
+  .scenes-head span { color: var(--faint); font-size: 14px; margin-left: 8px; }
+  .ghost { border:1px solid var(--rule); background:#fff; border-radius: 10px; padding: 8px 13px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; font-family: inherit; }
+  .scene { display:grid; grid-template-columns: 34px 1fr 240px; gap: 14px; align-items:center; padding: 13px 16px; border-top:1px solid var(--rule); }
+  .scene:first-of-type { border-top:0; }
+  .num { width: 30px; height: 30px; border-radius: 999px; background: var(--amber-tint); color: var(--amber-dark); font-weight: 700; font-size: 14px; display:grid; place-items:center; }
+  .line { font-size: 15px; line-height: 1.45; }
+  .place { display:flex; align-items:center; gap: 8px; border:1px solid var(--rule); border-radius: 10px; padding: 9px 11px; font-size: 14px; background:#fff; }
+  .place svg { flex-shrink: 0; color: var(--amber-dark); }
+  .more { display:block; width:100%; padding: 12px; border:0; border-top:1px solid var(--rule); background:#fff; color: var(--amber-dark); font-weight: 600; font-size: 14.5px; border-radius: 0 0 14px 14px; font-family: inherit; }
+
+  .foot { display:flex; justify-content:flex-end; margin-top: 22px; }
+  .cta { background: var(--amber); color:#fff; border:0; border-radius: 12px; padding: 13px 26px; font-size: 16px; font-weight: 700; font-family: inherit; }
+
+  @media (max-width: 760px) {
+    .tiles, .tiles.six { grid-template-columns: 1fr 1fr; }
+    .preview { grid-template-columns: 1fr; }
+    .scene { grid-template-columns: 34px 1fr; }
+    .scene .place { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+
+<p class="note"><b>Mockup:</b> your AI avatar in the circle, with a new moving place behind you for each line.</p>
+
+<p class="opt">OPTION A · A CHOICE UNDER AI AVATAR IN CIRCLE</p>
+<div class="card">
+  <h3>Video setup</h3>
+  <p class="sub">A few choices, then generate</p>
+
+  <p class="eyebrow">WHO&rsquo;S ON SCREEN</p>
+  <div class="tiles">
+    <button class="tile on">AI Avatar in Circle</button>
+    <button class="tile">Full AI Avatar</button>
+    <button class="tile">Cinematic AI Avatar<small>Uses your Digital Twin</small></button>
+    <button class="tile">Voice over only</button>
+    <button class="tile">You on camera</button>
+  </div>
+
+  <div class="behind">
+    <span class="label">Behind you</span>
+    <div class="seg">
+      <button>Scenes</button>
+      <button class="on">A new place each line<span class="new">NEW</span></button>
+    </div>
+  </div>
+
+  <div class="preview">
+    <div class="frame"><div class="bg cafe"></div><span class="where">Café</span><div class="me"></div></div>
+    <div class="frame"><div class="bg street"></div><span class="where">Street</span><div class="me"></div></div>
+    <div class="frame kitchen"><div class="bg kitchen"></div><span class="where">Kitchen</span><div class="me"></div></div>
+  </div>
+
+  <div class="scenes">
+    <div class="scenes-head">
+      <div><b>Your places</b><span>12 lines · about 2 min</span></div>
+      <button class="ghost">↻ Plan again</button>
+    </div>
+    <div class="scene">
+      <div class="num">1</div>
+      <div class="line">Thinking about buying a home this spring? Let&rsquo;s talk about it over coffee.</div>
+      <div class="place"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Café by the window</div>
+    </div>
+    <div class="scene">
+      <div class="num">2</div>
+      <div class="line">The first thing I tell every buyer: walk the neighborhood before you fall for the house.</div>
+      <div class="place"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Tree-lined street</div>
+    </div>
+    <div class="scene">
+      <div class="num">3</div>
+      <div class="line">And when you find the one, I&rsquo;ll be right there to help you make it yours.</div>
+      <div class="place"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Bright kitchen</div>
+    </div>
+    <button class="more">Show all 12</button>
+  </div>
+
+  <div class="foot"><button class="cta">✦ Spark It</button></div>
+</div>
+
+<p class="opt">OPTION B · ITS OWN TILE</p>
+<div class="card">
+  <p class="eyebrow">WHO&rsquo;S ON SCREEN</p>
+  <div class="tiles six">
+    <button class="tile">AI Avatar in Circle</button>
+    <button class="tile on">Cinematic Circle<span class="new">NEW</span></button>
+    <button class="tile">Full AI Avatar</button>
+    <button class="tile">Cinematic AI Avatar<small>Uses your Digital Twin</small></button>
+    <button class="tile">Voice over only</button>
+    <button class="tile">You on camera</button>
+  </div>
+  <p class="sub" style="margin:12px 0 0">Then the same preview and Your places list as Option A.</p>
+</div>
+
+</body>
+</html>
