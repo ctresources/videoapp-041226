@@ -33,6 +33,7 @@
   .frame .bg { position:absolute; inset:0; }
   .frame .where { position:absolute; left:10px; top:8px; font-size: 12px; font-weight: 600; background: rgba(0,0,0,.4); padding: 2px 8px; border-radius: 999px; }
   .frame .me { position:absolute; right:10px; bottom:10px; width: 30%; aspect-ratio:1; border-radius:999px; border: 3px solid #fff; background: radial-gradient(circle at 50% 38%, #f2d6c2 0 17%, transparent 18%), radial-gradient(ellipse at 50% 92%, #34495e 0 38%, transparent 39%), #c9d6df; box-shadow: 0 3px 10px rgba(0,0,0,.3); }
+  .frame .me.full { background: radial-gradient(circle at 50% 22%, #f2d6c2 0 9%, transparent 10%), linear-gradient(#34495e,#34495e) 50% 62% / 26% 44% no-repeat, linear-gradient(#2c3e50,#2c3e50) 50% 92% / 18% 18% no-repeat, #c9d6df; }
   .cafe { background: linear-gradient(160deg,#6b4a32,#c58f5c 55%,#e9c99a); }
   .street { background: linear-gradient(170deg,#9fc3a5,#5f8f63 50%,#7d7f78 51%,#a3a59c); }
   .kitchen { background: linear-gradient(160deg,#f4efe6,#dcd3c4 55%,#b9a88f); }
@@ -87,11 +88,18 @@
       <button class="on">A new place each line<span class="new">NEW</span></button>
     </div>
   </div>
+  <div class="behind">
+    <span class="label">In the circle</span>
+    <div class="seg">
+      <button class="on">Chest up</button>
+      <button>Full body</button>
+    </div>
+  </div>
 
   <div class="preview">
-    <div class="frame"><div class="bg cafe"></div><span class="where">Café</span><div class="me"></div></div>
-    <div class="frame"><div class="bg street"></div><span class="where">Street</span><div class="me"></div></div>
-    <div class="frame kitchen"><div class="bg kitchen"></div><span class="where">Kitchen</span><div class="me"></div></div>
+    <div class="frame"><div class="bg cafe"></div><span class="where">Café · Chest up</span><div class="me"></div></div>
+    <div class="frame"><div class="bg street"></div><span class="where">Street · Chest up</span><div class="me"></div></div>
+    <div class="frame kitchen"><div class="bg kitchen"></div><span class="where">Kitchen · Full body</span><div class="me full"></div></div>
   </div>
 
   <div class="scenes">
@@ -131,7 +139,7 @@
     <button class="tile">Voice over only</button>
     <button class="tile">You on camera</button>
   </div>
-  <p class="sub" style="margin:12px 0 0">Then the same preview and Your places list as Option A.</p>
+  <p class="sub" style="margin:12px 0 0">Then the same Chest up / Full body choice, preview and Your places list as Option A.</p>
 </div>
 
 </body>
