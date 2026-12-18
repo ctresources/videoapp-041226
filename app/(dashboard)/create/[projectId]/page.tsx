@@ -431,6 +431,14 @@ export default function ProjectEditorPage() {
    */
   const [cinematic, setCinematic] = useState(false);
   const [cineScenes, setCineScenes] = useState<{ line: string; place: string; photo?: string | null }[]>([]);
+  /**
+   * AI Avatar in Circle (2026-12-18, the owner's approved mockup,
+   * docs/mockups/circle-cinematic-places.html): behind you, the usual scenes
+   * or a new place each line, planned the way Cinematic plans its places; and
+   * in the circle, the whole picture or chest up. For this video only.
+   */
+  const [circleBackdrop, setCircleBackdrop] = useState<"scenes" | "places">("scenes");
+  const [circleFrame, setCircleFrame] = useState<"full" | "chest">("full");
   /** Which scene's photo picker is open (2026-12-12). */
   const [cinePhotoPick, setCinePhotoPick] = useState<number | null>(null);
   const [cinePlannedFor, setCinePlannedFor] = useState("");
@@ -1903,6 +1911,16 @@ export default function ProjectEditorPage() {
   const cineBlocked = !twinFullOk || baseTwinIds.length === 0 || tooLongForShort;
   const cinematicOn = cinematic && !selfRecord && !cineBlocked;
   /**
+   * The circle, worked out here as it is further down (circleStyle), because
+   * the places are planned above that. A new place each line is for a short
+   * video in the circle (2026-12-18).
+   */
+  const circleNow = renderMode === "avatar_voice" && !selfRecord && !cinematic
+    && (avatarStyle === "circle" || tooLongForShort || (!twinFullOk && isTwinId(selectedLookId)));
+  const circlePlacesOn = circleNow && circleBackdrop === "places" && !tooLongForShort;
+  /** Either way the lines and their places are planned: Cinematic, or the circle's places. */
+  const placesPlanned = cinematicOn || circlePlacesOn;
+  /**
    * Cinematic is made with the Digital Twin only (2026-12-12, the owner's
    * report): another look picked here was quietly swapped for the twin. So
    * the twin is chosen when Cinematic goes on, and the others can't be.
@@ -1916,18 +1934,19 @@ export default function ProjectEditorPage() {
    * What the scenes were planned from: the spoken script and, since
    * 2026-12-12, the photos, so adding or removing one plans them again.
    */
-  const cinePhotoUrls = uploadedPhotos.map((ph) => ph.url).filter((u) => /^https:\/\//.test(u));
-  const cinePlanKey = `${scenesSpoken}\n#photos:${cinePhotoUrls.join("|")}`;
+  // The circle's places are made-up places only: its photos go nowhere near them.
+  const cinePhotoUrls = circlePlacesOn ? [] : uploadedPhotos.map((ph) => ph.url).filter((u) => /^https:\/\//.test(u));
+  const cinePlanKey = `${scenesSpoken}\n#photos:${cinePhotoUrls.join("|")}${circlePlacesOn ? "\n#circle" : ""}`;
   const cineReady = cineScenes.length > 0 && cinePlannedFor === cinePlanKey && !cinePlanning;
 
-  /** Plans the Cinematic AI Avatar scenes for this spoken script. */
-  const planCinematic = useCallback(async (text: string, photos: string[], key: string) => {
+  /** Plans the Cinematic AI Avatar scenes, or the circle's places, for this spoken script. */
+  const planCinematic = useCallback(async (text: string, photos: string[], key: string, circle = false) => {
     setCinePlanning(true);
     try {
       const r = await fetch("/api/video/cinematic-avatar/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ script: text, town: project?.location_city ?? undefined, photos, projectId: project?.id }),
+        body: JSON.stringify({ script: text, town: project?.location_city ?? undefined, photos, projectId: project?.id, ...(circle && { circle: true }) }),
       });
       const d = (await r.json().catch(() => ({}))) as { scenes?: { line: string; place: string; photo?: string | null }[]; error?: string };
       if (!r.ok || !Array.isArray(d.scenes)) throw new Error(d.error || "Couldn't plan your scenes.");
@@ -1944,12 +1963,12 @@ export default function ProjectEditorPage() {
     }
   }, [project?.location_city]);
   useEffect(() => {
-    if (!cinematic || cinePlanning || !scenesSpoken.trim() || cinePlannedFor === cinePlanKey) return;
-    const t = setTimeout(() => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey); }, 800);
+    if (!(cinematic || circlePlacesOn) || cinePlanning || !scenesSpoken.trim() || cinePlannedFor === cinePlanKey) return;
+    const t = setTimeout(() => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey, circlePlacesOn); }, 800);
     return () => clearTimeout(t);
     // cinePhotoUrls is read through cinePlanKey, which holds every url.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cinematic, cinePlanning, scenesSpoken, cinePlannedFor, cinePlanKey, planCinematic]);
+  }, [cinematic, circlePlacesOn, cinePlanning, scenesSpoken, cinePlannedFor, cinePlanKey, planCinematic]);
 
   /**
    * A script that already signs off with the agent's name starts with the
@@ -2047,15 +2066,17 @@ export default function ProjectEditorPage() {
       ok: hasVoice, okText: "Ready", badText: "Stock voice for now", blocks: false,
       fix: { label: "Add my voice", href: "/settings" },
     });
-    if (cinematicOn) {
+    if (placesPlanned) {
       items.push({
-        label: "Your scenes",
+        label: circlePlacesOn ? "Your places" : "Your scenes",
         ok: cineReady,
         okText: `${cineScenes.length} planned`,
         badText: cinePlanning ? "Planning…" : "Not planned yet",
         blocks: true,
-        fix: cinePlanning ? undefined : { label: "Plan again", onClick: () => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey); } },
+        fix: cinePlanning ? undefined : { label: "Plan again", onClick: () => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey, circlePlacesOn); } },
       });
+    }
+    if (cinematicOn) {
       if (twinConsentNeeded) {
         items.push({
           label: "Digital Twin approval", ok: false, okText: "", badText: "Needs your OK", blocks: true,
@@ -2161,8 +2182,8 @@ export default function ProjectEditorPage() {
         : "You already have a video from this draft. Make a new one? It uses one more video. Your first one stays in My Sparks.")) return;
       remake = true;
     }
-    if (cinematicOn && !cineReady) {
-      toast.error("Your scenes are still being planned.");
+    if (placesPlanned && !cineReady) {
+      toast.error(circlePlacesOn ? "Your places are still being planned." : "Your scenes are still being planned.");
       return;
     }
     setVideoGenerating(true);
@@ -2336,6 +2357,9 @@ export default function ProjectEditorPage() {
           ...(twinBgOffered && twinOnBgNow && twinBg && { twinBackground: twinBg }),
           // The agent in front of the home, first (2026-10-24).
           ...(openerOffered && openerChoice !== "off" && { opener: openerChoice }),
+          // In the circle (2026-12-18): a new place each line, and chest up.
+          ...(circlePlacesOn && cineReady && { scenePlaces: cineScenes.map(({ line, place }) => ({ line, place })) }),
+          ...(circleStyle && circleFrame === "chest" && { circleFrame: "chest" }),
           // Experiment, off unless ?pip=1 is on the URL — see the note by the flag.
           ...(pipLayout && { pipLayout: true }),
           ...(pdfUrl && { pdfUrl }),
@@ -2623,18 +2647,30 @@ export default function ProjectEditorPage() {
     const minutes = words / 145;
     const length = minutes < 1 ? `about ${Math.max(10, Math.round((minutes * 60) / 5) * 5)} sec` : `about ${Math.round(minutes * 2) / 2} min`;
     return (
+      <>
+      {/* The first three places with you in the circle (the approved mockup). */}
+      {circlePlacesOn && cineScenes.length > 0 && !cinePlanning && (
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {cineScenes.slice(0, 3).map((s, i) => (
+            <div key={i} className={`relative overflow-hidden rounded-lg bg-gradient-to-br from-[#6b4a32] via-[#c58f5c] to-[#e9c99a] ${verticalVideo ? "aspect-[9/16] max-h-[150px]" : "aspect-video"}`}>
+              <span className="absolute left-1.5 top-1.5 max-w-[85%] truncate rounded-full bg-black/40 px-2 py-0.5 text-[10.5px] font-semibold text-white">{s.place}</span>
+              <span className={`absolute bottom-1.5 right-1.5 aspect-square w-[30%] rounded-full border-2 border-white bg-[#c9d6df] shadow ${circleFrame === "chest" ? "bg-[radial-gradient(circle_at_50%_38%,#f2d6c2_0_17%,transparent_18%),radial-gradient(ellipse_at_50%_92%,#34495e_0_38%,transparent_39%)]" : "bg-[radial-gradient(circle_at_50%_24%,#f2d6c2_0_9%,transparent_10%),radial-gradient(ellipse_at_50%_70%,#34495e_0_22%,transparent_23%)]"}`} />
+            </div>
+          ))}
+        </div>
+      )}
       <div className="mt-3 rounded-xl border border-spark-rule bg-white">
         <div className="flex items-center justify-between gap-3 border-b border-spark-rule px-3 py-2.5">
           <p className="text-[13px] font-semibold text-spark-ink">
-            Your scenes
+            {circlePlacesOn ? "Your places" : "Your scenes"}
             {cineScenes.length > 0 && !cinePlanning && (
-              <span className="ml-2 text-[12px] font-normal text-spark-ink-faint">{cineScenes.length} scenes{photoScenes > 0 ? ` · ${photoScenes} with your photos` : ""} · {length}</span>
+              <span className="ml-2 text-[12px] font-normal text-spark-ink-faint">{cineScenes.length} {circlePlacesOn ? "lines" : "scenes"}{photoScenes > 0 ? ` · ${photoScenes} with your photos` : ""} · {length}</span>
             )}
           </p>
           <button
             type="button"
             disabled={cinePlanning}
-            onClick={() => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey); }}
+            onClick={() => { void planCinematic(scenesSpoken, cinePhotoUrls, cinePlanKey, circlePlacesOn); }}
             className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-spark-rule bg-white px-2.5 py-1.5 text-[12px] font-semibold text-spark-ink-muted hover:border-spark-rule-dim disabled:opacity-60"
           >
             {cinePlanning ? <Loader2 size={12} className="animate-spin" /> : "↻"} Plan again
@@ -2642,14 +2678,19 @@ export default function ProjectEditorPage() {
         </div>
         {cinePlanning && cineScenes.length === 0 && (
           <p className="flex items-center gap-2 px-3 py-3 text-[12.5px] text-spark-ink-muted">
-            <Loader2 size={13} className="animate-spin" /> Planning your scenes…
+            <Loader2 size={13} className="animate-spin" /> {circlePlacesOn ? "Planning your places…" : "Planning your scenes…"}
           </p>
         )}
         {shown.map((s, i) => (
           <div key={i} className={`grid grid-cols-[26px_1fr] items-center gap-x-3 gap-y-2 border-t border-spark-rule px-3 py-2.5 first-of-type:border-t-0 ${withPhotos ? "sm:grid-cols-[26px_1fr_64px_200px]" : "sm:grid-cols-[26px_1fr_200px]"}`}>
             <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-spark-amber-tint text-[12px] font-bold text-[#A3660F]">{i + 1}</span>
-            {/* The line is what this scene says: it can be typed over or the
-                scene taken out (2026-12-12, the owner's ask). */}
+            {/* The circle's places (2026-12-18): the line is the script as you
+                will say it, so it is shown, not changed; only the place is. */}
+            {circlePlacesOn ? (
+              <p className="px-1 py-0.5 text-[12.5px] leading-[1.45] text-spark-ink">{s.line}</p>
+            ) : (
+            /* The line is what this scene says: it can be typed over or the
+                scene taken out (2026-12-12, the owner's ask). */
             <div className="flex items-start gap-1.5">
               <textarea
                 value={s.line}
@@ -2671,6 +2712,7 @@ export default function ProjectEditorPage() {
                 <X size={13} aria-hidden="true" />
               </button>
             </div>
+            )}
             {/* The scene's photo (2026-12-12, the approved mockup): tap to
                 choose another or none, which is a made-up place. */}
             {withPhotos && (
@@ -2742,6 +2784,7 @@ export default function ProjectEditorPage() {
           </button>
         )}
       </div>
+      </>
     );
   }
 
@@ -2883,6 +2926,47 @@ export default function ProjectEditorPage() {
             );
           })}
         </div>
+        {/* AI Avatar in Circle (2026-12-18, the owner's approved mockup):
+            what is behind you, and how much of you is in the circle. */}
+        {circleNow && (
+          <div className="flex flex-col gap-2 pt-1">
+            {([
+              {
+                label: "Behind you",
+                value: tooLongForShort ? "scenes" : circleBackdrop,
+                set: (v: string) => setCircleBackdrop(v as "scenes" | "places"),
+                options: [["scenes", "Scenes", false], ["places", "A new place each line", tooLongForShort]] as const,
+              },
+              {
+                label: "In the circle",
+                value: circleFrame,
+                set: (v: string) => setCircleFrame(v as "full" | "chest"),
+                options: [["chest", "Chest up", false], ["full", "Full body", false]] as const,
+              },
+            ]).map((row) => (
+              <div key={row.label} className="flex flex-wrap items-center gap-2">
+                <span className="w-[92px] text-[12.5px] font-semibold text-spark-ink">{row.label}</span>
+                <div className="inline-flex overflow-hidden rounded-lg border border-spark-rule">
+                  {row.options.map(([v, text, off], k) => (
+                    <button
+                      key={v}
+                      type="button"
+                      disabled={off}
+                      onClick={() => row.set(v)}
+                      aria-pressed={row.value === v}
+                      className={`px-3 py-1.5 text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${k > 0 ? "border-l border-spark-rule" : ""} ${row.value === v ? "bg-spark-amber-tint font-semibold text-[#A3660F]" : "bg-white text-spark-ink-muted hover:bg-[#FCFAF7]"}`}
+                    >
+                      {text}
+                      {v === "places" && (
+                        <span className="ml-1 inline-block rounded-full bg-spark-amber px-1.5 py-px align-[1px] text-[8.5px] font-bold tracking-wide text-white">NEW</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         {/* Under the Avatar video tile when a free plan's twin is chosen:
             the owner's wording, 2026-10-20. Same columns as the tiles so it
             sits beneath the one it explains. */}
@@ -4472,7 +4556,7 @@ export default function ProjectEditorPage() {
                   wrote to read aloud. */}
               {renderModeSelector()}
               {cinematicOn && <div className="mt-4">{renderPhotoUpload()}</div>}
-              {cinematicOn && renderCinematicScenes()}
+              {placesPlanned && renderCinematicScenes()}
               {isPaste && !selfRecord && !fullTooLong && (
                 <p className="mt-1.5 text-[10.5px] leading-[1.45] text-spark-ink-faint">
                   Either way your script is read word for word, so nothing gets shortened or rewritten.

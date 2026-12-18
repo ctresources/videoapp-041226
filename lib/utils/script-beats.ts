@@ -35,8 +35,14 @@ function seconds(stamp: string): number {
  *   neighbours are joined, so a long script gets a picture per section.
  */
 export function beatsFromSrt(srt: string, minSeconds = 4, maxBeats = 12, maxSeconds = Infinity): Beat[] {
-  // Every word with a time. A cue only times its first and last word, so the
-  // ones between are spread evenly across it, which is near enough for a cut.
+  return beatsFromTimed(timedWordsFromSrt(srt), minSeconds, maxBeats, maxSeconds);
+}
+
+/**
+ * Every word with a time. A cue only times its first and last word, so the
+ * ones between are spread evenly across it, which is near enough for a cut.
+ */
+function timedWordsFromSrt(srt: string): TimedWord[] {
   const words: TimedWord[] = [];
   for (const cue of parseSrt(srt)) {
     const from = seconds(cue.start);
@@ -50,7 +56,48 @@ export function beatsFromSrt(srt: string, minSeconds = 4, maxBeats = 12, maxSeco
       });
     });
   }
-  return beatsFromTimed(words, minSeconds, maxBeats, maxSeconds);
+  return words;
+}
+
+/**
+ * One beat for each line the agent planned a place for (2026-12-18, AI
+ * Avatar in Circle with a new place each line). The lines are the script as
+ * written and the captions are the script as spoken, which differ a little
+ * ("$700K" said as words), so a spoken word is placed by how far through the
+ * whole it is, not matched by spelling. Null when either side is empty.
+ */
+export function beatsForLines(srt: string, lines: string[]): (Beat & { line: number })[] | null {
+  const words = timedWordsFromSrt(srt);
+  const counts = lines.map((l) => l.split(/\s+/).filter(Boolean).length);
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (words.length === 0 || total === 0) return null;
+  // Where each line ends, as a share of the whole script.
+  const ends: number[] = [];
+  let run = 0;
+  for (const c of counts) { run += c; ends.push(run / total); }
+  const firstAt: (number | null)[] = lines.map(() => null);
+  const lastUntil: number[] = lines.map(() => 0);
+  words.forEach((w, j) => {
+    const share = (j + 0.5) / words.length;
+    let k = ends.findIndex((e) => share <= e);
+    if (k < 0) k = lines.length - 1;
+    if (firstAt[k] === null) firstAt[k] = w.at;
+    lastUntil[k] = Math.max(lastUntil[k], w.until);
+  });
+  const beats: (Beat & { line: number })[] = [];
+  lines.forEach((text, k) => {
+    const at = firstAt[k];
+    if (at === null) return;
+    beats.push({ text, start: at, end: lastUntil[k], line: k });
+  });
+  if (beats.length === 0) return null;
+  // One unbroken run from zero, as beatsFromTimed gives.
+  return beats.map((b, i) => ({
+    text: b.text,
+    line: b.line,
+    start: i === 0 ? 0 : b.start,
+    end: i < beats.length - 1 ? beats[i + 1].start : b.end,
+  }));
 }
 
 /**

@@ -45,6 +45,8 @@ export async function buildStoreOptions(
     photoPlan: Array.isArray(meta.photo_plan) ? (meta.photo_plan as PhotoPlanStep[]) : null,
     clipUrls: Array.isArray(meta.stock_clip_urls) ? (meta.stock_clip_urls as string[]) : null,
     sceneScript: typeof meta.scene_script === "string" && meta.scene_script.trim() ? meta.scene_script : null,
+    scenePlaces: placesOf(meta.scene_places),
+    circleFrame: meta.circle_frame === "chest" ? "chest" : null,
     dimension: (meta.dimension as { width: number; height: number } | undefined) || null,
     subtitleUrl,
     // Carried through so store-video can ask again — the sidecar SRT is not
@@ -62,6 +64,17 @@ export async function buildStoreOptions(
     opener: openerOf(meta.opener),
     endCard: cardOf(meta.contact_card),
   };
+}
+
+/** The planned places, a line and a place each (2026-12-18); null when none are whole. */
+export function placesOf(v: unknown): { line: string; place: string }[] | null {
+  if (!Array.isArray(v)) return null;
+  const out = v
+    .map((x) => x as { line?: unknown; place?: unknown })
+    .filter((x) => typeof x?.line === "string" && x.line.trim() && typeof x?.place === "string" && x.place.trim())
+    .slice(0, 24)
+    .map((x) => ({ line: (x.line as string).replace(/\s+/g, " ").trim().slice(0, 400), place: (x.place as string).replace(/\s+/g, " ").trim().slice(0, 60) }));
+  return out.length >= 3 ? out : null;
 }
 
 /** The opener asked for at render time, if it is whole. */

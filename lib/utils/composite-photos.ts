@@ -162,6 +162,16 @@ const CUTOUT = {
   corner: { scale: 0.58, x: 0.54, clearRight: 0.33, cardWidth: 0.64 },
 } as const;
 
+/**
+ * Chest up in the circle (2026-12-18): the share of the picture's height the
+ * circle shows, and how far below the top edge it starts. A presenter is
+ * filmed with a little room above the head.
+ */
+const CHEST_UP = 0.62;
+const CHEST_TOP = 0.03;
+/** Chest up for a see-through speaker: this much bigger, the same height on screen. */
+const CUTOUT_CHEST_GROW = 1.4;
+
 /** The studio color a see-through twin is put on when there is nothing else. */
 const CUTOUT_FALLBACK_COLOR = "E9E3D6"; // DEFAULT_TWIN_COLOR in lib/twin-backgrounds.ts
 
@@ -299,6 +309,12 @@ export async function compositePhotos(
      * the background where they stand, not cut into a circle.
      */
     cutout?: "side" | "corner" | null;
+    /**
+     * Chest up (2026-12-18, the owner's approved mockup): the speaker is
+     * shown from the chest up, the top CHEST_UP of the picture, instead of
+     * the whole height as filmed.
+     */
+    chestUp?: boolean;
   } = {},
 ): Promise<Buffer | null> {
   const sources = items.filter((it) => it?.url).slice(0, MAX_SOURCES);
@@ -484,13 +500,33 @@ export async function compositePhotos(
      * "not in circle most of the time"). Anything it can't read keeps the middle.
      */
     let squareCut = `[0:v]scale=${pipW}:${pipW}:force_original_aspect_ratio=increase,crop=${pipW}:${pipW},format=rgba[sq]`;
+    /**
+     * Chest up (2026-12-18): the picture is scaled so its top CHEST_UP fills
+     * the circle, and the square is taken from just under the top edge.
+     */
+    const chest = opts.chestUp && !cut;
+    const chestH = Math.round(pipW / CHEST_UP / 2) * 2;
+    const chestTop = Math.round(chestH * CHEST_TOP);
+    if (chest) {
+      try {
+        const { width: sw, height: sh } = await probeVideoSize(videoPath);
+        if (sw > 0 && sh > 0) {
+          const scaledW = Math.max(pipW, Math.round((chestH * sw) / sh / 2) * 2);
+          squareCut = `[0:v]scale=${scaledW}:${chestH},crop=${pipW}:${pipW}:(iw-${pipW})/2:${chestTop},format=rgba[sq]`;
+        }
+      } catch (err) {
+        console.warn("[composite-photos] chest-up framing skipped:", err instanceof Error ? err.message : err);
+      }
+    }
     if (opts.followSubject && !cut) {
       try {
         const { width: sw, height: sh } = await probeVideoSize(videoPath);
         const centres = sw > sh * 1.05 ? await trackSubjectX(videoPath) : null;
         if (centres && sh > 0) {
-          const scaledW = Math.round((pipW * sw) / sh / 2) * 2;
-          squareCut = `[0:v]scale=${scaledW}:${pipW},crop=${pipW}:${pipW}:${followCropX(centres, scaledW, pipW)}:0,format=rgba[sq]`;
+          // Chest up, the picture is scaled bigger, so the square is taken from it.
+          const tall = chest ? chestH : pipW;
+          const scaledW = Math.round((tall * sw) / sh / 2) * 2;
+          squareCut = `[0:v]scale=${scaledW}:${tall},crop=${pipW}:${pipW}:${followCropX(centres, scaledW, pipW)}:${chest ? chestTop : 0},format=rgba[sq]`;
           console.log(`[composite-photos] circle follows the speaker (${centres.length} points, ${Math.round(Math.min(...centres) * 100)}–${Math.round(Math.max(...centres) * 100)}% across)`);
         }
       } catch (err) {
@@ -582,10 +618,17 @@ export async function compositePhotos(
     let speaker: string[];
     let placed: string;
     if (cut) {
-      const tw = Math.round((outW * cut.scale) / 2) * 2;
-      const th = Math.round((outH * cut.scale) / 2) * 2;
+      // Chest up (2026-12-18): the see-through speaker made bigger, the lower
+      // part below the frame's bottom edge, the body's right side where it was
+      // (the body spans about 27–76% of the twin's own frame, see CUTOUT).
+      const grow = opts.chestUp ? CUTOUT_CHEST_GROW : 1;
+      const tw = Math.round((outW * cut.scale * grow) / 2) * 2;
+      const th = Math.round((outH * cut.scale * grow) / 2) * 2;
       speaker = softenedCutout("[0:v]", tw, th, "[av]");
-      placed = `${Math.round(outW * cut.x)}:${outH - th}`;
+      const bodyRight = outW * cut.x + outW * cut.scale * 0.76;
+      const x = opts.chestUp ? Math.round(bodyRight - tw * 0.76) : Math.round(outW * cut.x);
+      const shown = opts.chestUp ? Math.round(th / grow) : th;
+      placed = `${x}:${outH - shown}`;
     } else {
       // Square-crop the avatar, then punch it to a circle with the mask.
       speaker = [squareCut, `[sq][2:v]alphamerge[av]`];

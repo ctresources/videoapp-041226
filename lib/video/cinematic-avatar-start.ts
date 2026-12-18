@@ -55,12 +55,15 @@ const SHOTS_BUDGET_MS = 480_000;
 /** The scenes for a script: a line each, and a place for each line. Plans only. */
 export async function planCinematicScenes(
   user: { id: string },
-  input: { script?: unknown; town?: unknown; photos?: unknown; projectId?: unknown },
+  input: { script?: unknown; town?: unknown; photos?: unknown; projectId?: unknown; circle?: unknown },
 ): Promise<Result> {
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("subscription_tier, role, plan_perks").eq("id", user.id).single();
   const p = (profile ?? {}) as { subscription_tier?: string | null; role?: string | null; plan_perks?: string[] | null };
-  if (!canUseTwinInFullVideo(p.subscription_tier, p.role, p.plan_perks)) {
+  // The same lines and places for AI Avatar in Circle with a new place each
+  // line (2026-12-18), which any plan that makes the circle can make.
+  const forCircle = input.circle === true;
+  if (!forCircle && !canUseTwinInFullVideo(p.subscription_tier, p.role, p.plan_perks)) {
     return { status: 403, body: { error: "Cinematic AI Avatar is on the Producer plan.", code: "paid_only" } };
   }
   const script = typeof input.script === "string" ? scriptWithoutRepeats(input.script.slice(0, 6000)) : "";
@@ -68,7 +71,7 @@ export async function planCinematicScenes(
   if (lines.length === 0) return { status: 400, body: { error: "Write the script first." } };
   const town = typeof input.town === "string" ? input.town.slice(0, 80) : null;
   // The agent's own photos, a scene each where one fits (2026-12-12).
-  const photos = (Array.isArray(input.photos) ? input.photos : [])
+  const photos = (Array.isArray(input.photos) && !forCircle ? input.photos : [])
     .filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u) && u.length < 2000)
     .slice(0, 20);
   // A listing script written photo by photo (2026-12-16): each line takes the

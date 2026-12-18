@@ -19,7 +19,8 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   // photos (2026-12-12): the agent's own, a scene each where one fits.
-  const body = (await req.json().catch(() => ({}))) as { script?: unknown; town?: unknown; photos?: unknown };
+  // circle (2026-12-18): the places for AI Avatar in Circle, a new place each line.
+  const body = (await req.json().catch(() => ({}))) as { script?: unknown; town?: unknown; photos?: unknown; projectId?: unknown; circle?: unknown };
   const r = await planCinematicScenes({ id: user.id }, body);
   return NextResponse.json(r.body, { status: r.status });
 }

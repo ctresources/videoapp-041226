@@ -6,7 +6,7 @@ import { makeAgentOpener, type OpenerStyle } from "@/lib/api/agent-opener";
 import { ensureFaststart } from "@/lib/utils/faststart";
 import { transcribeToSrt } from "@/lib/utils/srt";
 import { makeSceneClips, pickMovingScenes, planScenes, planScenesForBeats, SCENES_MIN } from "@/lib/api/scene-clips";
-import { beatsFromSrt } from "@/lib/utils/script-beats";
+import { beatsFromSrt, beatsForLines } from "@/lib/utils/script-beats";
 import { matchPhotosToSentences } from "@/lib/utils/photo-sort";
 import { recentBroll } from "@/lib/video/recent-broll";
 import { captionLanguageFor } from "@/lib/api/writer-rules";
@@ -65,6 +65,15 @@ export interface StoreOptions {
    * video. A few photos take a sentence each among the scenes.
    */
   sceneScript?: string | null;
+  /**
+   * AI Avatar in Circle with a new place each line (2026-12-18, the owner's
+   * approved mockup, docs/mockups/circle-cinematic-places.html): the lines
+   * and places the agent planned in the editor. Every line gets a moving
+   * shot of its place; no panning pictures, no photos.
+   */
+  scenePlaces?: { line: string; place: string }[] | null;
+  /** "chest": the circle shows the speaker from the chest up (2026-12-18). */
+  circleFrame?: "chest" | null;
   /** Target frame size, needed for photo compositing. */
   dimension?: { width: number; height: number } | null;
   /**
@@ -353,7 +362,9 @@ export async function storeVideoDetailed(
       // scene be cut to it. With none, the scenes are still made, untimed.
       // What this agent's last videos showed, so the scenes don't repeat it.
       const recent = await recentBroll(userId, videoId);
-      const made = await sceneBackground(videoId, opts.sceneScript, opts.dimension, srt ?? opts.cachedSrt ?? null, photos, opts.clipUrls ?? [], recent.scenes, userId);
+      // A new place each line (2026-12-18): the places are the background, not the photos.
+      const places = opts.scenePlaces ?? null;
+      const made = await sceneBackground(videoId, opts.sceneScript, opts.dimension, srt ?? opts.cachedSrt ?? null, places ? [] : photos, opts.clipUrls ?? [], recent.scenes, userId, places);
       const scenes = made.items.filter((it) => it.kind === "clip");
       if (scenes.length > 0) {
         if (made.photosPlaced) cutToWords = made.items;
@@ -432,7 +443,7 @@ export async function storeVideoDetailed(
       // regardless, so burning them there costs essentially nothing.
       const withBroll = await compositePhotos(
         processed, broll, opts.dimension.width, opts.dimension.height, srtPath,
-        { followSubject: opts.followSubject === true, endCard: opts.endCard ?? null, cutout: opts.cutout ?? null },
+        { followSubject: opts.followSubject === true, endCard: opts.endCard ?? null, cutout: opts.cutout ?? null, chestUp: opts.circleFrame === "chest" },
       );
       if (withBroll) { processed = withBroll; changed = true; brollApplied = true; seeThrough = false; }
       else console.warn(`[store-video] ${videoId}: b-roll compositing skipped, keeping plain avatar video`);
@@ -680,6 +691,17 @@ const SCENE_SECONDS_BUDGET = 96;
 /** Moving scenes a video gets when the rest are panning pictures (2026-12-13). */
 const MOVING_SCENES = 6;
 
+/** The most places one video is made with, the same as Cinematic AI Avatar's scenes. */
+const MAX_PLACES = 24;
+
+/**
+ * What a planned place is made from (2026-12-18): the place itself, with the
+ * room left for the speaker that every background behind them gets.
+ */
+function placeDescription(place: string): string {
+  return `${place}. The place itself, real and inviting, with gentle natural movement in it.`;
+}
+
 /**
  * A background made for this script: short realistic scenes.
  *
@@ -763,6 +785,8 @@ async function sceneBackground(
   avoid: string[] = [],
   /** Whose video: their town and other agents' recent scenes (2026-12-10). */
   userId?: string,
+  /** A new place each line, planned in the editor (2026-12-18). */
+  places: { line: string; place: string }[] | null = null,
 ): Promise<{ items: BackgroundItem[]; photosPlaced: boolean; plan: string[]; stills?: number }> {
   const started = Date.now();
   const aspect = dimension.height > dimension.width ? "9:16" as const : "16:9" as const;
@@ -776,11 +800,26 @@ async function sceneBackground(
      */
     let beats = srt ? beatsFromSrt(srt, 3.5, 24, 8) : [];
     if (beats.length > 30 && srt) beats = beatsFromSrt(srt, 4, 24);
+    /**
+     * A new place each line (2026-12-18): a beat is one of the agent's lines,
+     * and its scene is that line's place, moving. With no captions to time
+     * the lines by, the usual scenes are made instead.
+     */
+    const byLine = places && srt ? beatsForLines(srt, places.map((p) => p.line)) : null;
+    const placesMode = !!byLine && byLine.length >= SCENES_MIN;
+    if (placesMode) {
+      beats = byLine!;
+      console.log(`[store-video] ${videoId}: a new place for each of ${beats.length} line(s)`);
+    } else if (places) {
+      console.warn(`[store-video] ${videoId}: places asked for but the lines couldn't be timed — usual scenes`);
+    }
     if (photos.length > 0 && beats.length >= SCENES_MIN && photos.length > beats.length - SCENES_MIN) {
       console.log(`[store-video] ${videoId}: ${photos.length} photo(s) for ${beats.length} sentence(s) — the photos are the background, no scenes made`);
       return none;
     }
-    const plan = beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { avoid, userId }) : [];
+    const plan = placesMode
+      ? byLine!.map((b) => placeDescription(places![b.line].place))
+      : beats.length >= SCENES_MIN ? await planScenesForBeats(beats.map((b) => b.text), { avoid, userId }) : [];
 
     if (plan.length === beats.length && plan.length >= SCENES_MIN) {
       // Which sentence each photo is shown over: spread evenly, the first on
@@ -796,7 +835,7 @@ async function sceneBackground(
        * gives the sentences past that a free stock clip, spread through it,
        * rather than making more scenes or repeating one.
        */
-      const maxScenes = Math.floor(SCENE_SECONDS_BUDGET / 5);
+      const maxScenes = placesMode ? MAX_PLACES : Math.floor(SCENE_SECONDS_BUDGET / 5);
       const stockAt = new Map<number, string>();
       if (open.length > maxScenes && stock.length) {
         const keep = new Set(Array.from({ length: maxScenes }, (_, k) => open[Math.floor((k * open.length) / maxScenes)]));
@@ -811,8 +850,9 @@ async function sceneBackground(
        * (pickMovingScenes); spread evenly if that can't be asked. Every other
        * sentence still has its own picture, so nothing repeats.
        */
+      // A new place each line: every one of them moves (2026-12-18).
       let moving: Set<number> | null = null;
-      if (forScenes.length > MOVING_SCENES) {
+      if (forScenes.length > MOVING_SCENES && !placesMode) {
         const picked = await pickMovingScenes(forScenes.map((i) => plan[i]), MOVING_SCENES);
         moving = new Set(picked
           ? picked.map((k) => forScenes[k])
@@ -824,11 +864,14 @@ async function sceneBackground(
       const onScreen = beats.map((b, i) => b.end - b.start + (i === beats.length - 1 ? 0.5 : 0));
       // How long a clip to make for it: its time on screen, within what the
       // model makes well, and within the budget for the whole video.
-      const cap = moving ? 5 : Math.max(5, Math.floor(SCENE_SECONDS_BUDGET / Math.max(1, forScenes.length)));
+      // A line's place is made as long as the model makes them (10 s) and
+      // slowed a little to fill the rest of its line.
+      const cap = placesMode ? 10 : moving ? 5 : Math.max(5, Math.floor(SCENE_SECONDS_BUDGET / Math.max(1, forScenes.length)));
       const lengths = forScenes.map((i) => Math.min(cap, Math.ceil(onScreen[i])));
       // 2½ minutes for the clips from when the plan is in (2026-10-24): the
       // plan can now take up to 2½ minutes itself and mustn't eat into this.
-      const madeFor = await makeSceneClips(forScenes.map((i) => plan[i]), lengths, aspect, Date.now() + 150_000, "behind-speaker", await scenesAtOnce(), { stillOnly });
+      // A new place each line makes every shot move, so it is given 4½.
+      const madeFor = await makeSceneClips(forScenes.map((i) => plan[i]), lengths, aspect, Date.now() + (placesMode ? 270_000 : 150_000), "behind-speaker", await scenesAtOnce(), { stillOnly });
       const made = new Map(forScenes.map((i, k) => [i, madeFor[k]] as const));
       const got = madeFor.filter(Boolean).length;
       if (got >= Math.max(SCENES_MIN, Math.ceil(forScenes.length / 2))) {

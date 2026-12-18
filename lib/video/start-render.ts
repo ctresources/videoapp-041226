@@ -48,6 +48,7 @@ import { friendlyRenderError } from "@/lib/utils/render-errors";
 import { addSparkleeNote } from "@/lib/sparklee-notes";
 import { scriptPrint } from "@/lib/utils/script-print";
 import { parseOpenerStyle, welcomeLine } from "@/lib/api/agent-opener";
+import { placesOf } from "@/lib/utils/store-options";
 import { standardMaxWords, standardMaxMinutes, clampScript, WPM } from "@/lib/utils/video-length";
 
 /**
@@ -1604,6 +1605,10 @@ export async function startRender(
             // a few photos take a sentence each among the scenes, and many
             // photos stay the background they always were.
             ...(!isLongForm && !isAgentIntro && !twinBackdrop && { scene_script: safeScript.slice(0, 2000) }),
+            // AI Avatar in Circle with a new place each line, and Chest up
+            // (2026-12-18, the owner's approved mockup). store-video reads them.
+            ...(circleVideo && !isLongForm && !isAgentIntro && !twinBackdrop && placesOf(body.scenePlaces) && { scene_places: placesOf(body.scenePlaces) }),
+            ...(circleVideo && body.circleFrame === "chest" && { circle_frame: "chest" }),
             ...(twinBackdrop && { twin_backdrop: twinBackdrop }),
             ...(cutoutLayout && { twin_cutout: cutoutLayout }),
             // HeyGen returns a sidecar SRT for this path; we burn it ourselves
