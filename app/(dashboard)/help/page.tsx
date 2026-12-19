@@ -193,7 +193,8 @@ function FullGuide() {
             </li>
             <li>
               <strong>Search</strong> at the top looks through this guide, every post and What&apos;s New. Nothing
-              there? <strong>Ask the Community</strong> turns your search into a post.
+              there? <strong>Ask Sparklee</strong> out loud, or{" "}
+              <strong>Ask the Community</strong> turns your search into a post.
             </li>
             <li>
               Posts are checked before anyone sees them. Most go up right away; one that needs a person to look is shown

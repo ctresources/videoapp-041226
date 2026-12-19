@@ -92,7 +92,23 @@ dialog h2{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 14px}
 .check input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--amber)}
 .fine{font-size:14.5px;color:var(--muted);margin:14px 0 20px}
 .as{margin:12px 0 0}
-@media(max-width:600px){main{padding:20px 14px 60px}.card{padding:16px}.photo,.thumb{height:190px}.tabs{gap:20px}.tabs button{font-size:16px}.mine i{height:54px}.pill{padding:8px 13px}}
+.tabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.tabs button{white-space:nowrap}
+h2.sec:first-child{margin-top:0}
+.train{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.date{width:62px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;text-align:center;flex:none;background:#fff}
+.date b{display:block;background:#151517;color:#f5be46;font-size:13px;padding:2px 0}.date span{display:block;font-size:24px;font-weight:700;line-height:1.55}
+.grow{flex:1 1 210px;min-width:0}
+.card input:not([type=checkbox]),.card select{font:inherit;color:inherit;width:100%;border:1px solid var(--rule);border-radius:12px;background:#fffdf8;padding:11px 14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fields .wide{grid-column:1/-1}
+.fields label{font-weight:600;font-size:15px}.fields label>*{margin-top:5px;font-weight:400}
+.stars{display:flex;gap:4px;margin:4px 0 14px}.stars button{font-size:34px;line-height:1;color:#d9d3c3;padding:2px}.stars button.on{color:var(--amber)}
+.gold{color:var(--amber);letter-spacing:2px;font-size:18px}
+.site{background:#151517;border-radius:16px;padding:26px 20px;color:#fff}
+.site h3{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 16px;text-align:center}
+.quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.quotes div.q{background:#fff;color:var(--ink);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.quotes .q p{margin:0;flex:1}
+@media(max-width:600px){main{padding:20px 14px 60px}.card{padding:16px}.photo,.thumb{height:190px}.tabs{gap:20px}.tabs button{font-size:16px}.mine i{height:54px}.pill{padding:8px 13px}.fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -106,12 +122,15 @@ dialog h2{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 14px}
   <div id="pages">
   <div class="tabs" role="tablist">
     <button role="tab" data-p="community" aria-selected="true">Community</button>
+    <button role="tab" data-p="train" aria-selected="false">Trainings</button>
+    <button role="tab" data-p="rev" aria-selected="false">Reviews</button>
     <button role="tab" data-p="how" aria-selected="false">How It Works</button>
     <button role="tab" data-p="new" aria-selected="false">What's New<span class="dot" aria-label="new"></span></button>
   </div>
   <div id="p-community">
   <section class="card composer" aria-label="New post">
     <div class="row" id="types">
+      <button class="pill" data-t="intro" aria-pressed="false">Introduce yourself</button>
       <button class="pill" data-t="question" aria-pressed="true">Ask a question</button>
       <button class="pill" data-t="win" aria-pressed="false">Share a win</button>
       <button class="pill" data-t="support" aria-pressed="false">Get support</button>
@@ -135,6 +154,8 @@ dialog h2{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 14px}
   </div>
   <div id="feed"></div>
   </div>
+  <div id="p-train" hidden></div>
+  <div id="p-rev" hidden></div>
   <div id="p-how" hidden></div>
   <div id="p-new" hidden></div>
   </div>
@@ -149,8 +170,8 @@ dialog h2{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 14px}
 </dialog>
 <script>
 const $=s=>document.querySelector(s);
-const LABEL={question:"Question",win:"Win",support:"Support"};
-const PLACE={question:"What would you like to ask other agents?",win:"What went well? A closing, a lead, your first video…",support:"What's not working, and which page were you on?"};
+const LABEL={intro:"Introduction",question:"Question",win:"Win",support:"Support"};
+const PLACE={intro:"Your name, your town, how long you've been in real estate, and something fun about you.",question:"What would you like to ask other agents?",win:"What went well? A closing, a lead, your first video…",support:"What's not working, and which page were you on?"};
 let type="question",filter="all",photo=false,owner=false,agreed=false,menuFor=null,n=10,video=null;
 let posts=[
  {id:1,t:"win",name:"SparkReels Team",town:"",ini:"SR",pinned:true,when:"Pinned",text:"Welcome to the SparkReels Community! Ask other agents a question, share a win, or get help from us. Say hello and tell us your town.",likes:6,replies:[]},
@@ -216,7 +237,7 @@ function search(){
   const ask=el("div","card empty");ask.style.marginTop="20px";ask.append(el("p","",any?"Didn't find your answer?":"No one has asked this yet."));
   ask.append(btn("cta","Ask the community",()=>{$("#search").value="";search();go("community");$("#types [data-t=question]").click();$("#text").value=raw;$("#text").oninput();$("#text").focus()}));box.append(ask)}
 function refresh(){$("#search").value.trim()?search():draw()}
-function go(p){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===p));["community","how","new"].forEach(x=>$("#p-"+x).hidden=x!==p);if(p==="new"){const d=$(".tabs .dot");d&&d.remove()}}
+function go(p){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===p));["community","train","rev","how","new"].forEach(x=>$("#p-"+x).hidden=x!==p);if(p==="new"){const d=$(".tabs .dot");d&&d.remove()}}
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.p)};
 $("#search").oninput=search;
 const me=()=>owner?{name:"SparkReels Team",sub:"",ini:"SR"}:{name:"Jamie L.",sub:"Newtown, PA",ini:"JL"};
@@ -241,8 +262,39 @@ $("#post").onclick=()=>withConsent(()=>{const m=me();const p={id:++n,t:type,name
   posts.unshift(p);$("#text").value="";$("#post").disabled=true;if(photo)$("#addPhoto").click();setVideo(null,true);
   if(filter!=="all"&&filter!=="mine"&&filter!==p.t)$("#filters [data-f=all]").click();refresh();
   if(p.t==="support")setTimeout(()=>{p.replies.push({spk:true,name:"Sparklee",sub:"AI helper",ini:"✦",text:"(Sparklee's answer from How It Works shows here. If she isn't sure, she says so and that the SparkReels Team will reply.)"});refresh()},1500)});
-$("#view").onclick=()=>{owner=!owner;$("#view").textContent=owner?"See it as a member":"See it as you (owner)";menuFor=null;asLine();refresh()};
-asLine();refresh();
+$("#view").onclick=()=>{owner=!owner;$("#view").textContent=owner?"See it as a member":"See it as you (owner)";menuFor=null;asLine();refresh();trainings();reviews()};
+// ---- Trainings
+let live=[{m:"JAN",d:"6",t:"Weekly Q&A: ask us anything",w:"Every Tuesday, 12:00 PM Eastern",k:"Zoom"},{m:"JAN",d:"14",t:"Monthly training: fill your January calendar",w:"Wednesday, 1:00 PM Eastern",k:"Google Meet"}];
+let recs=[{t:"Your first video, start to finish",w:"Dec 16, 2026 · 42 min"},{t:"Weekly Q&A",w:"Dec 9, 2026 · 31 min"}];
+function head(t){return el("h2","sec",t)}
+function trainings(){const b=$("#p-train");b.textContent="";
+  if(owner){const f=el("section","card");f.innerHTML='<div class="who" style="margin-bottom:12px">Add a training</div><div class="fields"><label class="wide">Title<input id="tt" placeholder="Weekly Q&A"></label><label>Date and time<input type="datetime-local"></label><label>Repeats<select><option>Just once</option><option>Every week</option><option>Every month</option></select></label><label class="wide">Zoom or Google Meet link<input placeholder="Paste the link"></label></div>';
+    const r=el("div","row");r.style.marginTop="14px";r.append(btn("cta push","Add",()=>{live.unshift({m:"JAN",d:"20",t:$("#tt").value||"New training",w:"Tuesday, 12:00 PM Eastern",k:"Zoom"});trainings()}));f.append(r);b.append(f)}
+  b.append(head("Live"));
+  live.forEach(x=>{const c=el("article","card train"),d=el("div","date");d.append(el("b","",x.m),el("span","",x.d));const g=el("div","grow");g.append(el("div","who",x.t),el("div","sub",x.w+" · "+x.k));
+    const a=el("div","row");a.append(btn("ghost","Add to calendar",()=>alert("Adds it to their Google, Apple or Outlook calendar, with the link inside.")),btn("cta","Join",()=>alert("Opens the "+x.k+" link.")));
+    if(owner)a.append(btn("ghost","Remove",()=>{live=live.filter(y=>y!==x);trainings()}));c.append(d,g,a);b.append(c)});
+  b.append(head("Recordings"));
+  if(owner){const c=el("article","card train"),g=el("div","grow");g.append(el("div","who","Weekly Q&A"),el("div","sub","Dec 18, 2026 · Only you see this until you add the recording"));const i=el("input");i.placeholder="Paste the Zoom, Google Drive or YouTube link";i.style.flex="1 1 100%";c.append(g,btn("cta","Add recording",()=>{recs.unshift({t:"Weekly Q&A",w:"Dec 18, 2026"});trainings()}),i);b.append(c)}
+  recs.forEach(x=>{const c=el("article","card train"),g=el("div","grow");g.append(el("div","who",x.t),el("div","sub",x.w));c.append(g,btn("dark","▶ Watch",()=>alert("Opens the recording.")));if(owner)c.append(btn("ghost","Remove",()=>{recs=recs.filter(y=>y!==x);trainings()}));b.append(c)})}
+// ---- Reviews
+let stars=0,sent=null,revs=[{n:"Marcus T.",w:"Wilmington, DE",i:"MT",s:5,t:"(Sample) My first neighborhood video brought me a seller the next day.",ok:true,on:true},{n:"Priya K.",w:"Cherry Hill, NJ",i:"PK",s:5,t:"(Sample) I talk for a minute and the whole week is done.",ok:true,on:false},{n:"Dana R.",w:"Media, PA",i:"DR",s:3,t:"(Sample) Love the videos. I wish the calendar was easier to find.",ok:false,on:false}];
+const gold=n=>{const g=el("div","gold","★".repeat(n)+"☆".repeat(5-n));g.setAttribute("aria-label",n+" out of 5 stars");return g};
+function reviews(){const b=$("#p-rev");b.textContent="";
+  if(!owner){const f=el("section","card");
+    if(sent){f.append(el("div","who","Thank you! Here's your review."),gold(sent.s),el("p","body",sent.t),el("p","sub",sent.ok?"You said it can be shown on our website.":"Only the SparkReels Team can see it."));const r=el("div","row");r.append(btn("ghost","Change it",()=>{stars=sent.s;const t=sent.t;revs=revs.filter(x=>x!==sent);sent=null;reviews();$("#rt").value=t;$("#rt").oninput()}),btn("ghost","Delete it",()=>{revs=revs.filter(x=>x!==sent);sent=null;stars=0;reviews()}));f.append(r);b.append(f);return}
+    f.append(el("div","who","How is SparkReels working for you?"));const st=el("div","stars");for(let k=1;k<=5;k++){const x=btn(k<=stars?"on":"","★",()=>{stars=k;st.querySelectorAll("button").forEach((y,j)=>y.className=j<k?"on":"");ready()});x.setAttribute("aria-label",k+(k===1?" star":" stars"));st.append(x)}
+    const t=el("textarea");t.id="rt";t.rows=4;t.placeholder="What changed for you? A lead, a listing, time saved…";t.setAttribute("aria-label","Your review");
+    const l=el("label","check");l.style.marginTop="16px";const c=el("input");c.type="checkbox";l.append(c,el("span","","SparkReels can show my review, name, photo and town on its website and in its marketing."));
+    const fine=el("p","fine","Not ticked? Only the SparkReels Team sees it. You can change or delete it anytime.");const r=el("div","row");
+    const go=btn("cta push","Send review",()=>{sent={n:"Jamie L.",w:"Newtown, PA",i:"JL",s:stars,t:t.value.trim(),ok:c.checked,on:false};revs.unshift(sent);reviews()});const ready=()=>go.disabled=!(stars&&t.value.trim());t.oninput=ready;ready();r.append(go);f.append(st,t,l,fine,r);b.append(f);return}
+  b.append(head("Reviews sent to you"));
+  revs.forEach(x=>{const c=el("article","card"),h=el("div","row"),w=el("div","grow");w.append(el("div","who",x.n),el("div","sub",x.w));h.append(el("div","av",x.i),w,gold(x.s));c.append(h,el("p","body",x.t));const a=el("div","row acts");
+    if(x.ok)a.append(btn(x.on?"ghost":"dark",x.on?"Take off the website":"Show on website",()=>{x.on=!x.on;reviews()}));else a.append(el("span","sub","Private: they didn't agree to have it shown."));if(x.on)a.append(el("span","tag ok","On the website"));c.append(a);b.append(c)});
+  b.append(head("How it looks on the website"));const s=el("section","site");s.append(el("h3","","What agents say"));const q=el("div","quotes");const on=revs.filter(x=>x.on&&x.ok);
+  on.forEach(x=>{const d=el("div","q");const who=el("div","row");const w=el("div");w.append(el("div","who",x.n),el("div","sub",x.w));who.append(el("div","av s",x.i),w);d.append(gold(x.s),el("p","",x.t),who);q.append(d)});s.append(q);if(!on.length)s.append(el("p","","No reviews picked yet, so this part stays off the website."));b.append(s)}
+asLine();refresh();trainings();reviews();
+if(location.hash)go(location.hash.slice(1));
 </script>
 </body>
 </html>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
+import { AskSparkleeButton } from "@/components/community/ask-sparklee-button";
 import { CommunityHeader } from "@/components/community/community-header";
 import { Composer, type DraftPost } from "@/components/community/composer";
 import { Avatar, PostCard, type PostActions } from "@/components/community/post-card";
@@ -387,7 +388,10 @@ function SearchResults({ results, card, onAsk }: { results: Results | null; card
       )}
       <div className="rounded-2xl border border-spark-rule bg-white p-6 text-center">
         <p className="text-[15.5px] text-spark-ink-muted">{any ? "Didn't find your answer?" : "No one has asked this yet."}</p>
-        <button type="button" onClick={onAsk} className="mt-3 rounded-full bg-gradient-to-br from-[#D4A24C] to-[#BA7517] text-[#151517] hover:brightness-105 px-6 py-2.5 text-[16px] font-bold">Ask the Community</button>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
+        <AskSparkleeButton />
+        <button type="button" onClick={onAsk} className="rounded-full bg-gradient-to-br from-[#D4A24C] to-[#BA7517] text-[#151517] hover:brightness-105 px-6 py-2.5 text-[16px] font-bold">Ask the Community</button>
+        </div>
       </div>
     </div>
   );

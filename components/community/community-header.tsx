@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
+import { AskSparkleeButton } from "@/components/community/ask-sparklee-button";
 import { useAccount } from "@/lib/hooks/use-account";
 import { cn } from "@/lib/utils/cn";
 
@@ -37,13 +38,14 @@ export function CommunityHeader({ tab, query, onQuery }: {
   return (
     <div className="mx-auto mb-6 w-full max-w-[820px]">
       <h1 className="font-display text-[28px] font-bold leading-tight text-spark-ink">Community &amp; Support</h1>
+      <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
       <form
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
           if (!onQuery && value.trim()) router.push(`/community?q=${encodeURIComponent(value.trim())}`);
         }}
-        className="relative mt-4"
+        className="relative min-w-0 flex-1"
       >
         <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-spark-ink-faint" />
         <input
@@ -62,6 +64,8 @@ export function CommunityHeader({ tab, query, onQuery }: {
           </button>
         )}
       </form>
+      <AskSparkleeButton />
+      </div>
       <nav aria-label="Community & Support" className="mt-5 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-spark-rule sm:gap-7">
         {TABS.map((t) => (
           <Link
