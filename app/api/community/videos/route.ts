@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getViewer } from "@/lib/community/store";
+import { admit } from "@/lib/community/admit";
 
 export const dynamic = "force-dynamic";
 
 /** GET /api/community/videos → the caller's newest videos that are out on YouTube, to pick from on a win. */
 export async function GET() {
-  const viewer = await getViewer();
-  if (!viewer) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const { viewer, refused } = await admit("member");
+  if (refused) return refused;
   const { data } = await createAdminClient()
     .from("social_posts")
     .select("platform_post_id, video_title, posted_at")

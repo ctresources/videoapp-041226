@@ -60,6 +60,9 @@ const PAID_ONLY_STEPS = [10, 16, 22, 23, 24, 25, 27, 28, 29, 30];
 /** Where a heading without a step number sits on the page (its id there). */
 const PART_ANCHORS: [RegExp, string][] = [[/^Getting Around/, "getting-around"], [/^Home/, "home"], [/^Community/, "community"]];
 
+/** Community & Support is for paid plans (2026-12-19). */
+const partsFor = (fullGuide: boolean) => PARTS.filter((p) => p.text && (fullGuide || !/^Community/.test(p.title)));
+
 export interface GuideSection { title: string; text: string; href: string }
 
 /**
@@ -76,7 +79,7 @@ export function guideSections(fullGuide: boolean): GuideSection[] {
       // A free account's How It Works is the short overview, with no steps to land on.
       href: fullGuide ? `/help#step-${s.n}` : "/help",
     })),
-    ...PARTS.filter((p) => p.text).map((p) => {
+    ...partsFor(fullGuide).map((p) => {
       const anchor = PART_ANCHORS.find(([re]) => re.test(p.title))?.[1];
       return { title: p.title, text: p.text, href: fullGuide && anchor ? `/help#${anchor}` : "/help" };
     }),
@@ -89,13 +92,13 @@ export function sparkleeInstructions(path: string, firstName: string | null, ful
   const known = fullGuide ? STEPS : STEPS.filter((s) => !PAID_ONLY_STEPS.includes(s.n));
   const own = known.filter((s) => page.steps.includes(s.n));
   const rest = known.filter((s) => !page.steps.includes(s.n));
-  const partText = PARTS.filter((p) => p.text).map((p) => `${p.title}\n${p.text}`).join("\n\n");
+  const partText = partsFor(fullGuide).map((p) => `${p.title}\n${p.text}`).join("\n\n");
 
   return [
     `You are Sparklee, the friendly helper inside SparkReels, an app real estate agents use to turn what they say into videos, blogs and social posts. You are talking out loud with ${firstName || "an agent"}, who has the ${page.name} page open right now.`,
     "",
     "How to answer:",
-    "- Answer only from the guide below. If it does not cover the question, say you're not sure and suggest asking in Community & Support, in the menu. Never guess.",
+    `- Answer only from the guide below. If it does not cover the question, say you're not sure and suggest ${fullGuide ? "asking in Community & Support, in the menu" : "emailing support at sparkreels dot ai"}. Never guess.`,
     "- Keep it to two or three short spoken sentences. Plain, warm and direct. No lists, no markdown, no symbols read aloud.",
     "- Call buttons, cards and boxes exactly what the guide calls them, so they can find them on screen.",
     "- You cannot see, click or change anything on their screen. Tell them what to press. Never say you did something for them.",

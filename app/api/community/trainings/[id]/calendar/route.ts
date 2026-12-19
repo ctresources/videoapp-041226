@@ -2,14 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { calendarFile } from "@/lib/community/calendar-file";
 import { nextOccurrence } from "@/lib/community/schedule";
-import { getViewer } from "@/lib/community/store";
+import { admit } from "@/lib/community/admit";
 import { seriesOf, type TrainingRow } from "@/lib/community/trainings";
 
 export const dynamic = "force-dynamic";
 
 /** GET /api/community/trainings/<id>/calendar → an .ics file for Apple Calendar and Outlook. */
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
-  if (!(await getViewer())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const { refused } = await admit("paid");
+  if (refused) return refused;
   const { data } = /^[0-9a-f-]{36}$/i.test(params.id)
     ? await createAdminClient().from("community_trainings").select("*").eq("id", params.id).maybeSingle()
     : { data: null };

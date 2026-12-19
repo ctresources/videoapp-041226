@@ -56,7 +56,8 @@ function load(): Promise<Account | null> {
         level,
         paid: isPaidLevel(level),
         affiliateEligible: !!a.affiliateEligible,
-        whatsNewUnread: !!LATEST_WHATS_NEW_ID && a.whatsNewSeen !== LATEST_WHATS_NEW_ID,
+        // What's New is for paid plans, so a free account gets no dot it can't clear.
+        whatsNewUnread: isPaidLevel(level) && !!LATEST_WHATS_NEW_ID && a.whatsNewSeen !== LATEST_WHATS_NEW_ID,
       };
     })
     .catch(() => null);

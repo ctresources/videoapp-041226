@@ -73,11 +73,14 @@ export async function getViewer(): Promise<Viewer | null> {
   const admin = createAdminClient();
   const [{ data: profile }, { data: member }, { count: intros }] = await Promise.all([
     admin.from("profiles").select(PROFILE_COLS).eq("id", user.id).maybeSingle(),
-    admin.from("community_members").select("consented_at, consent_version, blocked_at, reply_emails").eq("user_id", user.id).maybeSingle(),
+    admin.from("community_members").select("consented_at, consent_version, blocked_at, reply_emails, requested_at, approved_at, declined_at").eq("user_id", user.id).maybeSingle(),
     admin.from("community_posts").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("kind", "intro"),
   ]);
   const p = profile as ProfileRow | null;
-  const m = member as { consented_at: string | null; consent_version: string | null; blocked_at: string | null; reply_emails: boolean } | null;
+  const m = member as {
+    consented_at: string | null; consent_version: string | null; blocked_at: string | null; reply_emails: boolean;
+    requested_at: string | null; approved_at: string | null; declined_at: string | null;
+  } | null;
   const isOwner = p?.role === "admin";
   return {
     id: user.id,
@@ -87,6 +90,7 @@ export async function getViewer(): Promise<Viewer | null> {
     me: {
       author: isOwner ? TEAM : memberAuthor(p ?? undefined),
       isOwner,
+      membership: isOwner ? "in" : m?.declined_at ? "declined" : !m?.consented_at ? "none" : m.approved_at ? "in" : m.requested_at ? "waiting" : "none",
       agreed: isOwner || (!!m?.consented_at && m.consent_version === CONSENT_VERSION),
       blocked: !isOwner && !!m?.blocked_at,
       replyEmails: m?.reply_emails ?? true,

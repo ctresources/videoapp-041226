@@ -13,8 +13,8 @@ export const FREE_PLAN_INCLUDES: string[] = [
   `For ${FREE_TRIAL_DAYS} days after the free video: unlimited blogs, camera recordings and the Spark Tools generators (titles, descriptions, tags, scripts, thumbnails, images, banners, channel name, LinkedIn profile, AI Answer Blocks).`,
   "Setting up in Settings: market, AI voice clone, brand profile, closing line, import address, phone.",
   "One photo and one Digital Twin, each in the shape they choose (Vertical or Horizontal), and the twin's approval.",
-  "Publishing to YouTube, My Sparks, What's New, and the short How It Works overview.",
-  "Community & Support: introductions, questions, wins, support posts, live trainings and recordings, with search.",
+  "Publishing to YouTube, My Sparks, and the short How It Works overview.",
+  "Help by email at support@sparkreels.ai.",
   "Ask Sparklee, 5 conversations a day.",
 ];
 
@@ -33,6 +33,7 @@ export const PAID_PLANS_ONLY: string[] = [
   "CRM: BoldTrail and GoHighLevel",
   "Spark Insights and Spark Calendar",
   "The Affiliate Program",
+  "Community & Support: the Community (ask to join), live trainings and recordings, reviews and What's New",
   "The full step-by-step How It Works guides",
 ];
 

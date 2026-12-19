@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
     const limit = paid ? PAID_PER_DAY : FREE_PER_DAY;
     if ((count ?? 0) >= limit) {
       return NextResponse.json({
-        error: `That's all ${limit} of today's questions. Sparklee is back tomorrow, and How It Works, in Community & Support, has every answer meanwhile.`,
+        error: `That's all ${limit} of today's questions. Sparklee is back tomorrow. ${paid ? "How It Works, in Community & Support, has every answer meanwhile." : "Until then, email support@sparkreels.ai."}`,
         code: "daily_limit",
       }, { status: 429 });
     }

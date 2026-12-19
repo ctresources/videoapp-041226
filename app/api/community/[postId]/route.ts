@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { admit } from "@/lib/community/admit";
 import { afterReport, sparkleeFirst } from "@/lib/community/notify";
-import { getPost, getViewer, maySee, removePhotos, shapePosts, type PostRow } from "@/lib/community/store";
+import { getPost, maySee, removePhotos, shapePosts, type PostRow } from "@/lib/community/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,8 +14,8 @@ const NOT_FOUND = () => NextResponse.json({ error: "That post isn't here anymore
 
 /** PATCH /api/community/<post> { action } → the post as it is now. */
 export async function PATCH(req: NextRequest, { params }: { params: { postId: string } }) {
-  const viewer = await getViewer();
-  if (!viewer) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const { viewer, refused } = await admit("member");
+  if (refused) return refused;
   const admin = createAdminClient();
   const row = await getPost(admin, params.postId);
   if (!row || !maySee(viewer, row)) return NOT_FOUND();
@@ -80,8 +81,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { postId: st
 
 /** DELETE — the writer's own post, or any post for the owner. Its replies and photos go with it. */
 export async function DELETE(_req: NextRequest, { params }: { params: { postId: string } }) {
-  const viewer = await getViewer();
-  if (!viewer) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const { viewer, refused } = await admit("member");
+  if (refused) return refused;
   const admin = createAdminClient();
   const row = await getPost(admin, params.postId);
   if (!row || (row.user_id !== viewer.id && !viewer.isOwner)) return NOT_FOUND();

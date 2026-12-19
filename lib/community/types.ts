@@ -47,8 +47,12 @@ export interface CommunityPost {
   owner?: OwnerDetails;
 }
 
+/** none: hasn't asked to join. Only "in" can read or write posts. */
+export type Membership = "none" | "waiting" | "declined" | "in";
+
 export interface CommunityMe {
   author: CommunityAuthor;
+  membership: Membership;
   /** The owner: posts as the team, approves, pins, hides and blocks. */
   isOwner: boolean;
   /** Agreed to the current consent wording. The owner posts as the team and isn't asked. */
@@ -70,6 +74,20 @@ export interface CommunityFeed {
   waiting?: number;
   blockedMembers?: { userId: string; name: string }[];
 }
+
+/** Someone who asked to join, as the owner sees them. */
+export interface MemberPerson {
+  userId: string;
+  name: string;
+  email: string;
+  town: string;
+  photo: string | null;
+  plan: string;
+  videos: number;
+  lastHere: string | null;
+  note: string;
+}
+export interface MembersList { asking: MemberPerson[]; members: MemberPerson[]; out: MemberPerson[] }
 
 export interface LiveTraining {
   id: string;

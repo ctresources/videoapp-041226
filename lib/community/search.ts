@@ -59,14 +59,16 @@ export async function searchEverything(admin: SupabaseClient, viewer: Viewer, q:
   const words = searchWords(q);
   if (!words.length) return { guide: [], posts: [], trainings: [], news: [] };
 
-  const guide = best(guideSections(viewer.paid), (s) => score(words, s.title, s.text), 5)
+  const guide = best(guideSections(true), (s) => score(words, s.title, s.text), 5)
     .map((s) => ({ title: s.title, text: bestLines(words, s.text), href: s.href }));
 
-  // A paid feature shows a free account only its name, as on What's New.
-  const news = best(whatsNewItems, (i) => score(words, i.title, !viewer.paid && i.paidOnlyDetails ? "" : i.description), 3)
-    .map((i) => ({ title: i.title, text: !viewer.paid && i.paidOnlyDetails ? "" : i.description, href: "/whats-new" }));
+  const news = best(whatsNewItems, (i) => score(words, i.title, i.description), 3)
+    .map((i) => ({ title: i.title, text: i.description, href: "/whats-new" }));
 
-  const { data } = await admin.from("community_posts").select("*").eq("status", "live").order("created_at", { ascending: false }).limit(500);
+  // Posts are only for people the owner let into the Community.
+  const { data } = viewer.me.membership === "in"
+    ? await admin.from("community_posts").select("*").eq("status", "live").order("created_at", { ascending: false }).limit(500)
+    : { data: [] };
   const rows = (data ?? []) as PostRow[];
   const { data: replyData } = rows.length
     ? await admin.from("community_replies").select("post_id, body").eq("status", "live").order("created_at", { ascending: false }).limit(3000)

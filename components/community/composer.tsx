@@ -18,12 +18,13 @@ const KINDS: { id: CommunityKind; label: string; hint: string }[] = [
 export interface DraftPost { kind: CommunityKind; body: string; video: string; photos: Blob[] }
 
 /** The box at the top of the Community. `seed` fills it from a search nobody had answered. */
-export function Composer({ me, seed, onPost, onLeave, onEmails }: {
+export function Composer({ me, seed, onPost, onLeave, onEmails, onRules }: {
   me: CommunityMe;
   seed: { text: string; n: number } | null;
   onPost: (d: DraftPost) => Promise<boolean>;
   onLeave: () => void;
   onEmails: (on: boolean) => void;
+  onRules: () => void;
 }) {
   const [kind, setKind] = useState<CommunityKind>(me.introduced ? "question" : "intro");
   const [body, setBody] = useState("");
@@ -179,7 +180,8 @@ export function Composer({ me, seed, onPost, onLeave, onEmails }: {
 
       {me.agreed && (
         <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-spark-rule pt-3 text-[14px] text-spark-ink-muted">
-          <span className="min-w-[220px] flex-1">Posting as {[me.author.name, me.author.town].filter(Boolean).join(", ")}. Everyone with a SparkReels account can see it.</span>
+          <span className="min-w-[220px] flex-1">Posting as {[me.author.name, me.author.town].filter(Boolean).join(", ")}. Everyone in the Community can see it.</span>
+          <button type="button" onClick={onRules} className="font-semibold text-[#A3660F] hover:underline">Group rules</button>
           {!me.isOwner && (
             <>
               <label className="flex cursor-pointer items-center gap-2 font-medium text-spark-ink-soft">

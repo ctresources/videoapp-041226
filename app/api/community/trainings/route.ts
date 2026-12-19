@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getViewer } from "@/lib/community/store";
+import { admit } from "@/lib/community/admit";
 import { nextOccurrence, readLink } from "@/lib/community/schedule";
 import { getTrainings, seriesOf, type TrainingRow } from "@/lib/community/trainings";
 import { isValidTimeZone, zonedToUtc } from "@/lib/utils/time-zone";
@@ -12,8 +12,8 @@ const REPEATS = ["once", "weekly", "monthly"];
 
 /** GET /api/community/trainings → { me, live, recordings } and, for the owner, toRecord. */
 export async function GET() {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   try {
     return NextResponse.json({ me: viewer.me, ...(await getTrainings(createAdminClient(), viewer.isOwner)) });
   } catch (e) {
@@ -24,8 +24,8 @@ export async function GET() {
 
 /** POST { id?, title, date, time, timeZone, minutes, repeats, link } — the owner adds one, or changes the one with that id. */
 export async function POST(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   if (!viewer.isOwner) return fail("You can't do that.", 403);
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
 
@@ -66,8 +66,8 @@ export async function POST(req: NextRequest) {
 
 /** DELETE { id } — the owner takes one off. Its recordings stay. */
 export async function DELETE(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   if (!viewer.isOwner) return fail("You can't do that.", 403);
   const { id } = (await req.json().catch(() => ({}))) as { id?: string };
   if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return fail("That training isn't here anymore.", 404);

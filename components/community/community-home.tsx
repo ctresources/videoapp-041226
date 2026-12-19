@@ -7,6 +7,8 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import { AskSparkleeButton } from "@/components/community/ask-sparklee-button";
 import { CommunityHeader } from "@/components/community/community-header";
+import { GroupRules, JoinCard } from "@/components/community/join-card";
+import { MembersPanel } from "@/components/community/members-panel";
 import { Composer, type DraftPost } from "@/components/community/composer";
 import { Avatar, PostCard, type PostActions } from "@/components/community/post-card";
 import { Modal } from "@/components/ui/modal";
@@ -55,6 +57,8 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
   const [asking, setAsking] = useState<{ done: (agreed: boolean) => void } | null>(null);
   const [ticked, setTicked] = useState(false);
   const [agreeing, setAgreeing] = useState(false);
+
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const loadId = useRef(0);
   const load = useCallback(async (f: CommunityFilter, before: string | null) => {
@@ -214,7 +218,7 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
   };
 
   async function leave() {
-    if (!window.confirm("Leave the Community? Your posts, replies and photos will be deleted, and that can't be undone. You can come back by agreeing again.")) return;
+    if (!window.confirm("Leave the Community? Your posts, replies and photos will be deleted, and that can't be undone. To come back, you'd ask to join again.")) return;
     const r = await call("/api/community/member", json("POST", { action: "leave" }));
     if (!r.ok) return;
     toast.success("You've left the Community. Your posts are gone.");
@@ -228,6 +232,8 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
   }
 
   const isOwner = !!me?.isOwner;
+  // Not approved yet: the door, and a search without posts.
+  const outside = !!me && me.membership !== "in";
   const card = (p: CommunityPost) => (
     <PostCard key={p.id} post={p} isOwner={isOwner} actions={actions} startOpen={p.id === openId || (filter === "review" && p.replies.some((r) => r.status !== "live"))} answering={answering === p.id} />
   );
@@ -263,7 +269,7 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
       <CommunityHeader tab="community" query={query} onQuery={setQuery} />
       <div className="mx-auto w-full max-w-[820px]">
         {query.trim() && (
-          <SearchResults results={results} card={card} onAsk={() => {
+          <SearchResults results={results} card={card} onAsk={outside ? undefined : () => {
             // One post is open from a link: the box to ask in is on the main page.
             if (postId) { router.push(`/community?ask=${encodeURIComponent(query.trim())}`); return; }
             setSeed({ text: query.trim(), n: Date.now() });
@@ -272,11 +278,14 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
         )}
         {/* Hidden, not removed, while searching: a half-written post must survive a search. */}
         <div hidden={!!query.trim()}>
+          {me && outside ? <JoinCard me={me} onRules={() => setRulesOpen(true)} onChanged={() => load(filter, null)} /> : (
+          <>
             {postId ? (
               <Link href="/community" className="mb-4 inline-block text-[15px] font-semibold text-[#A3660F] hover:underline">← All posts</Link>
             ) : (
               <>
-                {me ? <Composer me={me} seed={seed} onPost={submit} onLeave={() => void leave()} onEmails={(on) => void emails(on)} /> : <div className="h-[230px] animate-pulse rounded-2xl border border-spark-rule bg-white" />}
+                {isOwner && <MembersPanel />}
+                {me ? <Composer me={me} onRules={() => setRulesOpen(true)} seed={seed} onPost={submit} onLeave={() => void leave()} onEmails={(on) => void emails(on)} /> : <div className="h-[230px] animate-pulse rounded-2xl border border-spark-rule bg-white" />}
                 <div className="mb-4 mt-6 flex flex-wrap gap-2">
                   {[...FILTERS, ...(isOwner ? [{ id: "review" as const, label: `To review${waiting ? ` (${waiting})` : ""}` }] : [])].map((f) => (
                     <button
@@ -309,9 +318,14 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
               </>
             )}
             {feed()}
+          </>
+          )}
         </div>
       </div>
 
+      <Modal open={rulesOpen} onClose={() => setRulesOpen(false)} title="Group rules"><GroupRules /></Modal>
+
+      {/* Only when the consent wording changes after someone has joined. */}
       <Modal open={!!asking} onClose={decline} title="Before you post">
         {me && (
           <>
@@ -345,7 +359,7 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
   );
 }
 
-function SearchResults({ results, card, onAsk }: { results: Results | null; card: (p: CommunityPost) => React.ReactNode; onAsk: () => void }) {
+function SearchResults({ results, card, onAsk }: { results: Results | null; card: (p: CommunityPost) => React.ReactNode; onAsk?: () => void }) {
   if (!results) return <p role="status" className="py-8 text-center text-[15.5px] text-spark-ink-muted">Searching…</p>;
   const any = results.guide.length + results.posts.length + results.trainings.length + results.news.length > 0;
   const head = "mb-3 text-[18px] font-bold text-spark-ink";
@@ -406,7 +420,7 @@ function SearchResults({ results, card, onAsk }: { results: Results | null; card
         <p className="text-[15.5px] text-spark-ink-muted">{any ? "Didn't find your answer?" : "No one has asked this yet."}</p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
         <AskSparkleeButton />
-        <button type="button" onClick={onAsk} className="rounded-full bg-gradient-to-br from-[#D4A24C] to-[#BA7517] text-[#151517] hover:brightness-105 px-6 py-2.5 text-[16px] font-bold">Ask the Community</button>
+        {onAsk && <button type="button" onClick={onAsk} className="rounded-full bg-gradient-to-br from-[#D4A24C] to-[#BA7517] text-[#151517] hover:brightness-105 px-6 py-2.5 text-[16px] font-bold">Ask the Community</button>}
         </div>
       </div>
     </div>

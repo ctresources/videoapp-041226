@@ -1,6 +1,4 @@
-import { ArrowRight, ChevronDown, Lock } from "lucide-react";
-import { canAccessFeature, isPaidLevel, UPGRADE_HREF } from "@/lib/access";
-import { getServerAccess } from "@/lib/access-server";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { whatsNewItems, type WhatsNewItem } from "@/lib/data/whats-new";
 import { TrackedLink } from "@/components/access/tracked-link";
 import { CommunityHeader } from "@/components/community/community-header";
@@ -12,8 +10,8 @@ export const dynamic = "force-dynamic";
 /**
  * What's New (2026-10-28, the owner's brief): an update center, not a blog.
  * Cards come from lib/data/whats-new.ts. Paid accounts get Learn How It Works,
- * straight to that part of the guide; free accounts read the name and the
- * one-line benefit, and the plans.
+ * straight to that part of the guide. Paid plans only since 2026-12-19, the
+ * owner's rule (layout.tsx).
  */
 
 function formatDate(iso: string): string {
@@ -40,11 +38,7 @@ function weekLabel(key: number): { label: string; dates: string } {
   return { label: range, dates: "" };
 }
 
-function UpdateCard({ item, paid }: { item: WhatsNewItem; paid: boolean }) {
-  // Paid features show a free account only their name (2026-11-24, the
-  // owner's ask). Only paidOnlyDetails: true locks a card; a free feature
-  // keeps its description and its own button.
-  const locked = !paid && item.paidOnlyDetails === true;
+function UpdateCard({ item }: { item: WhatsNewItem }) {
   return (
     <article className="flex h-full flex-col rounded-2xl border border-spark-rule bg-white p-5 shadow-brand">
       <div className="mb-2 flex items-center gap-2">
@@ -56,14 +50,10 @@ function UpdateCard({ item, paid }: { item: WhatsNewItem; paid: boolean }) {
         <span className="text-[12.5px] text-spark-ink-faint">{formatDate(item.releaseDate)}</span>
       </div>
       <h2 className="font-display text-[19px] font-bold leading-snug text-spark-ink">{item.title}</h2>
-      {locked ? (
-        <div className="flex-1" />
-      ) : (
-        <p className="mt-1.5 flex-1 text-[15px] leading-relaxed text-spark-ink-muted">{item.description}</p>
-      )}
+      <p className="mt-1.5 flex-1 text-[15px] leading-relaxed text-spark-ink-muted">{item.description}</p>
 
       <div className="mt-4">
-        {paid && item.howItWorksAnchor ? (
+        {item.howItWorksAnchor && (
           <TrackedLink
             href={`/help#${item.howItWorksAnchor}`}
             event="whats_new_item_clicked"
@@ -71,37 +61,13 @@ function UpdateCard({ item, paid }: { item: WhatsNewItem; paid: boolean }) {
           >
             Learn How It Works <ArrowRight size={15} />
           </TrackedLink>
-        ) : locked ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="inline-flex items-center gap-1.5 text-[13.5px] text-spark-ink-faint">
-              <Lock size={13} /> Available with a SparkReels plan.
-            </span>
-            <TrackedLink
-              href={UPGRADE_HREF}
-              event="whats_new_upgrade_clicked"
-              className="rounded-xl px-3.5 py-1.5 text-[14px] font-semibold text-white spark-cta-gradient"
-            >
-              Unlock This Feature
-            </TrackedLink>
-          </div>
-        ) : item.freeHref ? (
-          <TrackedLink
-            href={item.freeHref}
-            event="whats_new_item_clicked"
-            className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-[#A3660F] hover:underline"
-          >
-            {item.freeLabel ?? "Open it"} <ArrowRight size={15} />
-          </TrackedLink>
-        ) : null}
+        )}
       </div>
     </article>
   );
 }
 
-export default async function WhatsNewPage() {
-  const { level } = await getServerAccess();
-  const paid = isPaidLevel(level) && canAccessFeature(level, "whats_new_details");
-
+export default function WhatsNewPage() {
   const byWeek = new Map<number, WhatsNewItem[]>();
   for (const item of whatsNewItems) {
     const key = weekStartOf(item.releaseDate);
@@ -119,8 +85,7 @@ export default async function WhatsNewPage() {
           See the latest SparkReels features, improvements, and new ways to create, publish, and stay visible.
         </p>
         <p className="mt-1 max-w-3xl text-[15px] leading-relaxed text-spark-ink-faint">
-          Get a quick overview here. Paid members can select Learn How It Works for full setup and step-by-step
-          instructions.
+          Select Learn How It Works for full setup and step-by-step instructions.
         </p>
       </header>
 
@@ -139,28 +104,12 @@ export default async function WhatsNewPage() {
             </summary>
             <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2 xl:grid-cols-3">
               {items.map((item) => (
-                <UpdateCard key={item.id} item={item} paid={paid} />
+                <UpdateCard key={item.id} item={item} />
               ))}
             </div>
           </details>
         );
       })}
-
-      {!paid && (
-        <div className="mt-8 rounded-2xl border border-spark-rule bg-spark-amber-tint p-6 text-center">
-          <h2 className="font-display text-[20px] font-bold text-spark-ink">Unlock All Features</h2>
-          <p className="mx-auto mt-1.5 max-w-xl text-[15px] text-spark-ink-muted">
-            Every update above, with full setup and step-by-step guides, comes with a SparkReels plan.
-          </p>
-          <TrackedLink
-            href={UPGRADE_HREF}
-            event="whats_new_upgrade_clicked"
-            className="mt-4 inline-flex rounded-xl px-5 py-2.5 text-[15px] font-semibold text-white spark-cta-gradient"
-          >
-            Unlock All Features
-          </TrackedLink>
-        </div>
-      )}
     </div>
   );
 }

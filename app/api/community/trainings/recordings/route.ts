@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getViewer } from "@/lib/community/store";
+import { admit } from "@/lib/community/admit";
 import { readLink } from "@/lib/community/schedule";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +13,8 @@ const isId = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f-]{3
  * POST { title, at, trainingId, none: true } — that training has none; stop asking.
  */
 export async function POST(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   if (!viewer.isOwner) return fail("You can't do that.", 403);
   const b = (await req.json().catch(() => ({}))) as { title?: string; at?: string; link?: string; trainingId?: string; none?: boolean };
   const title = String(b.title ?? "").trim().slice(0, 140);
@@ -40,8 +40,8 @@ export async function POST(req: NextRequest) {
 
 /** DELETE { id } — the owner takes a recording off the page. The file itself stays wherever it is. */
 export async function DELETE(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   if (!viewer.isOwner) return fail("You can't do that.", 403);
   const { id } = (await req.json().catch(() => ({}))) as { id?: string };
   if (!isId(id)) return fail("That recording isn't here anymore.", 404);

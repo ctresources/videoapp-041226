@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { admit } from "@/lib/community/admit";
 import { BLOCKED_MESSAGE, MAX_BODY } from "@/lib/community/consent";
 import { checkContent } from "@/lib/community/moderate";
 import { afterReply, afterReport } from "@/lib/community/notify";
-import { getPost, getViewer, maySee, shapePosts, writeRefusal, type PostRow, type ReplyRow, type Viewer } from "@/lib/community/store";
+import { getPost, maySee, shapePosts, writeRefusal, type PostRow, type ReplyRow, type Viewer } from "@/lib/community/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,8 +16,8 @@ const log = (what: string) => (e: unknown) => console.error(`[community] ${what}
 
 /** POST /api/community/<post>/replies { body } → the post, with the reply on it. Checked before it is saved. */
 export async function POST(req: NextRequest, { params }: Ctx) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("member");
+  if (refused) return refused;
   const admin = createAdminClient();
   const refusal = await writeRefusal(viewer, admin);
   if (refusal) return fail(refusal.error, refusal.status, refusal.code);
@@ -58,8 +59,8 @@ async function load(req: NextRequest, viewer: Viewer, postId: string): Promise<{
 
 /** PATCH { id, action: "approve" | "report" } */
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("member");
+  if (refused) return refused;
   const got = await load(req, viewer, params.postId);
   if (!got) return fail("That reply isn't here anymore.", 404);
   const { admin, post, reply, action } = got;
@@ -85,8 +86,8 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
 
 /** DELETE { id } — the writer's own reply, or any reply for the owner. */
 export async function DELETE(req: NextRequest, { params }: Ctx) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("member");
+  if (refused) return refused;
   const got = await load(req, viewer, params.postId);
   if (!got || (!viewer.isOwner && got.reply.user_id !== viewer.id)) return fail("That reply isn't here anymore.", 404);
   const { error } = await got.admin.from("community_replies").delete().eq("id", got.reply.id);

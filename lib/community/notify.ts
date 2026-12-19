@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAccessLevel, isPaidLevel } from "@/lib/access";
-import { sendCommunityAlert, sendCommunityReplyEmail } from "@/lib/email";
+import { sendCommunityAlert, sendCommunityApprovedEmail, sendCommunityReplyEmail } from "@/lib/email";
 import { KIND_LABEL } from "@/lib/community/consent";
 import { answerAsSparklee } from "@/lib/community/sparklee";
 import { shortName, type PostRow, type ReplyRow } from "@/lib/community/store";
@@ -19,14 +19,31 @@ async function emailPoster(admin: SupabaseClient, post: PostRow, from: string, r
   if (post.as_team) return;
   const [p, { data: member }] = await Promise.all([
     person(admin, post.user_id),
-    admin.from("community_members").select("reply_emails, email_token").eq("user_id", post.user_id).maybeSingle(),
+    admin.from("community_members").select("reply_emails, email_token, approved_at, declined_at").eq("user_id", post.user_id).maybeSingle(),
   ]);
-  const m = member as { reply_emails: boolean; email_token: string } | null;
+  const m = member as { reply_emails: boolean; email_token: string; approved_at: string | null; declined_at: string | null } | null;
   if (!p?.email || !m?.reply_emails) return;
+  // Removed, or their plan ended: the link would only open a locked page.
+  if (!m.approved_at || m.declined_at || !isPaidLevel(getAccessLevel(p))) return;
   await sendCommunityReplyEmail({
     email: p.email, name: p.full_name, from, reply, post: post.body, url: postUrl(post.id),
     unsubscribeUrl: `${APP}/api/public/unsubscribe?t=${m.email_token}&list=community`,
   });
+}
+
+/** Someone asked to join: tell the owner. */
+export async function afterJoinRequest(admin: SupabaseClient, userId: string, note: string): Promise<void> {
+  const p = await person(admin, userId);
+  await sendCommunityAlert({
+    subject: `${shortName(p?.full_name)} asked to join the Community`,
+    intro: `${p?.full_name || "Someone"}${p?.email ? ` (${p.email})` : ""} asked to join. They can't see any posts until you approve them.`,
+    quote: note || "They didn't add a note.", url: `${APP}/community`, button: "Approve or decline",
+  });
+}
+
+export async function afterApproval(admin: SupabaseClient, userId: string): Promise<void> {
+  const p = await person(admin, userId);
+  if (p?.email) await sendCommunityApprovedEmail({ email: p.email, name: p.full_name, url: `${APP}/community` });
 }
 
 /** Sparklee's first answer, and the email about it. */

@@ -1119,6 +1119,33 @@ export async function sendCommunityAlert({ subject, intro, quote, url, button }:
   return !!res?.ok;
 }
 
+/** The owner let someone into the Community (2026-12-19). */
+export async function sendCommunityApprovedEmail({ email, name, url }: { email: string; name: string | null; url: string }): Promise<boolean> {
+  if (!RESEND_API_KEY) return false;
+  const first = name?.trim().split(/\s+/)[0];
+  const hi = first ? `Hi ${first}, you` : "You";
+  const line = "Say hello first: introduce yourself, then ask a question or share a win.";
+  const res = await resendPost({
+    method: "POST",
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: email,
+      reply_to: NOTIFY_EMAIL,
+      subject: "You're in the SparkReels Community",
+      html: `
+        <p>${escHtml(hi)}'re in the SparkReels Community.</p>
+        <p>${line}</p>
+        <p><a href="${escHtml(url)}" style="display:inline-block;background:#BA7517;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600">Open the Community</a></p>
+        ${SIGNOFF_HTML}
+      `,
+      text: `${hi}'re in the SparkReels Community.\n\n${line}\n\nOpen the Community: ${url}\n\n${SIGNOFF_TEXT}`,
+    }),
+  }).catch(() => null);
+  if (!res?.ok) console.error(`[community] approval email not sent: ${res ? res.status : "network error"}`);
+  return !!res?.ok;
+}
+
 /** Community & Support, to whoever posted: someone replied. One link turns these off. */
 export async function sendCommunityReplyEmail({ email, name, from, reply, post, url, unsubscribeUrl }: {
   email: string; name: string | null; from: string; reply: string; post: string; url: string; unsubscribeUrl: string;

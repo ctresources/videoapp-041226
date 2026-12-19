@@ -40,6 +40,7 @@ const BASICS = [
 const LOCKED = [
   "Cinematic AI Avatar",
   "Make Videos From Claude & ChatGPT",
+  "Community & Live Trainings",
   "AutoSparks",
   "Website / Halo Content Workflow",
   "Halo Leads",

@@ -4,6 +4,7 @@ import { canAccessFeature } from "@/lib/access";
 import { getServerAccess } from "@/lib/access-server";
 import { FreeOverview } from "@/components/help/free-overview";
 import { CommunityHeader } from "@/components/community/community-header";
+import { HelpNow } from "@/components/community/help-now";
 import { SectionVideo, WatchVideo } from "@/components/help/watch-video";
 import { HOW_TO_VIDEOS } from "@/lib/help/how-to-videos";
 import { WelcomeTourCard } from "@/components/help/welcome-tour";
@@ -80,7 +81,12 @@ export default async function HelpPage() {
     // column, the guide "looked so long on the page".
     <div className="w-full">
       {/* A tab of Community & Support since 2026-12-19, which carries the page title. */}
-      <CommunityHeader tab="help" />
+      {full ? <CommunityHeader tab="help" /> : (
+        <div className="mb-6">
+          <h1 className="mb-4 font-display text-[28px] font-bold leading-tight text-spark-ink">Community &amp; Support</h1>
+          <HelpNow sparklee />
+        </div>
+      )}
 
       {/* Hero. New wording 2026-10-28, with no time promise. */}
       <div className="mb-6 p-6 rounded-2xl spark-banner-gradient text-white">
@@ -173,13 +179,17 @@ function FullGuide() {
           <h2 className="text-base font-bold text-brand-text mb-3 scroll-mt-20" id="community">Community And Support</h2>
           <ul className="flex flex-col gap-2 text-sm text-slate-600 leading-relaxed list-disc pl-5">
             <li>
-              Open <Link href="/community" className="text-primary-600 font-medium hover:underline">Community &amp; Support</Link>{" "}
-              and say hello with <strong>Introduce yourself</strong>. Then choose <strong>Ask a question</strong>, <strong>Share a win</strong> or <strong>Get support</strong>,
+              Open <Link href="/community" className="text-primary-600 font-medium hover:underline">Community &amp; Support</Link>,{" "}
+              read the group rules, and press <strong>Ask to join</strong>. The SparkReels Team approves each person, and
+              you get an email when you&apos;re in.
+            </li>
+            <li>
+              Say hello with <strong>Introduce yourself</strong>. Then choose <strong>Ask a question</strong>, <strong>Share a win</strong> or <strong>Get support</strong>,
               write it, then press <strong>Post</strong>. You can add up to four photos, and links in your words can be tapped.
             </li>
             <li>
-              <strong>Everyone with a SparkReels account can see posts and replies</strong>, with your name, photo and
-              town. You&apos;re asked to agree before your first one. For billing or account details, email
+              <strong>Only people approved to join can see posts and replies</strong>, with your name, photo and town.{" "}
+              <strong>Group rules</strong> under the box opens them again. For billing or account details, email
               support@sparkreels.ai instead.
             </li>
             <li>

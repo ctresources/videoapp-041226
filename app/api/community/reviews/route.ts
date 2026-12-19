@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { waitUntil } from "@vercel/functions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { admit } from "@/lib/community/admit";
 import { MAX_REVIEW, REVIEW_CONSENT_TEXT } from "@/lib/community/consent";
 import { REVIEW_COLS, allReviews, type ReviewRow } from "@/lib/community/reviews";
 import { getViewer } from "@/lib/community/store";
@@ -16,8 +17,8 @@ const mineOf = (r: ReviewRow | null): MyReview | null =>
 
 /** GET → { me, mine } for a member; { me, mine: null, all } for the owner. */
 export async function GET() {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   const admin = createAdminClient();
   try {
     if (viewer.isOwner) return NextResponse.json({ me: viewer.me, mine: null, all: await allReviews(admin) });
@@ -36,8 +37,8 @@ export async function GET() {
  * always what they read and chose.
  */
 export async function POST(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   if (viewer.isOwner) return fail("This is the SparkReels Team's account, so it can't leave a review.", 403);
   const b = (await req.json().catch(() => ({}))) as { stars?: number; body?: string; mayShow?: boolean };
   const stars = Number(b.stars);
@@ -69,8 +70,8 @@ export async function POST(req: NextRequest) {
 
 /** PATCH { id, show } — the owner puts one on the website, or takes it off. */
 export async function PATCH(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return fail("Please sign in again.", 401);
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
   if (!viewer.isOwner) return fail("You can't do that.", 403);
   const { id, show } = (await req.json().catch(() => ({}))) as { id?: string; show?: boolean };
   if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return fail("That review isn't here anymore.", 404);
@@ -85,7 +86,7 @@ export async function PATCH(req: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
-/** DELETE — a member takes back their review; it leaves the website too. */
+/** DELETE — a member takes back their review, whatever their plan is now; it leaves the website too. */
 export async function DELETE() {
   const viewer = await getViewer();
   if (!viewer) return fail("Please sign in again.", 401);

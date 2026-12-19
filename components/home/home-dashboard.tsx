@@ -211,14 +211,18 @@ export function HomeDashboard({ checklist }: { checklist?: ReactNode }) {
             </Card>
 
             {/* What's New */}
-            <Card title="What's New" link={{ href: "/whats-new", label: "All" }}>
-              {data.whatsNew.map((w) => (
-                <div key={w.id} className="border-t border-spark-rule py-1.5 first:border-t-0 first:pt-0">
-                  <p className="text-[14.5px] font-semibold text-spark-ink">{w.title}</p>
-                  <p className="line-clamp-1 text-[12.5px] text-spark-ink-muted">{w.description}</p>
-                </div>
-              ))}
-            </Card>
+            {paid ? (
+              <Card title="What's New" link={{ href: "/whats-new", label: "All" }}>
+                {data.whatsNew.map((w) => (
+                  <div key={w.id} className="border-t border-spark-rule py-1.5 first:border-t-0 first:pt-0">
+                    <p className="text-[14.5px] font-semibold text-spark-ink">{w.title}</p>
+                    <p className="line-clamp-1 text-[12.5px] text-spark-ink-muted">{w.description}</p>
+                  </div>
+                ))}
+              </Card>
+            ) : (
+              <LockedFeature compact feature="What's New" body="See each update and how to use it with a SparkReels plan." />
+            )}
           </div>
 
           {/* My Sparks */}

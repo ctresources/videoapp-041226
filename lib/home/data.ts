@@ -288,10 +288,9 @@ export async function loadHome(admin: Admin, userId: string): Promise<HomeData> 
     approvals: approvals.slice(0, 8), working: working.slice(0, 8),
     week: { start: weekStart, today, items: weekItems },
     insights, opportunities, sparks,
-    // A free account sees a paid feature's name only (2026-11-24, the owner's ask).
-    whatsNew: whatsNewItems.slice(0, 3).map((i) => ({
-      id: i.id, title: i.title, releaseDate: i.releaseDate,
-      description: !paid && i.paidOnlyDetails === true ? "Available with a SparkReels plan." : i.description,
+    // Paid plans only, like the What's New page (2026-12-19, the owner's rule).
+    whatsNew: !paid ? [] : whatsNewItems.slice(0, 3).map((i) => ({
+      id: i.id, title: i.title, releaseDate: i.releaseDate, description: i.description,
     })),
   };
 }

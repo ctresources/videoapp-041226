@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { nextOccurrence, pastOccurrences, type Repeats, type Series } from "@/lib/community/schedule";
 import type { LiveTraining, Recording, TrainingToRecord } from "@/lib/community/types";
 
-/** Trainings on the server: every signed-in account reads them, only the owner changes them (2026-12-19). */
+/** Trainings on the server: every paid account reads them, only the owner changes them (2026-12-19). */
 export interface TrainingRow {
   id: string; title: string; starts_at: string; minutes: number; repeats: Repeats; time_zone: string;
   join_url: string; passcode: string | null;

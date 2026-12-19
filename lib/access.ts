@@ -20,8 +20,8 @@ export type AccessLevel = "visitor" | "free" | "creator" | "producer" | "influen
 
 export type FeatureKey =
   | "free_video"
+  | "community"
   | "whats_new"
-  | "whats_new_details"
   | "full_how_it_works"
   | "autosparks"
   | "spark_tools"
@@ -56,8 +56,9 @@ const SIGNED_IN: AccessLevel[] = ["free", ...PAID];
  */
 export const FEATURE_ACCESS: Record<FeatureKey, readonly AccessLevel[]> = {
   free_video: SIGNED_IN,
-  whats_new: SIGNED_IN,
-  whats_new_details: PAID,
+  /** Community, Trainings, Reviews and What's New (2026-12-19, the owner's rule). Posts also need the owner's approval (lib/community/admit.ts). */
+  community: PAID,
+  whats_new: PAID,
   full_how_it_works: PAID,
   autosparks: PAID,
   /**

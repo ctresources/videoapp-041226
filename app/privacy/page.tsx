@@ -277,10 +277,15 @@ export default function PrivacyPage() {
             <h2 className="text-xl font-semibold text-white mb-3">5. Community, Trainings and Reviews</h2>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong className="text-white">Who sees your posts:</strong> Everyone with a SparkReels account can
-                see what you post or reply in Community &amp; Support, including support questions. They see
-                it with your first name, last initial, photo and town. We ask you to agree before your first
-                post or reply, and we keep a record of that agreement.
+                <strong className="text-white">Who sees your posts:</strong> The members we approve to join the
+                Community can see what you post or reply there, including support questions. They see it with
+                your first name, last initial, photo and town. You agree to this and to the group rules when
+                you ask to join, and we keep a record of that agreement and your request.
+              </li>
+              <li>
+                <strong className="text-white">Who can join:</strong> To decide, our team looks at your name,
+                email, plan, how many videos you&apos;ve made, when you last used SparkReels, and anything you
+                write in your request.
               </li>
               <li>
                 <strong className="text-white">How posts are checked:</strong> An automated AI check reads posts,

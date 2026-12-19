@@ -3,10 +3,11 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { waitUntil } from "@vercel/functions";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { admit } from "@/lib/community/admit";
 import { BLOCKED_MESSAGE, MAX_BODY, MAX_PHOTOS, type CommunityKind } from "@/lib/community/consent";
 import { checkContent } from "@/lib/community/moderate";
 import { afterPost } from "@/lib/community/notify";
-import { PHOTO_BUCKET, getFeed, getPost, getViewer, maySee, removePhotos, shapePosts, writeRefusal, type PostRow } from "@/lib/community/store";
+import { PHOTO_BUCKET, getFeed, getPost, maySee, removePhotos, shapePosts, writeRefusal, type PostRow } from "@/lib/community/store";
 import { lookUpVideo, type LinkedVideo } from "@/lib/community/youtube";
 import type { CommunityFilter } from "@/lib/community/types";
 
@@ -18,8 +19,10 @@ const KINDS: CommunityKind[] = ["intro", "question", "win", "support"];
 
 /** GET /api/community?filter=&before= → a page of posts; ?post=<id> → one post (the links in emails). */
 export async function GET(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const { viewer, refused } = await admit("paid");
+  if (refused) return refused;
+  // Not approved yet: who they are and where their request stands, and no posts.
+  if (viewer.me.membership !== "in") return NextResponse.json({ me: viewer.me, posts: [], next: null });
   const q = req.nextUrl.searchParams;
 
   const one = q.get("post");
@@ -45,8 +48,8 @@ export async function GET(req: NextRequest) {
  * sent with the post, so one turned away leaves nothing behind.
  */
 export async function POST(req: NextRequest) {
-  const viewer = await getViewer();
-  if (!viewer) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  const { viewer, refused } = await admit("member");
+  if (refused) return refused;
   const admin = createAdminClient();
   const refusal = await writeRefusal(viewer, admin);
   if (refusal) return NextResponse.json({ error: refusal.error, code: refusal.code }, { status: refusal.status });

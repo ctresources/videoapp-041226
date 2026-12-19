@@ -82,7 +82,8 @@ Answer with JSON only: {"decision": "ok" | "hold" | "block", "reason": "a few pl
 - passwords, card or account numbers
 - fair housing: describing who lives in an area by race, religion, national origin, sex, disability or family status, or steering people toward or away from an area because of it
 - spam, repeated selling of an unrelated product, get-rich offers, or links that look like scams or phishing
-- an accusation of wrongdoing against a named person or company
+- selling to other members, or recruiting agents to a brokerage or business
+- an accusation of wrongdoing against a named person or company, or running down another agent or brokerage
 - anyone who may be in danger or in crisis
 
 "block" - clearly abusive: insults or slurs aimed at someone, hate, threats, sexual content, or harassment.
