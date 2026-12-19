@@ -18,7 +18,7 @@ export default function PrivacyPage() {
             ← Back to SparkReels
           </Link>
           <h1 className="text-4xl font-bold text-white mb-3">Privacy Policy</h1>
-          <p className="text-slate-400 text-sm">Effective date: October 20, 2026</p>
+          <p className="text-slate-400 text-sm">Effective date: December 19, 2026</p>
         </div>
 
         <div className="space-y-10 text-slate-300 leading-relaxed">
@@ -47,6 +47,11 @@ export default function PrivacyPage() {
                 created through our platform.
               </li>
               <li>
+                <strong className="text-white">Community posts and reviews:</strong> What you post, reply, like or
+                report in Community &amp; Support, the photos and YouTube videos you add, and any review you
+                leave. Section 5 explains who can see them.
+              </li>
+              <li>
                 <strong className="text-white">Google user data:</strong> If you connect a YouTube channel, we
                 access a limited set of data from your Google Account through the YouTube Data API. Section 3
                 describes exactly what we access and how it is handled.
@@ -69,6 +74,7 @@ export default function PrivacyPage() {
               <li>To post content to social media platforms on your behalf when authorized.</li>
               <li>To process payments and manage your subscription.</li>
               <li>To send transactional emails (receipts, password resets, service notices).</li>
+              <li>To run Community &amp; Support, keep it safe, and answer support questions.</li>
               <li>To improve and debug the SparkReels platform.</li>
             </ul>
           </section>
@@ -241,10 +247,11 @@ export default function PrivacyPage() {
                 Receives no Google user data.
               </li>
               <li>
-                <strong className="text-white">OpenAI</strong> — thumbnail background image generation, and
-                Ask Sparklee, the spoken in-app helper. Receives the headline text for the thumbnail being
-                generated, and the audio of a question you ask Sparklee while you are asking it. Receives no
-                Google user data.
+                <strong className="text-white">OpenAI</strong> — thumbnail background image generation, Ask
+                Sparklee, the spoken in-app helper, and Community &amp; Support. Receives the headline text
+                for the thumbnail being generated, the audio of a question you ask Sparklee while you are
+                asking it, and the posts, replies and photos you add to the Community, so they can be checked
+                and support questions answered. Receives no Google user data.
               </li>
               <li>
                 <strong className="text-white">Microsoft Clarity</strong> — records how people move around
@@ -265,8 +272,50 @@ export default function PrivacyPage() {
             <p className="mt-3">We do not sell your personal information to any third party.</p>
           </section>
 
+          {/* Added 2026-12-19, the owner's ask, with Community & Support. */}
           <section>
-            <h2 className="text-xl font-semibold text-white mb-3">5. Data Retention and Deletion</h2>
+            <h2 className="text-xl font-semibold text-white mb-3">5. Community, Trainings and Reviews</h2>
+            <ul className="list-disc pl-5 space-y-2">
+              <li>
+                <strong className="text-white">Who sees your posts:</strong> Everyone with a SparkReels account can
+                see what you post or reply in Community &amp; Support, including support questions. They see
+                it with your first name, last initial, photo and town. We ask you to agree before your first
+                post or reply, and we keep a record of that agreement.
+              </li>
+              <li>
+                <strong className="text-white">How posts are checked:</strong> An automated AI check reads posts,
+                replies and photos before other members see them. Our team may also review, hide or remove
+                them. Sparklee, our AI helper, may answer support questions, and her answers are labeled.
+              </li>
+              <li>
+                <strong className="text-white">YouTube videos you add:</strong> We show the video&apos;s public title
+                and channel name, which we look up from its public link, not from your Google Account.
+              </li>
+              <li>
+                <strong className="text-white">Reviews:</strong> Only our team sees your review unless you tick the
+                box that lets us show it. If you do, your review, first name, last initial, photo and town
+                may appear on our public website and in our marketing.
+              </li>
+              <li>
+                <strong className="text-white">Live trainings:</strong> Trainings are held on services such as Zoom
+                and Google Meet, under their own privacy policies, and may be recorded. If you take part, your
+                name, voice, video and chat may be in a recording we share with SparkReels members.
+              </li>
+              <li>
+                <strong className="text-white">Your choices:</strong> You can delete your posts, replies and review at
+                any time. Leaving the Community deletes everything you posted there. Deleting your review, or
+                unticking the box, takes it off our website. We can&apos;t take back copies other people have
+                already made.
+              </li>
+            </ul>
+            <p className="mt-3">
+              Please don&apos;t post your clients&apos; personal details, or photos you don&apos;t have
+              permission to share.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-white mb-3">6. Data Retention and Deletion</h2>
             <p>
               Your account data, voice recordings, and generated videos are retained while your account is
               active. You may delete individual videos at any time from the platform. To delete your entire
@@ -280,13 +329,16 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-3">6. Your Rights</h2>
+            <h2 className="text-xl font-semibold text-white mb-3">7. Your Rights</h2>
             <p>You have the right to:</p>
             <ul className="list-disc pl-5 space-y-2 mt-2">
               <li>Access the personal data we hold about you.</li>
               <li>Request correction of inaccurate data.</li>
               <li>Request deletion of your account and data.</li>
               <li>Withdraw consent for social media posting at any time by disconnecting your accounts.</li>
+              <li>
+                Leave the Community, or change or delete your review, at any time in Community &amp; Support.
+              </li>
             </ul>
             <p className="mt-3">
               To exercise any of these rights, email{" "}
@@ -298,7 +350,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-3">7. Security</h2>
+            <h2 className="text-xl font-semibold text-white mb-3">8. Security</h2>
             <p>
               We use industry-standard security measures including encrypted connections (HTTPS), secure
               authentication via Supabase, row-level security policies, and role-based access controls. No
@@ -308,7 +360,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-3">8. Children's Privacy</h2>
+            <h2 className="text-xl font-semibold text-white mb-3">9. Children's Privacy</h2>
             <p>
               SparkReels is not directed at children under 13. We do not knowingly collect personal
               information from children under 13. If you believe we have inadvertently collected such
@@ -317,7 +369,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-3">9. Changes to This Policy</h2>
+            <h2 className="text-xl font-semibold text-white mb-3">10. Changes to This Policy</h2>
             <p>
               We may update this Privacy Policy from time to time. We will notify you of material changes by
               posting the new policy on this page with an updated effective date. Continued use of SparkReels
@@ -326,7 +378,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-white mb-3">10. Contact Us</h2>
+            <h2 className="text-xl font-semibold text-white mb-3">11. Contact Us</h2>
             <p>
               For any questions about this Privacy Policy or your data, contact us at:
             </p>

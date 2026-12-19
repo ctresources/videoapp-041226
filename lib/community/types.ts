@@ -1,4 +1,5 @@
 import type { CommunityKind } from "@/lib/community/consent";
+import type { Repeats } from "@/lib/community/schedule";
 
 /** What the browser is given. Never a user id, except to the owner. */
 export interface CommunityAuthor {
@@ -69,3 +70,26 @@ export interface CommunityFeed {
   waiting?: number;
   blockedMembers?: { userId: string; name: string }[];
 }
+
+export interface LiveTraining {
+  id: string;
+  title: string;
+  /** The first one: a series is counted from it. */
+  startsAt: string;
+  /** The one on now or coming up. */
+  next: string;
+  minutes: number;
+  repeats: Repeats;
+  timeZone: string;
+  link: string;
+  passcode: string | null;
+}
+export interface Recording { id: string; title: string; at: string; link: string; passcode: string | null }
+/** The owner only: a training that finished and has no recording yet. */
+export interface TrainingToRecord { trainingId: string; title: string; at: string }
+
+export interface MyReview { stars: number; body: string; mayShow: boolean; onSite: boolean }
+/** A review as the website shows it. */
+export interface SiteReview { id: string; name: string; town: string; photo: string | null; stars: number; body: string }
+/** The owner's list: who agreed to have theirs shown, and which are up. */
+export interface OwnerReview extends SiteReview { mayShow: boolean; onSite: boolean; at: string }

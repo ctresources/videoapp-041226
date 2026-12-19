@@ -17,6 +17,9 @@ export function SiteFooter() {
             <p className="text-xl mt-2 text-slate-400 max-w-sm">
               Stop being invisible and become the go-to expert in your market!
             </p>
+            {/* Contact us (2026-12-19, the owner's ask). */}
+            <p className="mt-5 text-sm font-bold uppercase tracking-widest text-slate-500">Contact Us</p>
+            <a href="mailto:support@sparkreels.ai" className={`mt-1 inline-block text-lg ${a}`}>support@sparkreels.ai</a>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-16 gap-y-8 text-lg">
             <div className={col}>

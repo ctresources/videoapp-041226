@@ -9,6 +9,8 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { HomeDemoVideo } from "@/components/marketing/home-demo-video";
 import { pricingTiers } from "@/components/marketing/pricing-section";
 import { LANDING_FAQS } from "@/lib/marketing/content";
+import { ReviewCards } from "@/components/community/review-cards";
+import { siteReviews } from "@/lib/community/reviews";
 import { listPublishedPosts, postDate, readMinutes } from "@/lib/blog/posts";
 
 /** The newest blog posts are shown, so the page is rebuilt now and then (as /blog is). */
@@ -122,6 +124,8 @@ export default async function LandingPage() {
   const faqs = LANDING_FAQS.slice(0, 4);
   // The three newest with something to show: a cover, or a frame of the post's video.
   const posts = (await listPublishedPosts(10)).filter((p) => p.cover_url || p.video_url).slice(0, 3);
+  // Only reviews whose writers agreed to it and the owner picked; none hides the section.
+  const reviews = await siteReviews();
   return (
     <div className="sr-home">
       <SiteNav variant="dark" />
@@ -329,6 +333,19 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* ── What agents say ── real reviews, from Community & Support (2026-12-19). */}
+      {reviews.length > 0 && (
+        <section className="reviews" id="reviews">
+          <div className="wrap">
+            <div className="head">
+              <span className="eyebrow" style={{ color: "var(--gold)" }}>Reviews</span>
+              <h2>What agents say</h2>
+            </div>
+            <ReviewCards reviews={reviews} />
+          </div>
+        </section>
+      )}
 
       {/* ── Spark Studio ── the app's Start screen (components/studio/studio-start.tsx),
           shown to visitors: same pictures and words, every card goes to sign-up. */}

@@ -34,7 +34,7 @@ const ITEMS: WhatsNewItem[] = [
     id: "community",
     title: "Community & Support",
     description:
-      "Introduce yourself, ask other agents a question, share a win with your video, or get support. Search everything in one place, with How It Works and What's New right beside it.",
+      "Introduce yourself, ask other agents a question, share a win with your video, or get support. Join live trainings, watch the ones you missed, and leave a review. One search covers it all, with How It Works and What's New right beside it.",
     releaseDate: "2026-12-19",
     howItWorksAnchor: "community",
     badge: "NEW",

@@ -26,8 +26,11 @@ const FILTERS: { id: CommunityFilter; label: string }[] = [
 interface Results {
   guide: { title: string; text: string; href: string }[];
   posts: CommunityPost[];
+  trainings: { title: string; at: string; live: boolean }[];
   news: { title: string; text: string; href: string }[];
 }
+
+const NO_RESULTS: Results = { guide: [], posts: [], trainings: [], news: [] };
 
 const TRY_AGAIN = "That didn't go through. Please try again.";
 
@@ -78,8 +81,8 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
     const t = setTimeout(() => {
       fetch(`/api/community/search?q=${encodeURIComponent(q)}`)
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (live) setResults(d ? { guide: d.guide, posts: d.posts, news: d.news } : { guide: [], posts: [], news: [] }); })
-        .catch(() => { if (live) setResults({ guide: [], posts: [], news: [] }); });
+        .then((d) => { if (live) setResults(d ? { guide: d.guide, posts: d.posts, trainings: d.trainings ?? [], news: d.news } : NO_RESULTS); })
+        .catch(() => { if (live) setResults(NO_RESULTS); });
     }, 300);
     return () => { live = false; clearTimeout(t); };
   }, [query]);
@@ -344,7 +347,7 @@ export function CommunityHome({ postId, startQuery, startAsk }: { postId: string
 
 function SearchResults({ results, card, onAsk }: { results: Results | null; card: (p: CommunityPost) => React.ReactNode; onAsk: () => void }) {
   if (!results) return <p role="status" className="py-8 text-center text-[15.5px] text-spark-ink-muted">Searching…</p>;
-  const any = results.guide.length + results.posts.length + results.news.length > 0;
+  const any = results.guide.length + results.posts.length + results.trainings.length + results.news.length > 0;
   const head = "mb-3 text-[18px] font-bold text-spark-ink";
   return (
     <div className="flex flex-col gap-7">
@@ -371,6 +374,19 @@ function SearchResults({ results, card, onAsk }: { results: Results | null; card
         <section>
           <h2 className={head}>From the Community</h2>
           <div className="flex flex-col gap-4">{results.posts.map(card)}</div>
+        </section>
+      )}
+      {results.trainings.length > 0 && (
+        <section>
+          <h2 className={head}>Trainings</h2>
+          <div className="flex flex-col gap-2.5">
+            {results.trainings.map((t) => (
+              <Link key={`${t.title}${t.at}`} href="/community/trainings" className="block rounded-2xl border border-spark-rule bg-white px-4 py-3.5 hover:bg-spark-amber-tint sm:px-5">
+                <p className="text-[16px] font-semibold text-spark-ink">{t.title}</p>
+                <p className="mt-0.5 text-[15px] text-spark-ink-muted">{t.live ? "Live" : "Recording"} · {new Date(t.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
       {results.news.length > 0 && (

@@ -20,3 +20,12 @@ export const MAX_PHOTOS = 4;
 
 export type CommunityKind = "intro" | "question" | "win" | "support";
 export const KIND_LABEL: Record<CommunityKind, string> = { intro: "Introduction", question: "Question", win: "Win", support: "Support" };
+
+/**
+ * Beside the box on a review (2026-12-19, approved by the owner). Separate from
+ * the Community's own agreement, which covers only people with an account.
+ * Saved word for word with the review.
+ */
+export const REVIEW_CONSENT_TEXT =
+  "SparkReels can show my review, name, photo and town on its website and in its marketing.";
+export const MAX_REVIEW = 1000;

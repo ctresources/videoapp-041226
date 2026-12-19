@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { guideSections } from "@/lib/help/page-guide";
 import { whatsNewItems } from "@/lib/data/whats-new";
+import { getTrainings } from "@/lib/community/trainings";
 import { shapePosts, type PostRow, type Viewer } from "@/lib/community/store";
 import type { CommunityPost } from "@/lib/community/types";
 
@@ -11,7 +12,8 @@ import type { CommunityPost } from "@/lib/community/types";
  */
 export interface GuideHit { title: string; text: string; href: string }
 export interface NewsHit { title: string; text: string; href: string }
-export interface SearchResults { guide: GuideHit[]; posts: CommunityPost[]; news: NewsHit[] }
+export interface TrainingHit { title: string; at: string; live: boolean }
+export interface SearchResults { guide: GuideHit[]; posts: CommunityPost[]; trainings: TrainingHit[]; news: NewsHit[] }
 
 const SMALL = new Set(
   "a an the and or but if so to of in on at for from with by is are was be do does did can could how what when where why who i me my mine we our you your it its this that there get got not no t s m don cant wont please help need want change make add use find see put set".split(" "),
@@ -55,7 +57,7 @@ function bestLines(words: string[], text: string): string {
 
 export async function searchEverything(admin: SupabaseClient, viewer: Viewer, q: string): Promise<SearchResults> {
   const words = searchWords(q);
-  if (!words.length) return { guide: [], posts: [], news: [] };
+  if (!words.length) return { guide: [], posts: [], trainings: [], news: [] };
 
   const guide = best(guideSections(viewer.paid), (s) => score(words, s.title, s.text), 5)
     .map((s) => ({ title: s.title, text: bestLines(words, s.text), href: s.href }));
@@ -73,5 +75,12 @@ export async function searchEverything(admin: SupabaseClient, viewer: Viewer, q:
   for (const r of (replyData ?? []) as { post_id: string; body: string }[]) replies.set(r.post_id, `${replies.get(r.post_id) ?? ""} ${r.body}`);
   const top = best(rows, (r) => score(words, r.body, `${r.video_title ?? ""} ${r.video_channel ?? ""} ${replies.get(r.id) ?? ""}`), 10);
 
-  return { guide, posts: await shapePosts(admin, viewer, top), news };
+  // A training that can't be read leaves the rest of the search standing.
+  const t = await getTrainings(admin, false).catch(() => ({ live: [], recordings: [] }));
+  const trainings = best([
+    ...t.live.map((x) => ({ title: x.title, at: x.next, live: true })),
+    ...t.recordings.map((x) => ({ title: x.title, at: x.at, live: false })),
+  ], (x) => score(words, x.title, "training recording"), 5);
+
+  return { guide, posts: await shapePosts(admin, viewer, top), trainings, news };
 }

@@ -123,7 +123,7 @@ function FullGuide() {
               Insights, Settings, Community &amp; Support and Affiliate. <strong>Home</strong> is
               where you land when you sign in, and the logo always takes you back to it. The side menu
               also has <strong>Google Meet</strong> and <strong>Sign Out</strong>, and stays put as you scroll.{" "}
-              <strong>Community &amp; Support</strong> has three tabs: Community, How It Works (this guide) and{" "}
+              <strong>Community &amp; Support</strong> has five tabs: Community, Trainings, Reviews, How It Works (this guide) and{" "}
               <strong>What&apos;s New</strong>, which shows the latest features, with a gold dot when there is
               one you haven&apos;t seen; each has <strong>Learn How It Works</strong>, which brings you to
               its step here. The page you are on is highlighted on the side and underlined on top. On a
@@ -192,7 +192,16 @@ function FullGuide() {
               <strong>Mark as answered</strong> when it&apos;s solved.
             </li>
             <li>
-              <strong>Search</strong> at the top looks through this guide, every post and What&apos;s New. Nothing
+              <strong>Trainings</strong> lists the live trainings, with <strong>Join</strong> and{" "}
+              <strong>Add to calendar</strong>, in your own time zone. Missed one? Its recording is under{" "}
+              <strong>Recordings</strong>.
+            </li>
+            <li>
+              <strong>Reviews</strong> is where you tell us how SparkReels is working for you. Only the SparkReels Team
+              sees it, unless you tick the box to let us show it on our website. Change or delete it there anytime.
+            </li>
+            <li>
+              <strong>Search</strong> at the top looks through this guide, every post, trainings and What&apos;s New. Nothing
               there? <strong>Ask Sparklee</strong> out loud, or{" "}
               <strong>Ask the Community</strong> turns your search into a post.
             </li>

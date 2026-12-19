@@ -26,7 +26,7 @@ export interface Viewer {
   me: CommunityMe;
 }
 
-interface ProfileRow {
+export interface ProfileRow {
   id: string; full_name: string | null; avatar_url: string | null;
   location_city: string | null; location_state: string | null;
   email: string | null; role: string | null; subscription_tier: string | null;
@@ -42,7 +42,7 @@ export interface ReplyRow {
   status: PostStatus; held_reason: string | null; reviewed_at: string | null; created_at: string;
 }
 
-const PROFILE_COLS = "id, full_name, avatar_url, location_city, location_state, email, role, subscription_tier";
+export const PROFILE_COLS = "id, full_name, avatar_url, location_city, location_state, email, role, subscription_tier";
 
 const TEAM: CommunityAuthor = { name: "SparkReels Team", town: "", photo: null, who: "team" };
 const SPARKLEE: CommunityAuthor = { name: "Sparklee", town: "", photo: "/sparklee.webp", who: "sparklee" };
@@ -54,7 +54,7 @@ export function shortName(full: string | null | undefined): string {
   return parts.length === 1 ? parts[0] : `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
 }
 
-function memberAuthor(p: ProfileRow | undefined): CommunityAuthor {
+export function memberAuthor(p: ProfileRow | undefined): CommunityAuthor {
   const city = p?.location_city?.trim();
   const state = p?.location_state?.trim();
   return {

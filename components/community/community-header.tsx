@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
@@ -8,21 +8,23 @@ import { AskSparkleeButton } from "@/components/community/ask-sparklee-button";
 import { useAccount } from "@/lib/hooks/use-account";
 import { cn } from "@/lib/utils/cn";
 
-export type CommunityTab = "community" | "help" | "whats-new";
+export type CommunityTab = "community" | "trainings" | "reviews" | "help" | "whats-new";
 
 const TABS: { id: CommunityTab; href: string; label: string }[] = [
   { id: "community", href: "/community", label: "Community" },
+  { id: "trainings", href: "/community/trainings", label: "Trainings" },
+  { id: "reviews", href: "/community/reviews", label: "Reviews" },
   { id: "help", href: "/help", label: "How It Works" },
   { id: "whats-new", href: "/whats-new", label: "What's New" },
 ];
 
 /**
  * The top of Community & Support (2026-12-19, the owner's mockup): one search
- * and three tabs. How It Works and What's New keep their own addresses, so
+ * and its tabs. How It Works and What's New keep their own addresses, so
  * every link to them, and to a step inside, still lands.
  *
  * On the Community tab the page passes `query` and searches as they type. On
- * the other two, pressing Enter opens the results on the Community tab.
+ * the others, pressing Enter opens the results on the Community tab.
  */
 export function CommunityHeader({ tab, query, onQuery }: {
   tab: CommunityTab;
@@ -34,6 +36,12 @@ export function CommunityHeader({ tab, query, onQuery }: {
   const [own, setOwn] = useState("");
   const value = query ?? own;
   const change = onQuery ?? setOwn;
+  // Five tabs don't fit a phone: bring the open one into view.
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const open = strip.current?.querySelector<HTMLElement>("[aria-current]");
+    if (strip.current && open) strip.current.scrollLeft = open.offsetLeft - (strip.current.clientWidth - open.offsetWidth) / 2;
+  }, [tab]);
 
   return (
     <div className="mx-auto mb-6 w-full max-w-[820px]">
@@ -66,7 +74,7 @@ export function CommunityHeader({ tab, query, onQuery }: {
       </form>
       <AskSparkleeButton />
       </div>
-      <nav aria-label="Community & Support" className="mt-5 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-spark-rule sm:gap-7">
+      <nav ref={strip} aria-label="Community & Support" className="relative mt-5 flex gap-5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-b border-spark-rule sm:gap-7">
         {TABS.map((t) => (
           <Link
             key={t.id}

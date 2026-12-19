@@ -14,7 +14,7 @@ export const FREE_PLAN_INCLUDES: string[] = [
   "Setting up in Settings: market, AI voice clone, brand profile, closing line, import address, phone.",
   "One photo and one Digital Twin, each in the shape they choose (Vertical or Horizontal), and the twin's approval.",
   "Publishing to YouTube, My Sparks, What's New, and the short How It Works overview.",
-  "Community & Support: questions, wins and support posts, with search.",
+  "Community & Support: introductions, questions, wins, support posts, live trainings and recordings, with search.",
   "Ask Sparklee, 5 conversations a day.",
 ];
 

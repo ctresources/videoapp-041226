@@ -144,6 +144,8 @@
 }
 
 /* BLOG (2026-12-16) */
+/* Reviews (2026-12-19). */
+.sr-home .reviews { background: var(--ink); color: #fff; }
 .sr-home .blog { background: #fff; }
 .sr-home .bpoints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .sr-home .bpoint { background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 26px 30px; }
