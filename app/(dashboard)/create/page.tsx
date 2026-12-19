@@ -333,6 +333,8 @@ function CreatePageInner() {
    * script call, and it lands on the Share Kit instead of the setup step.
    */
   const [blogOnly, setBlogOnly] = useState(false);
+  /** Blog: the whole list of article ideas is open. */
+  const [blogIdeasOpen, setBlogIdeasOpen] = useState(false);
   /**
    * The blog route's third source: a piece the agent already has.
    *
@@ -2933,6 +2935,7 @@ function CreatePageInner() {
   function backToStart() {
     setBlogOnly(false);
     setBlogSrcOpen(false);
+    setBlogIdeasOpen(false);
     setCameraKindOpen(false);
     setInputMode("script");
     if (listingMode === "scenes") setListingMode("listing");
@@ -4033,6 +4036,12 @@ function CreatePageInner() {
     });
   }
 
+  /** Blog: an idea was picked from the whole list, so back up to the topic box it filled. */
+  function closeBlogIdeas() {
+    setBlogIdeasOpen(false);
+    setTimeout(() => document.getElementById("spark-composer")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+
   /** An idea from the library: into the topic box, or to Listings & photos for the ones made from photos. */
   function pickStudioIdea(idea: StudioIdea, advance: boolean) {
     if (idea.how === "listing") {
@@ -4620,6 +4629,34 @@ function CreatePageInner() {
           {/* SparkReels mode (2026-11-01): every feature as an idea instead. */}
           {renderIdeasInner()}
           </div>
+
+          {/* Blog's topic ideas (2026-12-18, the owner's ask): the Topic
+              step's block, only the ideas that work as an article. */}
+          {blogOnly && !topicChat && (blogIdeasOpen ? (
+            <IdeasLibrary
+              article
+              town={ideaTown}
+              onPick={(i) => { pickStudioIdea(i, false); closeBlogIdeas(); }}
+              onBack={() => setBlogIdeasOpen(false)}
+              more={
+                <BuyerQuestions
+                  city={locCity.trim() || ctaProfile?.location_city || ""}
+                  state={locCity.trim() ? locState : (ctaProfile?.location_state || "")}
+                  onPick={(text) => {
+                    setLocCustomTopic(text);
+                    setTopicTemplateRaw(null);
+                    setSparkSeed((s) => ({ text, n: s.n + 1 }));
+                    closeBlogIdeas();
+                  }}
+                />
+              }
+            />
+          ) : (
+            <StudioCard>
+              <IdeasForWeek article town={ideaTown} selectedText={locCustomTopic}
+                onPick={(i) => pickStudioIdea(i, false)} onBrowse={() => setBlogIdeasOpen(true)} />
+            </StudioCard>
+          ))}
 
           {/* Something they already have, on the video route.
               The blog route has had this since it had a source tile; a video

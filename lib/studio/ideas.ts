@@ -197,6 +197,14 @@ export const STUDIO_IDEAS: StudioIdea[] = [
     later: "A QR code to your sign-up page" },
 ];
 
+/** Ideas that only work as a video: an invite, a greeting, an ad, something to watch. */
+const VIDEO_ONLY = new Set([
+  "floor-plan", "open-house", "bloopers", "listing-reactions", "this-or-that", "testimonials",
+  "day-in-life", "holiday", "guide-teaser", "neighborhood", "new-lead-intro", "buyer-guide-ad",
+]);
+/** The ideas Blog offers (2026-12-18): a topic to write about, not photos or a video. */
+export const ARTICLE_IDEAS: StudioIdea[] = STUDIO_IDEAS.filter((i) => i.how === "topic" && !VIDEO_ONLY.has(i.id));
+
 /** Platforms Publish can pre-tick, as Spark Studio's Where step names them. */
 export const POST_PLATFORMS = ["instagram", "tiktok", "facebook", "youtube", "linkedin"] as const;
 
