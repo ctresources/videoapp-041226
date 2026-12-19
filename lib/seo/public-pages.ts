@@ -30,6 +30,7 @@ export const FEATURE_PATHS = [
 export const PUBLIC_PAGES = [
   "/",
   ...FEATURE_PATHS,
+  "/about",
   "/pricing",
   "/faq",
   "/blog",

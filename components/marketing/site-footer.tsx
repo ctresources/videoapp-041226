@@ -30,6 +30,7 @@ export function SiteFooter() {
             </div>
             <div className={col}>
               <p className="text-sm font-bold uppercase tracking-widest text-slate-500">SparkReels</p>
+              <Link href="/about" className={a}>About</Link>
               <Link href="/pricing" className={a}>Pricing</Link>
               <Link href="/blog" className={a}>Blog</Link>
               <Link href="/faq" className={a}>FAQ</Link>
