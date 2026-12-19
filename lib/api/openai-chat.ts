@@ -17,12 +17,12 @@ const DEFAULT_MODEL = "gpt-6.1-sol";
 export async function openaiChatJson(
   system: string,
   turns: ChatTurn[],
-  opts: { maxTokens?: number; label?: string; timeoutMs?: number } = {},
+  opts: { maxTokens?: number; label?: string; timeoutMs?: number; /** A smaller model for a small job. */ model?: string } = {},
 ): Promise<Record<string, unknown> | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
   const { maxTokens = 2400, label = "openai-chat", timeoutMs = 60_000 } = opts;
-  const model = process.env.OPENAI_CHAT_MODEL || DEFAULT_MODEL;
+  const model = opts.model || process.env.OPENAI_CHAT_MODEL || DEFAULT_MODEL;
   try {
     /**
      * Low reasoning effort (2026-10-24): the first live scene plan ran past 60

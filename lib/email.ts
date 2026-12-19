@@ -1093,6 +1093,67 @@ export async function sendVideoReadyEmail({ email, name, title, url }: {
 }
 
 /**
+ * Community & Support, to support@ (2026-12-19, the owner's choices): every
+ * post, every support question, and anything waiting for a decision.
+ */
+export async function sendCommunityAlert({ subject, intro, quote, url, button }: {
+  subject: string; intro: string; quote: string; url: string; button: string;
+}): Promise<boolean> {
+  if (!RESEND_API_KEY) return false;
+  const res = await resendPost({
+    method: "POST",
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: NOTIFY_EMAIL,
+      subject,
+      html: `
+        <p>${escHtml(intro)}</p>
+        <blockquote style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #BA7517;background:#FDF7EE;white-space:pre-line">${escHtml(quote)}</blockquote>
+        <p><a href="${escHtml(url)}" style="display:inline-block;background:#BA7517;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600">${escHtml(button)}</a></p>
+      `,
+      text: `${intro}\n\n${quote}\n\n${button}: ${url}`,
+    }),
+  }).catch(() => null);
+  if (!res?.ok) console.error(`[community] alert not sent: ${res ? res.status : "network error"}`);
+  return !!res?.ok;
+}
+
+/** Community & Support, to whoever posted: someone replied. One link turns these off. */
+export async function sendCommunityReplyEmail({ email, name, from, reply, post, url, unsubscribeUrl }: {
+  email: string; name: string | null; from: string; reply: string; post: string; url: string; unsubscribeUrl: string;
+}): Promise<boolean> {
+  if (!RESEND_API_KEY) return false;
+  const first = name?.trim().split(/\s+/)[0];
+  const about = post.length > 140 ? `${post.slice(0, 140).trimEnd()}…` : post;
+  const res = await resendPost({
+    method: "POST",
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: email,
+      reply_to: NOTIFY_EMAIL,
+      subject: `${from} replied to your post`,
+      headers: {
+        "List-Unsubscribe": `<${unsubscribeUrl}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+      html: `
+        <p>Hi${first ? ` ${escHtml(first)}` : ""}, ${escHtml(from)} replied to you in the SparkReels Community.</p>
+        <p style="color:#64748b">You wrote: ${escHtml(about)}</p>
+        <blockquote style="margin:0 0 16px;padding:10px 14px;border-left:3px solid #BA7517;background:#FDF7EE;white-space:pre-line">${escHtml(reply)}</blockquote>
+        <p><a href="${escHtml(url)}" style="display:inline-block;background:#BA7517;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600">See the reply</a></p>
+        ${SIGNOFF_HTML}
+        <p style="margin-top:24px;font-size:12px;color:#94a3b8"><a href="${escHtml(unsubscribeUrl)}" style="color:#94a3b8">Stop emails about replies</a></p>
+      `,
+      text: `Hi${first ? ` ${first}` : ""}, ${from} replied to you in the SparkReels Community.\n\nYou wrote: ${about}\n\n${reply}\n\nSee the reply: ${url}\n\n${SIGNOFF_TEXT}\n\nStop emails about replies: ${unsubscribeUrl}`,
+    }),
+  }).catch(() => null);
+  if (!res?.ok) console.error(`[community] reply email not sent: ${res ? res.status : "network error"}`);
+  return !!res?.ok;
+}
+
+/**
  * "Your accounts were linked" (2026-11-26, after the security review): sent
  * to both accounts the moment a link is made, so a link nobody meant to make
  * is seen and undone.

@@ -10,8 +10,20 @@ import { NextRequest, NextResponse } from "next/server";
  */
 const TOKEN = /^[0-9a-f-]{36}$/i;
 
-async function optOut(token: string): Promise<boolean> {
+/** The emails this link is about: the free-video reminders, or replies in the Community (2026-12-19). */
+const LISTS = {
+  reminders: { ask: "Stop getting reminder emails about your free video?", button: "Stop reminders", done: "You're unsubscribed. You won't get any more reminder emails from SparkReels." },
+  community: { ask: "Stop getting emails when someone replies to you in the Community?", button: "Stop these emails", done: "Done. You won't get any more emails about Community replies." },
+} as const;
+type List = keyof typeof LISTS;
+const listOf = (req: NextRequest): List => (req.nextUrl.searchParams.get("list") === "community" ? "community" : "reminders");
+
+async function optOut(token: string, list: List): Promise<boolean> {
   const admin = createAdminClient();
+  if (list === "community") {
+    const { data } = await admin.from("community_members").update({ reply_emails: false }).eq("email_token", token).select("user_id");
+    return !!data?.length;
+  }
   await admin
     .from("profiles")
     .update({ followup_opt_out_at: new Date().toISOString() })
@@ -38,18 +50,20 @@ const BAD_LINK = `<p style="margin:0 0 20px;line-height:1.6">That link didn't wo
 export async function GET(req: NextRequest) {
   const t = req.nextUrl.searchParams.get("t") ?? "";
   if (!TOKEN.test(t)) return page(BAD_LINK, 400);
+  const list = listOf(req);
   return page(`
-<p style="margin:0 0 20px;line-height:1.6">Stop getting reminder emails about your free video?</p>
-<form method="post" action="/api/public/unsubscribe?t=${t}">
-<button type="submit" style="background:#1e3a8a;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:15px;cursor:pointer">Stop reminders</button>
+<p style="margin:0 0 20px;line-height:1.6">${LISTS[list].ask}</p>
+<form method="post" action="/api/public/unsubscribe?t=${t}&amp;list=${list}">
+<button type="submit" style="background:#1e3a8a;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:15px;cursor:pointer">${LISTS[list].button}</button>
 </form>`);
 }
 
 export async function POST(req: NextRequest) {
   const t = req.nextUrl.searchParams.get("t") ?? "";
-  const ok = TOKEN.test(t) && (await optOut(t));
+  const list = listOf(req);
+  const ok = TOKEN.test(t) && (await optOut(t, list));
   if (!ok) return page(BAD_LINK, 400);
   return page(`
-<p style="margin:0 0 20px;line-height:1.6">You're unsubscribed. You won't get any more reminder emails from SparkReels.</p>
+<p style="margin:0 0 20px;line-height:1.6">${LISTS[list].done}</p>
 <a href="https://www.sparkreels.ai" style="color:#1e3a8a;font-weight:bold">Go to SparkReels</a>`);
 }

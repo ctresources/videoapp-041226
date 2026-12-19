@@ -1,7 +1,7 @@
 import {
   SIGNOFF_HTML, SIGNOFF_TEXT, previewEmails,
   notifyAffiliateApproved, notifyAffiliateCommission, notifyPostFailed, notifyTrialWindow,
-  sendAiQuestionsToVisitor, sendAutopilotWeek, sendPodcastPartnerInvite, sendFreeFollowupEmail, sendImportAddress, sendWelcomeEmail, sendVideoReadyEmail, sendAccountCleanupWarning,
+  sendAiQuestionsToVisitor, sendAutopilotWeek, sendPodcastPartnerInvite, sendFreeFollowupEmail, sendImportAddress, sendWelcomeEmail, sendVideoReadyEmail, sendAccountCleanupWarning, sendCommunityReplyEmail,
   type CapturedEmail,
 } from "@/lib/email";
 
@@ -91,6 +91,8 @@ export const EMAIL_CATALOG: { key: string; name: string; goesTo: string; when: s
     build: () => sendAccountCleanupWarning({ ...SAMPLE, daysLeft: 7, dueAt: "2026-12-01T12:00:00Z", videos: 4, reason: "canceled", appUrl: APP }) },
   { key: "post-failed", name: "Post didn't go out", goesTo: "Agent", when: "When a social post fails",
     build: () => notifyPostFailed({ ...SAMPLE, platform: "Facebook", title: "Springfield market update", reason: "Facebook needs the Page reconnected.", appUrl: APP }) },
+  { key: "community-reply", name: "Someone replied", goesTo: "Whoever posted in the Community", when: "A reply to their post, unless they turned it off",
+    build: () => sendCommunityReplyEmail({ ...SAMPLE, from: "Dana R.", reply: "Open Video setup and tap Music. You can play each one first.", post: "How do I change the music on my video?", url: `${APP}/community`, unsubscribeUrl: `${APP}/unsubscribe/sample` }) },
   { key: "import-address", name: "Import address", goesTo: "Agent", when: "When they press Email this address to me",
     build: () => sendImportAddress({ ...SAMPLE, address: "jane-k7m3qz@in.sparkreels.ai" }) },
   { key: "affiliate-approved", name: "Affiliate approved", goesTo: "New affiliate", when: "On approval",

@@ -41,7 +41,7 @@ async function heicToJpeg(file: File): Promise<Blob> {
   return heicTo({ blob: file, type: "image/jpeg", quality: 0.92 });
 }
 
-async function toDownscaledJpeg(file: File): Promise<Blob> {
+export async function toDownscaledJpeg(file: File, maxDim = MAX_DIM, quality = 0.85): Promise<Blob> {
   const unreadable = new Error(`Couldn't read "${file.name}". Try a JPEG or PNG copy of it.`);
   let loaded: { img: HTMLImageElement; done: () => void };
   try {
@@ -57,8 +57,8 @@ async function toDownscaledJpeg(file: File): Promise<Blob> {
   const { img, done } = loaded;
   try {
     let { width, height } = img;
-    if (Math.max(width, height) > MAX_DIM) {
-      const scale = MAX_DIM / Math.max(width, height);
+    if (Math.max(width, height) > maxDim) {
+      const scale = maxDim / Math.max(width, height);
       width = Math.round(width * scale);
       height = Math.round(height * scale);
     }
@@ -70,7 +70,7 @@ async function toDownscaledJpeg(file: File): Promise<Blob> {
     if (!ctx) throw new Error("Your browser blocked image processing — try a different browser.");
     ctx.drawImage(img, 0, 0, width, height);
 
-    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.85));
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", quality));
     if (!blob) throw new Error("Image conversion failed — please try a different photo.");
     return blob;
   } finally {

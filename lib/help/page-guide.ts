@@ -33,6 +33,7 @@ const PAGES: { name: string; match: (p: string) => boolean; steps: number[] }[] 
   { name: "Spark Insights", match: (p) => p.startsWith("/analytics") || p.startsWith("/dashboard"), steps: [26, 27] },
   { name: "Spark Calendar", match: (p) => p.startsWith("/calendar") || p.startsWith("/campaigns"), steps: [28, 26] },
   { name: "How It Works", match: (p) => p.startsWith("/help"), steps: [] },
+  { name: "Community & Support", match: (p) => p.startsWith("/community") || p.startsWith("/whats-new"), steps: [] },
   { name: "the welcome setup", match: (p) => p.startsWith("/onboarding"), steps: [1, 2, 3] },
 ];
 
@@ -56,6 +57,32 @@ function stepText(s: GuideStep, full: boolean): string {
  */
 const PAID_ONLY_STEPS = [10, 16, 22, 23, 24, 25, 27, 28, 29, 30];
 
+/** Where a heading without a step number sits on the page (its id there). */
+const PART_ANCHORS: [RegExp, string][] = [[/^Getting Around/, "getting-around"], [/^Home/, "home"], [/^Community/, "community"]];
+
+export interface GuideSection { title: string; text: string; href: string }
+
+/**
+ * The guide in pieces (2026-12-19), for the search in Community & Support and
+ * for Sparklee's written answers there. The same words and the same free/paid
+ * line as her spoken ones: a free account never gets the paid workflows.
+ */
+export function guideSections(fullGuide: boolean): GuideSection[] {
+  const steps = fullGuide ? STEPS : STEPS.filter((s) => !PAID_ONLY_STEPS.includes(s.n));
+  return [
+    ...steps.map((s) => ({
+      title: s.title,
+      text: fullGuide && s.paidText ? `${s.text}\n${s.paidText}` : s.text,
+      // A free account's How It Works is the short overview, with no steps to land on.
+      href: fullGuide ? `/help#step-${s.n}` : "/help",
+    })),
+    ...PARTS.filter((p) => p.text).map((p) => {
+      const anchor = PART_ANCHORS.find(([re]) => re.test(p.title))?.[1];
+      return { title: p.title, text: p.text, href: fullGuide && anchor ? `/help#${anchor}` : "/help" };
+    }),
+  ];
+}
+
 /** Sparklee's instructions for one conversation. `fullGuide` is false for a free account. */
 export function sparkleeInstructions(path: string, firstName: string | null, fullGuide = true): string {
   const page = pageFor(path);
@@ -68,7 +95,7 @@ export function sparkleeInstructions(path: string, firstName: string | null, ful
     `You are Sparklee, the friendly helper inside SparkReels, an app real estate agents use to turn what they say into videos, blogs and social posts. You are talking out loud with ${firstName || "an agent"}, who has the ${page.name} page open right now.`,
     "",
     "How to answer:",
-    "- Answer only from the guide below. If it does not cover the question, say you're not sure and suggest opening How It Works from the menu. Never guess.",
+    "- Answer only from the guide below. If it does not cover the question, say you're not sure and suggest asking in Community & Support, in the menu. Never guess.",
     "- Keep it to two or three short spoken sentences. Plain, warm and direct. No lists, no markdown, no symbols read aloud.",
     "- Call buttons, cards and boxes exactly what the guide calls them, so they can find them on screen.",
     "- You cannot see, click or change anything on their screen. Tell them what to press. Never say you did something for them.",

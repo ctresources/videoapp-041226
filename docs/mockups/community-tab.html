@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community &amp; Support (mockup)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap');
+:root{--amber:#BA7517;--amber-ink:#A3660F;--tint:#FDF7EE;--ink:#2C2C2A;--soft:#4A4842;--muted:#6F6D64;--rule:#E3E0D7;--paper:#F1EFE8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+a{color:var(--amber-ink);font-weight:600}
+.note{background:#151517;color:#f7e6c4;font-size:14px;padding:8px 20px;text-align:center}
+nav{background:#fff;border-bottom:1px solid var(--rule);display:flex;gap:18px;align-items:center;padding:12px 24px;overflow-x:auto;white-space:nowrap;font-size:14px;font-weight:500;color:var(--muted)}
+nav b{font:700 19px 'Playfair Display',Georgia,serif;color:var(--ink);margin-right:8px}
+nav .on{color:var(--ink);text-decoration:underline;text-decoration-color:var(--amber);text-decoration-thickness:2px;text-underline-offset:7px}
+main{max-width:780px;margin:0 auto;padding:28px 20px 80px}
+h1{font:700 30px/1.2 'Playfair Display',Georgia,serif;margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--rule);border-radius:16px;box-shadow:0 6px 22px rgba(44,44,42,.07);padding:20px;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{border:1px solid var(--rule);border-radius:99px;background:#fff;padding:8px 16px;font-size:15px;font-weight:600;color:var(--soft)}
+.pill[aria-pressed=true]{background:#151517;border-color:#151517;color:#fff}
+textarea{width:100%;border:1px solid var(--rule);border-radius:12px;padding:13px 14px;background:#fffdf8;resize:vertical;display:block}
+.composer textarea{min-height:92px;margin:14px 0 12px}
+.cta{background:linear-gradient(135deg,#D4A24C,#BA7517);color:#151517;font-weight:700;border-radius:99px;padding:10px 24px;box-shadow:0 2px 8px rgba(186,117,23,.3)}
+.cta:disabled{opacity:.45;cursor:default;box-shadow:none}
+.ghost{font-weight:600;color:var(--amber-ink);padding:8px 4px}
+.hint{font-size:14.5px;color:var(--soft);background:var(--tint);border-radius:10px;padding:10px 13px;margin:0 0 12px}
+.push{margin-left:auto}
+.filters{margin:26px 0 14px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;background:#e3d5bb}
+.av.s{width:34px;height:34px;font-size:13px}
+.av.spk{background:#0f0d0b;color:#f5be46;box-shadow:0 0 0 1.5px rgba(245,190,70,.8)}
+.who{font-weight:700;line-height:1.3}
+.sub{font-size:14px;color:var(--muted);line-height:1.4}
+.tag{font-size:13px;font-weight:700;border-radius:99px;padding:3px 11px;background:#fbeed8;color:#7d4d09}
+.tag.support{background:#151517;color:#fff}
+.tag.win{background:#BA7517;color:#fff}
+.tag.ok{background:#e5efe3;color:#2c5b2a}
+.body{margin:13px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.photo{margin-top:14px;border-radius:12px;height:250px;display:grid;place-items:center;background:linear-gradient(160deg,#ead7b3,#c99a4b);color:#4b2f06;font-weight:600}
+.acts{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule);gap:20px}
+.act{font-size:15px;font-weight:600;color:var(--muted);padding:6px 0}
+.act.liked{color:#b3261e}
+.replies{margin-top:8px}
+.reply{display:flex;gap:11px;padding:13px 0 0}
+.bubble{background:#f7f5ef;border-radius:12px;padding:11px 14px;flex:1;min-width:0}
+.bubble.spk{background:var(--tint);border:1px solid #efd9b0}
+.bubble p{margin:4px 0 0;overflow-wrap:anywhere}
+.write{display:flex;gap:10px;margin-top:14px;align-items:flex-end}
+.write textarea{min-height:48px}
+.menu{position:relative}
+.dots{font-size:22px;line-height:1;padding:6px 10px;color:var(--muted);border-radius:8px}
+.drop{position:absolute;right:0;top:100%;background:#fff;border:1px solid var(--rule);border-radius:12px;box-shadow:0 8px 32px rgba(44,44,42,.16);padding:6px;z-index:5;min-width:190px}
+.drop button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:8px;font-weight:500;font-size:15px}
+.drop button:hover{background:var(--tint)}
+.empty{text-align:center;color:var(--muted)}
+nav{scrollbar-width:none}
+input[type=search],input[type=url]{font:inherit;color:inherit;width:100%;border:1px solid var(--rule);border-radius:99px;background:#fff;padding:13px 20px}
+input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--rule);margin:22px 0 20px}
+.tabs button{padding:10px 0 12px;font-weight:600;font-size:17px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--amber)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-left:6px;vertical-align:middle}
+h2.sec{font-size:18px;margin:26px 0 12px}
+details.card{padding:0}
+details.card summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:16px 20px;font-weight:600}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--amber-ink);line-height:1}
+details.card[open] summary::after{content:"–"}
+details.card p{margin:0;padding:0 20px 18px;color:var(--soft)}
+.video{margin-top:14px;border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.thumb{height:300px;display:grid;place-items:center;background:linear-gradient(160deg,#3a3227,#b9822f)}
+.play{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;font-size:24px;color:#151517;padding-left:5px}
+.vmeta{padding:13px 16px;display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap}
+.vmeta>div{flex:1 1 220px}
+.dark{background:#151517;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:15px}
+.picker{border:1px solid var(--rule);border-radius:12px;padding:14px;margin:0 0 12px;background:#fffdf8}
+.mine{display:grid;align-items:start;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
+.mine button{text-align:left;font-size:14px;font-weight:600;line-height:1.35;border:2px solid transparent;border-radius:10px;padding:5px}
+.mine button[aria-pressed=true]{border-color:var(--amber);background:var(--tint)}
+.mine i{display:block;height:74px;border-radius:7px;background:linear-gradient(160deg,#3a3227,#b9822f);margin-bottom:6px}
+dialog{border:0;border-radius:18px;padding:26px;max-width:480px;width:calc(100% - 28px);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(21,21,23,.55)}
+dialog h2{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 14px}
+.asme{display:flex;gap:12px;align-items:center;background:var(--tint);border:1px solid #efd9b0;border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-weight:500}
+.check input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--amber)}
+.fine{font-size:14.5px;color:var(--muted);margin:14px 0 20px}
+.as{margin:12px 0 0}
+@media(max-width:600px){main{padding:20px 14px 60px}.card{padding:16px}.photo,.thumb{height:190px}.tabs{gap:20px}.tabs button{font-size:16px}.mine i{height:54px}.pill{padding:8px 13px}}
+</style>
+</head>
+<body>
+<div class="note">Mockup with made-up people. Try it: search, post, reply, like.
+  <button id="view" style="text-decoration:underline;font-weight:600;color:#fff">See it as you (owner)</button></div>
+<nav aria-label="Main"><b>SparkReels</b><span>Home</span><span>Spark Studio</span><span>My Sparks</span><span>AutoSparks</span><span>Spark Tools</span><span>Spark Calendar</span><span>Spark Insights</span><span>Settings</span><span class="on">Community &amp; Support</span><span>Affiliate</span></nav>
+<main>
+  <h1>Community &amp; Support</h1>
+  <input type="search" id="search" aria-label="Search" placeholder="Search questions, wins and how-tos">
+  <div id="results" hidden></div>
+  <div id="pages">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-p="community" aria-selected="true">Community</button>
+    <button role="tab" data-p="how" aria-selected="false">How It Works</button>
+    <button role="tab" data-p="new" aria-selected="false">What's New<span class="dot" aria-label="new"></span></button>
+  </div>
+  <div id="p-community">
+  <section class="card composer" aria-label="New post">
+    <div class="row" id="types">
+      <button class="pill" data-t="question" aria-pressed="true">Ask a question</button>
+      <button class="pill" data-t="win" aria-pressed="false">Share a win</button>
+      <button class="pill" data-t="support" aria-pressed="false">Get support</button>
+    </div>
+    <textarea id="text" aria-label="Your post" placeholder="What would you like to ask other agents?"></textarea>
+    <p class="hint" id="hint" hidden>Everyone can see this. For billing or account details, email <a href="#">support@sparkreels.ai</a>.</p>
+    <div class="picker" id="picker" hidden>
+      <strong>Pick a video from your YouTube</strong>
+      <div class="mine" id="mine"><button data-v="5 things to know about Newtown"><i></i>5 things to know about Newtown</button><button data-v="Is now a good time to sell?"><i></i>Is now a good time to sell?</button><button data-v="Tour of 12 Maple Lane"><i></i>Tour of 12 Maple Lane</button></div>
+      <input type="url" id="link" aria-label="YouTube link" placeholder="Or paste a YouTube link">
+    </div>
+    <div class="row"><button class="dark" id="addVideo" hidden>+ Add my video</button><button class="ghost" id="addPhoto">+ Add photos</button><span class="sub" id="picked"></span><button class="cta push" id="post" disabled>Post</button></div>
+    <p class="sub as" id="as"></p>
+  </section>
+  <div class="row filters" id="filters">
+    <button class="pill" data-f="all" aria-pressed="true">All</button>
+    <button class="pill" data-f="question" aria-pressed="false">Questions</button>
+    <button class="pill" data-f="win" aria-pressed="false">Wins</button>
+    <button class="pill" data-f="support" aria-pressed="false">Support</button>
+    <button class="pill" data-f="mine" aria-pressed="false">My posts</button>
+  </div>
+  <div id="feed"></div>
+  </div>
+  <div id="p-how" hidden></div>
+  <div id="p-new" hidden></div>
+  </div>
+</main>
+<dialog id="consent" aria-labelledby="ch">
+  <h2 id="ch">Before you post</h2>
+  <p style="margin:0 0 10px">This is how you'll show in the Community:</p>
+  <div class="asme"><div class="av">JL</div><div><div class="who">Jamie L.</div><div class="sub">Newtown, PA</div></div></div>
+  <label class="check"><input type="checkbox" id="agree"><span>I agree that my name, photo, town, videos, and everything I post or reply, including support questions, can be seen by everyone with a SparkReels account.</span></label>
+  <p class="fine">Don't post client details or photos you don't have permission to share. You can delete your posts or leave the Community anytime.</p>
+  <div class="row"><button class="ghost" id="no">Not now</button><button class="cta push" id="yes" disabled>Agree and post</button></div>
+</dialog>
+<script>
+const $=s=>document.querySelector(s);
+const LABEL={question:"Question",win:"Win",support:"Support"};
+const PLACE={question:"What would you like to ask other agents?",win:"What went well? A closing, a lead, your first video…",support:"What's not working, and which page were you on?"};
+let type="question",filter="all",photo=false,owner=false,agreed=false,menuFor=null,n=10,video=null;
+let posts=[
+ {id:1,t:"win",name:"SparkReels Team",town:"",ini:"SR",pinned:true,when:"Pinned",text:"Welcome to the SparkReels Community! Ask other agents a question, share a win, or get help from us. Say hello and tell us your town.",likes:6,replies:[]},
+ {id:2,t:"support",name:"Dana R.",town:"Media, PA",ini:"DR",when:"20 min ago",text:"How do I change the music on my video after it's written? I can't find it.",likes:1,answered:true,open:true,replies:[
+   {spk:true,name:"Sparklee",sub:"AI helper",ini:"✦",text:"Open the video in My Sparks and go to Video setup. Pick a track under Music and tap play to hear it first. If that doesn't solve it, reply here and the SparkReels Team will help."},
+   {name:"Dana R.",sub:"Media, PA",ini:"DR",text:"Found it, thank you!"}]},
+ {id:3,t:"win",name:"Marcus T.",town:"Wilmington, DE",ini:"MT",when:"Yesterday",text:"My neighborhood video brought in a seller! They watched it on YouTube and called me the next day. Listing goes live Friday.",video:"What it's like to live in Trolley Square",likes:14,replies:[{name:"Priya K.",sub:"Cherry Hill, NJ",ini:"PK",text:"Congratulations! Which neighborhood idea did you use?"}]},
+ {id:4,t:"question",name:"Priya K.",town:"Cherry Hill, NJ",ini:"PK",when:"2 days ago",text:"How often are you all posting? I'm doing one video a week and wondering if two is better.",likes:3,replies:[]}
+];
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function btn(cls,txt,fn){const b=el("button",cls,txt);b.type="button";b.onclick=fn;return b}
+function draw(){
+  const feed=$("#feed");feed.textContent="";
+  const list=posts.filter(p=>filter==="all"||(filter==="mine"?p.mine:p.t===filter&&p.name+p.when!=="SparkReels TeamPinned")).sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+  if(!list.length)feed.append(el("div","card empty",filter==="mine"?"You haven't posted yet.":"Nothing here yet. Be the first to post."));
+  list.forEach(p=>feed.append(card(p)));
+}
+function videoBox(p){
+  const v=el("div","video"),t=el("div","thumb");const pl=btn("play","▶",()=>alert("The video plays right here."));pl.setAttribute("aria-label","Play "+p.video);t.append(pl);
+  const m=el("div","vmeta"),d=el("div");d.append(el("div","who",p.video),el("div","sub",p.name+" on YouTube"));
+  m.append(d,btn("dark","Like & comment on YouTube",()=>alert("Opens this video on YouTube, where a like or comment counts for their channel.")),btn("ghost","Visit channel",()=>alert("Opens their YouTube channel.")));
+  v.append(t,m);return v}
+function card(p){
+    const c=el("article","card");
+    const top=el("div","row");top.append(el("div","av",p.ini));
+    const w=el("div");w.append(el("div","who",p.name),el("div","sub",[p.town,p.when].filter(Boolean).join(" · ")));top.append(w);
+    const right=el("div","row push");
+    if(p.t==="support"&&p.answered)right.append(el("span","tag ok","Answered"));
+    if(!p.pinned)right.append(el("span","tag "+p.t,LABEL[p.t]));
+    const m=el("div","menu");const d=btn("dots","⋯",()=>{menuFor=menuFor===p.id?null:p.id;refresh()});d.setAttribute("aria-label","More options");m.append(d);
+    if(menuFor===p.id){const dr=el("div","drop");const close=f=>()=>{f&&f();menuFor=null;refresh()};
+      if(p.t==="support"&&(p.mine||owner))dr.append(btn("",p.answered?"Mark as not answered":"Mark as answered",close(()=>p.answered=!p.answered)));
+      if(owner)dr.append(btn("",p.pinned?"Unpin":"Pin to top",close(()=>{p.pinned=!p.pinned;if(p.when==="Pinned")p.when="3 days ago"})));
+      if(p.mine||owner)dr.append(btn("","Delete post",close(()=>posts=posts.filter(x=>x!==p))));
+      if(!p.mine&&!owner)dr.append(btn("","Report post",close(()=>alert("Reported. The SparkReels Team will take a look."))));
+      m.append(dr)}
+    right.append(m);top.append(right);c.append(top,el("p","body",p.text));
+    if(p.video)c.append(videoBox(p));
+    if(p.photo)c.append(el("div","photo","Their photo"));
+    const a=el("div","row acts");
+    const l=btn("act"+(p.liked?" liked":""),(p.liked?"♥ ":"♡ ")+p.likes,()=>{p.liked=!p.liked;p.likes+=p.liked?1:-1;refresh()});l.setAttribute("aria-label","Like, "+p.likes);
+    const r=p.replies.length;
+    a.append(l,btn("act",r?r+(r===1?" reply":" replies"):"Reply",()=>{p.open=!p.open;refresh()}));c.append(a);
+    if(p.open){const rs=el("div","replies");
+      p.replies.forEach(x=>{const row=el("div","reply");row.append(el("div","av s"+(x.spk?" spk":""),x.ini));const b=el("div","bubble"+(x.spk?" spk":""));const h=el("div");h.append(el("span","who",x.name),el("span","sub",x.sub?"  ·  "+x.sub:""));b.append(h,el("p","",x.text));row.append(b);rs.append(row)});
+      const wr=el("div","write");const t=el("textarea");t.rows=1;t.placeholder="Write a reply";t.setAttribute("aria-label","Write a reply");
+      wr.append(t,btn("cta","Reply",()=>{const v=t.value.trim();if(!v)return;withConsent(()=>{p.replies.push({...me(),mine:true,text:v});refresh()})}));rs.append(wr);c.append(rs)}
+    return c;
+}
+const HOW=[["Getting Around","Where everything is, on a computer and on your phone."],["Home: Tell Sparklee What You Want","Say or type what you want this week and approve the plan."],["Create Your AI Voice","Record a short sample once and your videos use your voice."],["Connect YouTube And Your Other Accounts","Sign in once, then your videos post to your own channels."],["Review & Edit The Script","Change any line before your video is made."],["Choose Format And Who's On Screen","Wide or tall, and AI Avatar, Digital Twin or you on camera."],["Pick your music","In Video setup, pick a track and tap play to hear it first."],["Camera/Teleprompter: The Free Option","Record yourself while your script scrolls."],["Listings And Photos Only Reels","Turn listing photos into a reel."]];
+const NEW=[["Cards, charts and maps on their own","Dec 14, 2026","Say a price, a number, a place or a date and it shows on screen as you say it."],["Scenes that follow every sentence","Dec 14, 2026","Every sentence in AI Avatar in Circle gets its own scene, with no repeats."],["Holiday reels on AutoSparks","Dec 2, 2026","Tick the holidays you want and AutoSparks drafts a reel before each one."]];
+function howCard(h){const d=el("details","card");const s=el("summary","",h[0]);d.append(s,el("p","",h[1]+" (The full steps and how-to video, the same as today.)"));return d}
+function newCard(x){const c=el("article","card");c.append(el("div","sub",x[1]),el("div","who",x[0]),el("p","body",x[2]));return c}
+HOW.forEach(h=>$("#p-how").append(howCard(h)));NEW.forEach(x=>$("#p-new").append(newCard(x)));
+const STOP=new Set("how do i my the a an to is it on in of for can t what s and you your".split(" "));
+function words(q){return q.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!STOP.has(w))}
+function search(){
+  const raw=$("#search").value.trim(),box=$("#results"),ws=words(raw);box.textContent="";
+  const on=!!raw;box.hidden=!on;$("#pages").hidden=on;if(!on)return draw();
+  const score=t=>ws.filter(w=>t.toLowerCase().includes(w)).length;const best=(list,txt)=>list.map(x=>[score(txt(x)),x]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,5).map(x=>x[1]);
+  const groups=[["How It Works",best(HOW,h=>h.join(" ")).map(howCard)],["From the community",best(posts,p=>[p.text,p.name,p.town,p.video||"",...p.replies.map(x=>x.text)].join(" ")).map(card)],["What's New",best(NEW,x=>x.join(" ")).map(newCard)]];
+  let any=false;groups.forEach(([t,cs])=>{if(!cs.length)return;any=true;box.append(el("h2","sec",t),...cs)});
+  const ask=el("div","card empty");ask.style.marginTop="20px";ask.append(el("p","",any?"Didn't find your answer?":"No one has asked this yet."));
+  ask.append(btn("cta","Ask the community",()=>{$("#search").value="";search();go("community");$("#types [data-t=question]").click();$("#text").value=raw;$("#text").oninput();$("#text").focus()}));box.append(ask)}
+function refresh(){$("#search").value.trim()?search():draw()}
+function go(p){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===p));["community","how","new"].forEach(x=>$("#p-"+x).hidden=x!==p);if(p==="new"){const d=$(".tabs .dot");d&&d.remove()}}
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.p)};
+$("#search").oninput=search;
+const me=()=>owner?{name:"SparkReels Team",sub:"",ini:"SR"}:{name:"Jamie L.",sub:"Newtown, PA",ini:"JL"};
+let then=null;
+function withConsent(fn){if(owner||agreed)return fn();then=fn;$("#agree").checked=false;$("#yes").disabled=true;$("#consent").showModal()}
+$("#agree").onchange=e=>$("#yes").disabled=!e.target.checked;
+$("#no").onclick=()=>$("#consent").close();
+$("#yes").onclick=()=>{agreed=true;$("#consent").close();asLine();then&&then()};
+function asLine(){const a=$("#as");a.textContent=owner?"Posting as SparkReels Team.":agreed?"Posting as Jamie L., Newtown, PA. Everyone with a SparkReels account can see it. ":"";
+  if(!owner&&agreed)a.append(btn("ghost","Leave the Community",()=>{if(confirm("Leave the Community? Your posts and replies will be removed, and you'll be asked to agree again if you come back.")){agreed=false;posts=posts.filter(p=>!p.mine);posts.forEach(p=>p.replies=p.replies.filter(x=>!x.mine));asLine();refresh()}}))}
+function press(box,b){box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}
+$("#types").onclick=e=>{const b=e.target.closest("button");if(!b)return;type=b.dataset.t;press($("#types"),b);$("#text").placeholder=PLACE[type];$("#hint").hidden=type!=="support";$("#addVideo").hidden=type!=="win";if(type!=="win")setVideo(null,true)};
+$("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;press($("#filters"),b);menuFor=null;refresh()};
+$("#text").oninput=()=>$("#post").disabled=!$("#text").value.trim();
+function picks(){$("#picked").textContent=[video?"Video added":"",photo?"1 photo added":""].filter(Boolean).join(" · ")}
+function setVideo(v,close){video=v;$("#mine").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));if(close)$("#picker").hidden=true;if(!v)$("#link").value="";picks()}
+$("#addVideo").onclick=()=>$("#picker").hidden=!$("#picker").hidden;
+$("#mine").onclick=e=>{const b=e.target.closest("button");if(b)setVideo(video===b.dataset.v?null:b.dataset.v)};
+$("#link").oninput=e=>{const v=e.target.value.trim();setVideo(/youtu\.?be/i.test(v)?"Your YouTube video":null);e.target.value=v};
+$("#addPhoto").onclick=()=>{photo=!photo;picks();$("#addPhoto").textContent=photo?"Remove photo":"+ Add photos"};
+$("#post").onclick=()=>withConsent(()=>{const m=me();const p={id:++n,t:type,name:m.name,town:m.sub,ini:m.ini,when:"Just now",text:$("#text").value.trim(),photo,video,likes:0,mine:true,open:type==="support",replies:[]};
+  posts.unshift(p);$("#text").value="";$("#post").disabled=true;if(photo)$("#addPhoto").click();setVideo(null,true);
+  if(filter!=="all"&&filter!=="mine"&&filter!==p.t)$("#filters [data-f=all]").click();refresh();
+  if(p.t==="support")setTimeout(()=>{p.replies.push({spk:true,name:"Sparklee",sub:"AI helper",ini:"✦",text:"(Sparklee's answer from How It Works shows here. If she isn't sure, she says so and that the SparkReels Team will reply.)"});refresh()},1500)});
+$("#view").onclick=()=>{owner=!owner;$("#view").textContent=owner?"See it as a member":"See it as you (owner)";menuFor=null;asLine();refresh()};
+asLine();refresh();
+</script>
+</body>
+</html>

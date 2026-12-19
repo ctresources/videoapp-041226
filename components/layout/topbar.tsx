@@ -24,8 +24,9 @@ const pageTitles: Record<string, string> = {
   "/home": "Home",
   "/affiliate": "Affiliate Program",
   "/settings": "Settings",
-  "/whats-new": "What's New",
-  "/help": "How It Works",
+  "/community": "Community & Support",
+  "/whats-new": "Community & Support",
+  "/help": "Community & Support",
   "/admin": "Admin Panel",
 };
 

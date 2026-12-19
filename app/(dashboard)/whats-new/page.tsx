@@ -1,8 +1,9 @@
-import { ArrowRight, ChevronDown, Lock, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Lock } from "lucide-react";
 import { canAccessFeature, isPaidLevel, UPGRADE_HREF } from "@/lib/access";
 import { getServerAccess } from "@/lib/access-server";
 import { whatsNewItems, type WhatsNewItem } from "@/lib/data/whats-new";
 import { TrackedLink } from "@/components/access/tracked-link";
+import { CommunityHeader } from "@/components/community/community-header";
 import { MarkWhatsNewSeen } from "@/components/whats-new/mark-seen";
 
 export const metadata = { title: "What's New — SparkReels" };
@@ -111,12 +112,10 @@ export default async function WhatsNewPage() {
   return (
     <div className="w-full">
       <MarkWhatsNewSeen />
+      {/* A tab of Community & Support since 2026-12-19, which carries the page title. */}
+      <CommunityHeader tab="whats-new" />
       <header className="mb-6">
-        <p className="mb-1 flex items-center gap-1.5 text-[12.5px] font-bold uppercase tracking-[0.12em] text-[#A3660F]">
-          <Sparkles size={14} /> What&apos;s New
-        </p>
-        <h1 className="font-display text-[28px] font-bold leading-tight text-spark-ink">What&apos;s New</h1>
-        <p className="mt-2 max-w-3xl text-[16px] leading-relaxed text-spark-ink-muted">
+        <p className="max-w-3xl text-[16px] leading-relaxed text-spark-ink-muted">
           See the latest SparkReels features, improvements, and new ways to create, publish, and stay visible.
         </p>
         <p className="mt-1 max-w-3xl text-[15px] leading-relaxed text-spark-ink-faint">

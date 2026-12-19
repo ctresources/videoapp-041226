@@ -20,6 +20,13 @@ import { track } from "@/lib/track";
  * the current width is under More instead, so the bar never wraps.
  * "Affiliate" keeps its own place: the owner is about to promote it.
  */
+/** Community & Support, and the two pages that are tabs inside it. */
+export const COMMUNITY_HREF = "/community";
+const COMMUNITY_TABS = [COMMUNITY_HREF, "/help", "/whats-new"];
+/** Whether this menu item's page is the one open. */
+export const navItemActive = (href: string, pathname: string) =>
+  (href === COMMUNITY_HREF ? COMMUNITY_TABS : [href]).some((h) => pathname === h || pathname.startsWith(`${h}/`));
+
 type NavItem = { href: string; label: string; from: "md" | "lg" | "xl" };
 
 const PAID_NAV: NavItem[] = [
@@ -30,13 +37,12 @@ const PAID_NAV: NavItem[] = [
   // Weekly Autopilot's review screen (2026-10-21).
   { href: "/autosparks", label: "AutoSparks", from: "lg" },
   { href: "/tools", label: "Spark Tools", from: "md" },
-  // Right after Spark Tools (2026-11-10, the owner's ask; was before How It Works).
-  { href: "/whats-new", label: "What's New", from: "xl" },
   { href: "/calendar", label: "Spark Calendar", from: "lg" },
   { href: "/analytics", label: "Spark Insights", from: "lg" },
   { href: "/settings", label: "Settings", from: "xl" },
-  { href: "/help", label: "How It Works", from: "xl" },
-  // After How It Works, then Meet (2026-10-29, the owner's ask), in both bars.
+  // How It Works and What's New are tabs inside it (2026-12-19, the owner's ask).
+  { href: COMMUNITY_HREF, label: "Community & Support", from: "xl" },
+  // Then Meet (2026-10-29, the owner's ask), in both bars.
   { href: "/affiliate", label: "Affiliate", from: "xl" },
 ];
 
@@ -51,8 +57,7 @@ const FREE_NAV: NavItem[] = [
   { href: "/videos", label: "My Sparks", from: "md" },
   // The free plan's limited tries (2026-10-28); locked once they're spent.
   { href: "/tools", label: "Spark Tools", from: "md" },
-  { href: "/whats-new", label: "What's New", from: "md" },
-  { href: "/help", label: "How It Works", from: "lg" },
+  { href: COMMUNITY_HREF, label: "Community & Support", from: "md" },
   { href: "/settings", label: "Settings", from: "lg" },
   { href: UPGRADE_HREF, label: "Upgrade", from: "md" },
 ];
@@ -88,7 +93,7 @@ const PLAN_LABELS: Record<string, string> = {
   free: "Free plan", beta: "Beta access", starter: "Creator plan", agent: "Producer plan", pro: "Influencer plan",
 };
 
-/** The gold dot beside What's New while there is an update not yet seen. */
+/** The gold dot beside Community & Support while there is a What's New update not yet seen. */
 function NewDot() {
   return (
     <>
@@ -124,8 +129,8 @@ export function TopNav({ dark }: { dark: boolean }) {
   const items = account?.campaignCalendar
     ? base.map((i) => (i.href === "/calendar" ? { ...i, href: "/campaigns" } : i))
     : base;
-  const unread = (href: string) => href === "/whats-new" && !!account?.whatsNewUnread;
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const unread = (href: string) => href === COMMUNITY_HREF && !!account?.whatsNewUnread;
+  const isActive = (href: string) => navItemActive(href, pathname);
 
   // The page you are on is underlined just under its name (2026-10-15). The
   // line used to sit on the bar's bottom edge, where it met the progress

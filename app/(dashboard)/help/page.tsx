@@ -3,6 +3,7 @@ import Link from "next/link";
 import { canAccessFeature } from "@/lib/access";
 import { getServerAccess } from "@/lib/access-server";
 import { FreeOverview } from "@/components/help/free-overview";
+import { CommunityHeader } from "@/components/community/community-header";
 import { SectionVideo, WatchVideo } from "@/components/help/watch-video";
 import { HOW_TO_VIDEOS } from "@/lib/help/how-to-videos";
 import { WelcomeTourCard } from "@/components/help/welcome-tour";
@@ -78,13 +79,16 @@ export default async function HelpPage() {
     // Full width, at the owner's request (2026-10-13): held to a narrow
     // column, the guide "looked so long on the page".
     <div className="w-full">
+      {/* A tab of Community & Support since 2026-12-19, which carries the page title. */}
+      <CommunityHeader tab="help" />
+
       {/* Hero. New wording 2026-10-28, with no time promise. */}
       <div className="mb-6 p-6 rounded-2xl spark-banner-gradient text-white">
         <div className="flex items-center gap-3 mb-1">
           <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
             <Rocket size={18} />
           </div>
-          <h1 className="text-xl font-bold text-spark-ink">How It Works</h1>
+          <p className="text-xl font-bold text-spark-ink">How It Works</p>
         </div>
         <p className="text-sm text-primary-100">
           Learn how to use SparkReels step by step—from creating your first Spark to publishing, connecting your
@@ -116,10 +120,11 @@ function FullGuide() {
             <li>
               <strong>The menu is on the left side and across the top</strong> on a computer, the same
               pages in both: Home, Spark Studio, My Sparks, AutoSparks, Spark Tools, Spark Calendar, Spark
-              Insights, Settings, What&apos;s New, How It Works and Affiliate. <strong>Home</strong> is
+              Insights, Settings, Community &amp; Support and Affiliate. <strong>Home</strong> is
               where you land when you sign in, and the logo always takes you back to it. The side menu
               also has <strong>Google Meet</strong> and <strong>Sign Out</strong>, and stays put as you scroll.{" "}
-              <strong>What&apos;s New</strong> shows the latest features, with a gold dot when there is
+              <strong>Community &amp; Support</strong> has three tabs: Community, How It Works (this guide) and{" "}
+              <strong>What&apos;s New</strong>, which shows the latest features, with a gold dot when there is
               one you haven&apos;t seen; each has <strong>Learn How It Works</strong>, which brings you to
               its step here. The page you are on is highlighted on the side and underlined on top. On a
               smaller window the last few top names are under <strong>More</strong>; on a phone, tap{" "}
@@ -157,6 +162,47 @@ function FullGuide() {
               <strong>The first time you sign in</strong>, Sparklee asks you to set up your profile.{" "}
               <strong>Ask me how</strong> has her talk you through it; <strong>Go to Settings</strong> takes
               you straight there.
+            </li>
+          </ul>
+        </Card>
+
+        {/* Community & Support (2026-12-19). Not a numbered step, so every step
+            below keeps its number. */}
+        <Card padding="sm">
+          <p className="text-xs font-bold text-primary-600 uppercase tracking-wide mb-1">Ask, Share, Get Help</p>
+          <h2 className="text-base font-bold text-brand-text mb-3 scroll-mt-20" id="community">Community And Support</h2>
+          <ul className="flex flex-col gap-2 text-sm text-slate-600 leading-relaxed list-disc pl-5">
+            <li>
+              Open <Link href="/community" className="text-primary-600 font-medium hover:underline">Community &amp; Support</Link>{" "}
+              and say hello with <strong>Introduce yourself</strong>. Then choose <strong>Ask a question</strong>, <strong>Share a win</strong> or <strong>Get support</strong>,
+              write it, then press <strong>Post</strong>. You can add up to four photos, and links in your words can be tapped.
+            </li>
+            <li>
+              <strong>Everyone with a SparkReels account can see posts and replies</strong>, with your name, photo and
+              town. You&apos;re asked to agree before your first one. For billing or account details, email
+              support@sparkreels.ai instead.
+            </li>
+            <li>
+              On a win, <strong>Add my video</strong> picks one of your YouTube videos, or takes a link. It plays in the
+              post, and <strong>Like &amp; comment on YouTube</strong> opens it there, where it helps the channel.
+            </li>
+            <li>
+              On <strong>Get support</strong>, Sparklee answers first, marked as the AI helper, and the SparkReels Team
+              follows up when she can&apos;t. Open the <strong>⋯</strong> menu and choose{" "}
+              <strong>Mark as answered</strong> when it&apos;s solved.
+            </li>
+            <li>
+              <strong>Search</strong> at the top looks through this guide, every post and What&apos;s New. Nothing
+              there? <strong>Ask the Community</strong> turns your search into a post.
+            </li>
+            <li>
+              Posts are checked before anyone sees them. Most go up right away; one that needs a person to look is shown
+              only to you until then. <strong>Report post</strong> is in the <strong>⋯</strong> menu.
+            </li>
+            <li>
+              You get an email when someone replies; untick <strong>Email me replies</strong> to stop them.{" "}
+              <strong>Delete post</strong> removes one post, and <strong>Leave the Community</strong> removes everything
+              you posted.
             </li>
           </ul>
         </Card>

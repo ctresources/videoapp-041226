@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarPlus, ChevronDown, LogOut, ShieldCheck, Video } from "lucide-react";
-import { MEET_NOW_URL, navItemsFor } from "@/components/layout/top-nav";
+import { COMMUNITY_HREF, MEET_NOW_URL, navItemActive, navItemsFor } from "@/components/layout/top-nav";
 import { useAccount } from "@/lib/hooks/use-account";
 import { UPGRADE_HREF } from "@/lib/access";
 import { SCHEDULE_MEET_EVENT } from "@/components/meetings/meetings";
@@ -114,18 +114,11 @@ const NAV_ICONS: Record<string, ReactNode> = {
       <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" />
     </>
   ),
-  "/help": (
+  // Community & Support (2026-12-19): two speech bubbles.
+  "/community": (
     <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M9.5 9.3a2.6 2.6 0 1 1 3.4 2.5c-.6.2-.9.7-.9 1.3v.6" />
-      <path d="M12 17.2h.01" />
-    </>
-  ),
-  // What's New (2026-10-28): a bell.
-  "/whats-new": (
-    <>
-      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
-      <path d="M10 20.5a2 2 0 0 0 4 0" />
+      <path d="M15 4H5.5A2.5 2.5 0 0 0 3 6.5V11a2.5 2.5 0 0 0 2.5 2.5H6V17l3.5-3.5H15a2.5 2.5 0 0 0 2.5-2.5V6.5A2.5 2.5 0 0 0 15 4z" />
+      <path d="M20 9.5a2 2 0 0 1 1 1.7V15a2.5 2.5 0 0 1-2 2.45V20.5l-3-3h-3.5" />
     </>
   ),
   // Upgrade, for free accounts: an arrow up.
@@ -259,7 +252,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
       {/* Nav */}
       <nav className="flex flex-col gap-px px-2">
         {items.map(({ href, label }, i) => {
-          const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+          const active = navItemActive(href, pathname);
           return (
             <Fragment key={href}>
             <Link
@@ -287,7 +280,7 @@ export function Sidebar({ mobile = false }: { mobile?: boolean }) {
                 {NAV_ICONS[href]}
               </svg>
               <span>{label}</span>
-              {href === "/whats-new" && account?.whatsNewUnread && (
+              {href === COMMUNITY_HREF && account?.whatsNewUnread && (
                 <span className="ml-auto rounded-full bg-spark-amber px-1.5 py-px text-[10px] font-bold text-white">NEW</span>
               )}
             </Link>
