@@ -437,6 +437,9 @@ function CreatePageInner() {
   const [studio, setStudio] = useState<"start" | "ideas" | StudioStep | "off">("start");
   const studioRef = useRef(studio);
   studioRef.current = studio;
+  /** Came in by Copy a video or paste my script: the Script step asks only those two. */
+  const [bringOwn, setBringOwn] = useState(false);
+  useEffect(() => { if (studio === "start" || studio === "topic") setBringOwn(false); }, [studio]);
   /** Who is on screen, as the You step asks it. The avatar's two kinds are videoKind. */
   const [studioWho, setStudioWho] = useState<"camera" | "avatar" | "voice">("avatar");
   const [studioPlatforms, setStudioPlatforms] = useState<StudioPlatform[]>(["instagram"]);
@@ -4130,9 +4133,9 @@ function CreatePageInner() {
               onReels={() => router.push("/templates")}
               forMeBusy={locGenerating}
               others={[
-                // Straight to Copy a video I love (2026-12-18, the owner's ask):
-                // it sat on step 3, behind the topic step, and asks its own topic.
-                { key: "like", title: "Copy a video", desc: "Same style, your words.", img: "/studio/copy-video.webp", onClick: () => { setInputMode("like"); setLastSparkTab("like"); setStudio("script"); } },
+                // Straight to the Script step (2026-12-18, the owner's ask): these two sat
+                // behind the topic step, which neither needs.
+                { key: "own", title: "Copy a video or paste my script", desc: "Bring a video you love, or your own words.", img: "/studio/copy-video.webp", onClick: () => { setInputMode("paste"); setLastSparkTab("paste"); setBringOwn(true); setStudio("script"); } },
                 { key: "blog", title: "Blog", desc: "A full article for your site.", img: "/studio/blog.webp", onClick: () => pickCreateCard("blog"), locked: blogLocked },
                 { key: "listing", title: "Listings & photos", desc: "A reel from your photos.", img: "/studio/listings.webp", onClick: () => pickCreateCard("listing") },
                 ...(account?.sparkPodcast ? [{ key: "podcast", title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", tag: "Producer plan", onClick: () => router.push("/podcast") }] : []),
@@ -4214,10 +4217,10 @@ function CreatePageInner() {
 
                 {studio === "script" && (
                   <div className="flex flex-col gap-4">
-                    <StudioCard title="Who writes the script?" lead="Sparklee can write it, or bring your own.">
-                      <div className="grid grid-cols-1 items-stretch gap-3.5 sm:grid-cols-3">
-                        <ChoiceCard selected={inputMode === "script"} img="/studio/sparklee-writes.webp" title="Sparklee writes it"
-                          desc="From your topic and town." onClick={() => { setInputMode("script"); setLastSparkTab("script"); }} />
+                    <StudioCard title={bringOwn ? "Paste a script or copy a video?" : "Who writes the script?"} lead={bringOwn ? "Pick one." : "Sparklee can write it, or bring your own."}>
+                      <div className={`grid grid-cols-1 items-stretch gap-3.5 ${bringOwn ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+                        {!bringOwn && <ChoiceCard selected={inputMode === "script"} img="/studio/sparklee-writes.webp" title="Sparklee writes it"
+                          desc="From your topic and town." onClick={() => { setInputMode("script"); setLastSparkTab("script"); }} />}
                         <ChoiceCard selected={inputMode === "paste"} img="/studio/paste-own.webp" title="Paste my own"
                           desc="A script, article, PDF or link." onClick={() => { setInputMode("paste"); setLastSparkTab("paste"); }} />
                         <ChoiceCard selected={inputMode === "like"} img="/studio/copy-video.webp" title="Copy a video I love"
