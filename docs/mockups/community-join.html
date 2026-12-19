@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask to join the Community (mockup)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap');
+:root{--amber:#BA7517;--amber-ink:#A3660F;--tint:#FDF7EE;--ink:#2C2C2A;--soft:#4A4842;--muted:#6F6D64;--rule:#E3E0D7;--paper:#F1EFE8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+a{color:var(--amber-ink);font-weight:600}
+.note{background:#151517;color:#f7e6c4;font-size:14px;padding:8px 20px;text-align:center}
+nav{background:#fff;border-bottom:1px solid var(--rule);display:flex;gap:18px;align-items:center;padding:12px 24px;overflow-x:auto;white-space:nowrap;font-size:14px;font-weight:500;color:var(--muted)}
+nav b{font:700 19px 'Playfair Display',Georgia,serif;color:var(--ink);margin-right:8px}
+nav .on{color:var(--ink);text-decoration:underline;text-decoration-color:var(--amber);text-decoration-thickness:2px;text-underline-offset:7px}
+main{max-width:780px;margin:0 auto;padding:28px 20px 80px}
+h1{font:700 30px/1.2 'Playfair Display',Georgia,serif;margin:0 0 18px}
+.card{background:#fff;border:1px solid var(--rule);border-radius:16px;box-shadow:0 6px 22px rgba(44,44,42,.07);padding:20px;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{border:1px solid var(--rule);border-radius:99px;background:#fff;padding:8px 16px;font-size:15px;font-weight:600;color:var(--soft)}
+.pill[aria-pressed=true]{background:#151517;border-color:#151517;color:#fff}
+textarea{width:100%;border:1px solid var(--rule);border-radius:12px;padding:13px 14px;background:#fffdf8;resize:vertical;display:block}
+.composer textarea{min-height:92px;margin:14px 0 12px}
+.cta{background:linear-gradient(135deg,#D4A24C,#BA7517);color:#151517;font-weight:700;border-radius:99px;padding:10px 24px;box-shadow:0 2px 8px rgba(186,117,23,.3)}
+.cta:disabled{opacity:.45;cursor:default;box-shadow:none}
+.ghost{font-weight:600;color:var(--amber-ink);padding:8px 4px}
+.hint{font-size:14.5px;color:var(--soft);background:var(--tint);border-radius:10px;padding:10px 13px;margin:0 0 12px}
+.push{margin-left:auto}
+.filters{margin:26px 0 14px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none;background:#e3d5bb}
+.av.s{width:34px;height:34px;font-size:13px}
+.av.spk{background:#0f0d0b;color:#f5be46;box-shadow:0 0 0 1.5px rgba(245,190,70,.8)}
+.who{font-weight:700;line-height:1.3}
+.sub{font-size:14px;color:var(--muted);line-height:1.4}
+.tag{font-size:13px;font-weight:700;border-radius:99px;padding:3px 11px;background:#fbeed8;color:#7d4d09}
+.tag.support{background:#151517;color:#fff}
+.tag.win{background:#BA7517;color:#fff}
+.tag.ok{background:#e5efe3;color:#2c5b2a}
+.body{margin:13px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.photo{margin-top:14px;border-radius:12px;height:250px;display:grid;place-items:center;background:linear-gradient(160deg,#ead7b3,#c99a4b);color:#4b2f06;font-weight:600}
+.acts{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule);gap:20px}
+.act{font-size:15px;font-weight:600;color:var(--muted);padding:6px 0}
+.act.liked{color:#b3261e}
+.replies{margin-top:8px}
+.reply{display:flex;gap:11px;padding:13px 0 0}
+.bubble{background:#f7f5ef;border-radius:12px;padding:11px 14px;flex:1;min-width:0}
+.bubble.spk{background:var(--tint);border:1px solid #efd9b0}
+.bubble p{margin:4px 0 0;overflow-wrap:anywhere}
+.write{display:flex;gap:10px;margin-top:14px;align-items:flex-end}
+.write textarea{min-height:48px}
+.menu{position:relative}
+.dots{font-size:22px;line-height:1;padding:6px 10px;color:var(--muted);border-radius:8px}
+.drop{position:absolute;right:0;top:100%;background:#fff;border:1px solid var(--rule);border-radius:12px;box-shadow:0 8px 32px rgba(44,44,42,.16);padding:6px;z-index:5;min-width:190px}
+.drop button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:8px;font-weight:500;font-size:15px}
+.drop button:hover{background:var(--tint)}
+.empty{text-align:center;color:var(--muted)}
+nav{scrollbar-width:none}
+input[type=search],input[type=url]{font:inherit;color:inherit;width:100%;border:1px solid var(--rule);border-radius:99px;background:#fff;padding:13px 20px}
+input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--rule);margin:22px 0 20px}
+.tabs button{padding:10px 0 12px;font-weight:600;font-size:17px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--amber)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-left:6px;vertical-align:middle}
+h2.sec{font-size:18px;margin:26px 0 12px}
+details.card{padding:0}
+details.card summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:16px 20px;font-weight:600}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--amber-ink);line-height:1}
+details.card[open] summary::after{content:"–"}
+details.card p{margin:0;padding:0 20px 18px;color:var(--soft)}
+.video{margin-top:14px;border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.thumb{height:300px;display:grid;place-items:center;background:linear-gradient(160deg,#3a3227,#b9822f)}
+.play{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.94);display:grid;place-items:center;font-size:24px;color:#151517;padding-left:5px}
+.vmeta{padding:13px 16px;display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap}
+.vmeta>div{flex:1 1 220px}
+.dark{background:#151517;color:#fff;border-radius:99px;padding:9px 18px;font-weight:600;font-size:15px}
+.picker{border:1px solid var(--rule);border-radius:12px;padding:14px;margin:0 0 12px;background:#fffdf8}
+.mine{display:grid;align-items:start;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 14px}
+.mine button{text-align:left;font-size:14px;font-weight:600;line-height:1.35;border:2px solid transparent;border-radius:10px;padding:5px}
+.mine button[aria-pressed=true]{border-color:var(--amber);background:var(--tint)}
+.mine i{display:block;height:74px;border-radius:7px;background:linear-gradient(160deg,#3a3227,#b9822f);margin-bottom:6px}
+dialog{border:0;border-radius:18px;padding:26px;max-width:480px;width:calc(100% - 28px);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(21,21,23,.55)}
+dialog h2{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 14px}
+.asme{display:flex;gap:12px;align-items:center;background:var(--tint);border:1px solid #efd9b0;border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;font-weight:500}
+.check input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--amber)}
+.fine{font-size:14.5px;color:var(--muted);margin:14px 0 20px}
+.as{margin:12px 0 0}
+.tabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.tabs button{white-space:nowrap}
+h2.sec:first-child{margin-top:0}
+.train{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.date{width:62px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;text-align:center;flex:none;background:#fff}
+.date b{display:block;background:#151517;color:#f5be46;font-size:13px;padding:2px 0}.date span{display:block;font-size:24px;font-weight:700;line-height:1.55}
+.grow{flex:1 1 210px;min-width:0}
+.card input:not([type=checkbox]),.card select{font:inherit;color:inherit;width:100%;border:1px solid var(--rule);border-radius:12px;background:#fffdf8;padding:11px 14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fields .wide{grid-column:1/-1}
+.fields label{font-weight:600;font-size:15px}.fields label>*{margin-top:5px;font-weight:400}
+.stars{display:flex;gap:4px;margin:4px 0 14px}.stars button{font-size:34px;line-height:1;color:#d9d3c3;padding:2px}.stars button.on{color:var(--amber)}
+.gold{color:var(--amber);letter-spacing:2px;font-size:18px}
+.site{background:#151517;border-radius:16px;padding:26px 20px;color:#fff}
+.site h3{font:700 24px/1.25 'Playfair Display',Georgia,serif;margin:0 0 16px;text-align:center}
+.quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.quotes div.q{background:#fff;color:var(--ink);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.quotes .q p{margin:0;flex:1}
+@media(max-width:600px){main{padding:20px 14px 60px}.card{padding:16px}.photo,.thumb{height:190px}.tabs{gap:20px}.tabs button{font-size:16px}.mine i{height:54px}.pill{padding:8px 13px}.fields{grid-template-columns:1fr}}
+
+.note .row{justify-content:center;gap:8px;margin-top:6px}
+.note button{border:1px solid #6d5a34;border-radius:99px;color:#f7e6c4;padding:5px 14px;font-weight:600}
+.note button[aria-pressed=true]{background:#f5be46;color:#151517;border-color:#f5be46}
+.lead{font:700 24px/1.3 'Playfair Display',Georgia,serif;margin:0 0 6px}
+ol.rules{list-style:none;margin:0;padding:0;counter-reset:r}
+ol.rules li{counter-increment:r;display:grid;grid-template-columns:34px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--rule)}
+ol.rules li::before{content:counter(r);width:30px;height:30px;border-radius:50%;background:#151517;color:#f5be46;font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.rules b{display:block;line-height:1.35}
+ol.rules span{color:var(--soft);font-size:15.5px}
+.check{margin-top:14px}
+.ask{display:block;font-weight:600;margin:4px 0 2px}
+.ask textarea{margin-top:7px;font-weight:400;min-height:84px}
+.red{color:#b3261e}
+.said{background:#f7f5ef;border-radius:12px;padding:11px 14px;margin:13px 0 0}
+</style>
+</head>
+<body>
+<div class="note">Mockup with made-up people. See it as:
+  <div class="row" id="views"><button data-v="new">New person</button><button data-v="wait">Waiting</button><button data-v="in">Approved</button><button data-v="owner">You (owner)</button></div></div>
+<main>
+  <h1>Community &amp; Support</h1>
+  <input type="search" aria-label="Search" placeholder="Search questions, wins and how-tos">
+  <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Community</button><button role="tab">Trainings</button><button role="tab">Reviews</button><button role="tab">How It Works</button><button role="tab">What's New</button></div>
+  <div id="page"></div>
+</main>
+<dialog id="rulesBox" aria-labelledby="rh"><h2 id="rh">Group rules</h2><div id="rulesIn"></div><div class="row"><button class="cta push" id="close">Close</button></div></dialog>
+<script>
+const RULES=[
+ ["Be kind and respectful","We're all here to help each other grow. It's fine to disagree. Do it politely."],
+ ["No bullying or hate speech","Everyone should feel safe here. No bullying of any kind, and no put-downs about race, religion, culture, sex, orientation, gender, disability, age or family."],
+ ["No promotions or spam","Give more than you take. No selling, recruiting, or links that don't help the group. Sharing your own video as a win is welcome."],
+ ["Respect everyone's privacy","What's shared here stays here. Don't repost it elsewhere, and never post clients' details."],
+ ["Keep it fair and professional","Follow Fair Housing in everything you post, and don't run down other agents or brokerages."]];
+const $=s=>document.querySelector(s),P=$("#page");
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const rules=()=>{const o=el("ol","rules");RULES.forEach(r=>{const l=el("li"),d=el("div");d.append(el("b","",r[0]),el("span","",r[1]));l.append(d);o.append(l)});return o};
+const row=(...x)=>{const r=el("div","row");r.append(...x);return r};
+const help=()=>{const p=el("p","hint");p.style.margin="0";p.innerHTML='Need help now? <a href="#">Ask Sparklee</a> or email <a href="#">support@sparkreels.ai</a>.';return p};
+let view="new";
+let asks=[{i:"TB",n:"Tanya B.",s:"Doylestown, PA",f:"Creator plan · 6 videos · Here today",a:"I want ideas from other agents and to share my first listing video."},{i:"RK",n:"Ron K.",s:"Princeton, NJ",f:"Free account · No videos yet · Last here Nov 2",a:""}];
+let members=[{i:"MT",n:"Marcus T.",s:"Wilmington, DE",f:"Producer plan · Here yesterday"},{i:"PK",n:"Priya K.",s:"Cherry Hill, NJ",f:"Creator plan · Here today"}];
+function person(x){const d=el("div","grow");d.append(el("div","who",x.n),el("div","sub",x.s+" · "+x.f));const r=row(el("div","av",x.i),d);r.style.flexWrap="nowrap";return r}
+function door(){const c=el("section","card");c.append(el("p","lead","Ask to join the Community"));const p=el("p","","Meet other agents, ask questions and share your wins. The SparkReels Team approves each person.");p.style.margin="0 0 16px";c.append(p,el("div","who","Group rules"));const r=rules();r.style.marginTop="10px";c.append(r);
+ const q=el("label","ask","What do you hope to get from the group? (optional)"),t=el("textarea");q.append(t);c.append(q);
+ const go=btn("cta push","Ask to join",()=>show("wait"));go.disabled=true;const boxes=["I agree to the group rules.","I agree that my name, photo, town, videos, and everything I post or reply, including support questions, can be seen by everyone in the Community."].map(x=>{const l=el("label","check"),i=el("input");i.type="checkbox";i.onchange=()=>{go.disabled=boxes.some(b=>!b.checked)};l.append(i,el("span","",x));c.append(l);return i});
+ const g=row(go);g.style.marginTop="18px";c.append(g);P.append(c,help())}
+function waiting(){const c=el("section","card");c.append(el("p","lead","Your request is in"));const p=el("p","","We'll email you when you're approved. Trainings, How It Works and What's New are open to you now.");p.style.margin="0 0 10px";c.append(p,row(btn("ghost","Read the group rules",openRules),btn("ghost red","Cancel my request",()=>show("new"))));P.append(c,help())}
+function feed(){const c=el("section","card");const t=el("textarea");t.placeholder="What would you like to ask other agents?";t.setAttribute("aria-label","Your post");t.style.margin="14px 0 12px";const k=["Introduce yourself","Ask a question","Share a win","Get support"].map((x,i)=>{const b=el("button","pill",x);b.setAttribute("aria-pressed",i===1);return b});c.append(row(...k),t,row(btn("ghost","+ Add photos",()=>{}),btn("ghost","Group rules",openRules),btn("cta push","Post",()=>{})));P.append(c);
+ const x=el("article","card");x.append(person({i:"MT",n:"Marcus T.",s:"Wilmington, DE",f:"Yesterday"}),el("p","body","My neighborhood video brought in a seller! They watched it on YouTube and called me the next day."));P.append(x)}
+function owner(){
+ P.append(el("h2","sec","Asking to join ("+asks.length+")"));
+ if(!asks.length)P.append(el("p","card empty","No one is waiting. You'll get an email when someone asks."));
+ asks.forEach(x=>{const c=el("article","card");c.append(person(x));if(x.a)c.append(el("p","said",x.a));const r=row(btn("cta","Approve",()=>{asks=asks.filter(y=>y!==x);members=[x,...members];draw()}),btn("ghost","Decline",()=>{asks=asks.filter(y=>y!==x);draw()}));r.classList.add("acts");c.append(r);P.append(c)});
+ const d=el("details","card");d.append(el("summary","","Members ("+members.length+")"));members.forEach(x=>{const r=el("div","row");r.style.cssText="padding:12px 20px;border-top:1px solid var(--rule)";const p=person(x);p.style.flex="1 1 240px";r.append(p,btn("ghost red","Remove",()=>{members=members.filter(y=>y!==x);draw();document.querySelector("details").open=true}));d.append(r)});P.append(d);feed()}
+function openRules(){$("#rulesIn").replaceChildren(rules());$("#rulesBox").showModal()}
+$("#close").onclick=()=>$("#rulesBox").close();
+function draw(){P.textContent="";({new:door,wait:waiting,in:feed,owner}[view])();document.querySelectorAll("#views button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view))}
+function show(v){view=v;draw()}
+document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+draw();
+</script>
+</body>
+</html>
