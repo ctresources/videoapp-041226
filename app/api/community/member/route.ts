@@ -28,6 +28,7 @@ export async function GET() {
  *   join { note, version, rulesVersion } — asks to join: saves the rules and consent they agreed to, and emails the owner
  *   agree       — newer consent wording, for someone already in
  *   leave       — takes back the request or the consent; their posts, replies, likes and photos are deleted
+ *   close-invite — hides the invitation card on Home
  *   emails-on / emails-off — emails when someone replies
  *   approve / decline { userId } — the owner only. Declining someone who is in removes them.
  *   block / unblock { userId } — the owner only: may read, not post
@@ -84,6 +85,9 @@ export async function POST(req: NextRequest) {
       if (!error) await removePhotos(admin, ((posts ?? []) as { photos: string[] }[]).flatMap((p) => p.photos));
       break;
     }
+    case "close-invite":
+      ({ error } = await save({ card_closed_at: now }));
+      break;
     case "emails-on":
     case "emails-off":
       ({ error } = await save({ reply_emails: action === "emails-on" }));

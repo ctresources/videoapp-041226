@@ -1119,6 +1119,38 @@ export async function sendCommunityAlert({ subject, intro, quote, url, button }:
   return !!res?.ok;
 }
 
+/** Inviting a paying customer to the Community, once (2026-12-19, the owner's approved wording; lib/community/invite.ts). */
+export async function sendCommunityInviteEmail({ email, name, url, unsubscribeUrl }: {
+  email: string; name: string | null; url: string; unsubscribeUrl: string;
+}): Promise<boolean> {
+  if (!RESEND_API_KEY) return false;
+  const hi = `Hi ${name?.trim().split(/\s+/)[0] || "there"},`;
+  const what = "We opened a private group for SparkReels members. Meet other agents, ask questions and share your wins.";
+  const how = "Read the group rules and ask to join. We'll email you when you're approved.";
+  const res = await resendPost({
+    method: "POST",
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: email,
+      reply_to: NOTIFY_EMAIL,
+      subject: "You're invited to the SparkReels Community",
+      html: `
+        <p>${escHtml(hi)}</p>
+        <p>${what}</p>
+        <p>${how}</p>
+        <p><a href="${escHtml(url)}" style="display:inline-block;background:#BA7517;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600">Ask to join</a></p>
+        ${SIGNOFF_HTML}
+        <p style="margin-top:18px;font-size:12px;color:#64748b"><a href="${escHtml(unsubscribeUrl)}" style="color:#64748b">Unsubscribe from invitations</a></p>
+      `,
+      text: `${hi}\n\n${what}\n\n${how}\n\nAsk to join: ${url}\n\n${SIGNOFF_TEXT}\n\nUnsubscribe from invitations: ${unsubscribeUrl}`,
+      headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    }),
+  }).catch(() => null);
+  if (!res?.ok) console.error(`[community] invitation not sent: ${res ? res.status : "network error"}`);
+  return !!res?.ok;
+}
+
 /** The owner let someone into the Community (2026-12-19). */
 export async function sendCommunityApprovedEmail({ email, name, url }: { email: string; name: string | null; url: string }): Promise<boolean> {
   if (!RESEND_API_KEY) return false;

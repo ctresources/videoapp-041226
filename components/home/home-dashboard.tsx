@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, FileText, Film, Loader2, Play, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { SparkleeGoal, TRY_SAYING, TRY_SAYING_SPARKREELS } from "@/components/home/sparklee-goal";
+import { CommunityInvite } from "@/components/home/community-invite";
 import { LockedFeature } from "@/components/access/locked-feature";
 import { useAccount } from "@/lib/hooks/use-account";
 import type { HomeData, HomeApproval } from "@/lib/home/data";
@@ -96,6 +97,8 @@ export function HomeDashboard({ checklist }: { checklist?: ReactNode }) {
       </div>
 
       {checklist}
+
+      {data?.inviteCommunity && <CommunityInvite />}
 
       {failed && !data && <p className="mt-4 text-[14px] text-red-600">Home couldn&apos;t load. <button className="underline" onClick={() => void load()}>Try again</button></p>}
       {!data && !failed && <div className="mt-6 flex justify-center"><Loader2 className="animate-spin text-spark-amber" /></div>}

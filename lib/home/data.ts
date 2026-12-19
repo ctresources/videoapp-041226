@@ -7,6 +7,7 @@ import { partnerPlatform } from "@/lib/utils/social-platforms";
 import { DEFAULT_TIME_ZONE, addDays, dayKey, isValidTimeZone, weekdayOf } from "@/lib/utils/time-zone";
 import { whatsNewItems } from "@/lib/data/whats-new";
 import { videosPerMonth } from "@/lib/plan-limits";
+import { INVITE_COLS, showInviteCard, type InviteRow } from "@/lib/community/invite";
 
 /**
  * Everything the Home dashboard shows (2026-10-29, the owner's agentic
@@ -59,6 +60,8 @@ export interface HomeData {
   insights: { views: number | null; postsOut7: number; topTitle: string | null; topViews: number | null; hasStats: boolean };
   opportunities: HomeOpportunity[];
   sparks: HomeSpark[];
+  /** Show the invitation to ask to join the Community. */
+  inviteCommunity: boolean;
   whatsNew: { id: string; title: string; description: string; releaseDate: string }[];
 }
 
@@ -104,7 +107,7 @@ export async function loadHome(admin: Admin, userId: string): Promise<HomeData> 
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
 
   const [
-    connected, crmRow, sitesRes, draftsRes, sellerRes, videosRes, queueRes, postsRes, statsRes, blogsRes, imagesUsed, autoMonth, listingsRes, pagesRes,
+    connected, crmRow, sitesRes, draftsRes, sellerRes, videosRes, queueRes, postsRes, statsRes, blogsRes, imagesUsed, autoMonth, listingsRes, pagesRes, communityRes,
   ] = await Promise.all([
     connectedPlatforms(p, userId),
     admin.from("integration_tokens").select("provider").eq("user_id", userId).eq("provider", "boldtrail").maybeSingle(),
@@ -132,6 +135,7 @@ export async function loadHome(admin: Admin, userId: string): Promise<HomeData> 
     admin.from("seller_listings").select("id, address, seller_names, archived_at, created_at").eq("user_id", userId).limit(50),
     admin.from("halo_pages").select("id, title, url, status, first_seen_at").eq("user_id", userId).eq("status", "new")
       .order("first_seen_at", { ascending: false }).limit(5),
+    admin.from("community_members").select(INVITE_COLS).eq("user_id", userId).maybeSingle(),
   ]);
 
   type Draft = { id: string; slot_at: string; status: string; source: string | null; topic: string; setup: { platforms?: string[]; size?: string } | null; project_id: string | null; video_id: string | null; approved_at: string | null; posted_at: string | null; projects: { title: string | null; thumbnail_url: string | null } | null };
@@ -288,6 +292,7 @@ export async function loadHome(admin: Admin, userId: string): Promise<HomeData> 
     approvals: approvals.slice(0, 8), working: working.slice(0, 8),
     week: { start: weekStart, today, items: weekItems },
     insights, opportunities, sparks,
+    inviteCommunity: !communityRes.error && showInviteCard({ paid, role: p.role }, communityRes.data as InviteRow | null),
     // Paid plans only, like the What's New page (2026-12-19, the owner's rule).
     whatsNew: !paid ? [] : whatsNewItems.slice(0, 3).map((i) => ({
       id: i.id, title: i.title, releaseDate: i.releaseDate, description: i.description,

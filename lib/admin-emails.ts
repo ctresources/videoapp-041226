@@ -1,7 +1,7 @@
 import {
   SIGNOFF_HTML, SIGNOFF_TEXT, previewEmails,
   notifyAffiliateApproved, notifyAffiliateCommission, notifyPostFailed, notifyTrialWindow,
-  sendAiQuestionsToVisitor, sendAutopilotWeek, sendPodcastPartnerInvite, sendFreeFollowupEmail, sendImportAddress, sendWelcomeEmail, sendVideoReadyEmail, sendAccountCleanupWarning, sendCommunityApprovedEmail, sendCommunityReplyEmail,
+  sendAiQuestionsToVisitor, sendAutopilotWeek, sendPodcastPartnerInvite, sendFreeFollowupEmail, sendImportAddress, sendWelcomeEmail, sendVideoReadyEmail, sendAccountCleanupWarning, sendCommunityApprovedEmail, sendCommunityInviteEmail, sendCommunityReplyEmail,
   type CapturedEmail,
 } from "@/lib/email";
 
@@ -91,6 +91,8 @@ export const EMAIL_CATALOG: { key: string; name: string; goesTo: string; when: s
     build: () => sendAccountCleanupWarning({ ...SAMPLE, daysLeft: 7, dueAt: "2026-12-01T12:00:00Z", videos: 4, reason: "canceled", appUrl: APP }) },
   { key: "post-failed", name: "Post didn't go out", goesTo: "Agent", when: "When a social post fails",
     build: () => notifyPostFailed({ ...SAMPLE, platform: "Facebook", title: "Springfield market update", reason: "Facebook needs the Page reconnected.", appUrl: APP }) },
+  { key: "community-invite", name: "Community invitation", goesTo: "Paying customer who hasn't asked to join", when: "Once, the day after their paid plan starts",
+    build: () => sendCommunityInviteEmail({ ...SAMPLE, url: `${APP}/community`, unsubscribeUrl: `${APP}/unsubscribe/sample` }) },
   { key: "community-approved", name: "You're in the Community", goesTo: "Whoever asked to join", when: "When you approve them",
     build: () => sendCommunityApprovedEmail({ ...SAMPLE, url: `${APP}/community` }) },
   { key: "community-reply", name: "Someone replied", goesTo: "Whoever posted in the Community", when: "A reply to their post, unless they turned it off",

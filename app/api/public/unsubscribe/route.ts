@@ -10,13 +10,17 @@ import { NextRequest, NextResponse } from "next/server";
  */
 const TOKEN = /^[0-9a-f-]{36}$/i;
 
-/** The emails this link is about: the free-video reminders, or replies in the Community (2026-12-19). */
+/** The emails this link is about: the free-video reminders, replies in the Community, or the Community invitation (2026-12-19). Reminders and invitations share one opt-out. */
 const LISTS = {
   reminders: { ask: "Stop getting reminder emails about your free video?", button: "Stop reminders", done: "You're unsubscribed. You won't get any more reminder emails from SparkReels." },
+  invites: { ask: "Stop getting invitation emails from SparkReels?", button: "Stop these emails", done: "You're unsubscribed. You won't get any more invitation emails from SparkReels." },
   community: { ask: "Stop getting emails when someone replies to you in the Community?", button: "Stop these emails", done: "Done. You won't get any more emails about Community replies." },
 } as const;
 type List = keyof typeof LISTS;
-const listOf = (req: NextRequest): List => (req.nextUrl.searchParams.get("list") === "community" ? "community" : "reminders");
+const listOf = (req: NextRequest): List => {
+  const list = req.nextUrl.searchParams.get("list");
+  return list === "community" || list === "invites" ? list : "reminders";
+};
 
 async function optOut(token: string, list: List): Promise<boolean> {
   const admin = createAdminClient();
