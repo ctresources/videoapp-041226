@@ -4135,7 +4135,7 @@ function CreatePageInner() {
                 { key: "like", title: "Copy a video", desc: "Same style, your words.", img: "/studio/copy-video.webp", onClick: () => { setInputMode("like"); setLastSparkTab("like"); setStudio("script"); } },
                 { key: "blog", title: "Blog", desc: "A full article for your site.", img: "/studio/blog.webp", onClick: () => pickCreateCard("blog"), locked: blogLocked },
                 { key: "listing", title: "Listings & photos", desc: "A reel from your photos.", img: "/studio/listings.webp", onClick: () => pickCreateCard("listing") },
-                ...(account?.sparkPodcast ? [{ key: "podcast", title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", onClick: () => router.push("/podcast") }] : []),
+                ...(account?.sparkPodcast ? [{ key: "podcast", title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", tag: "Producer plan", onClick: () => router.push("/podcast") }] : []),
                 ...(account?.videoTemplates ? [{ key: "templates", title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", onClick: () => router.push("/templates") }] : []),
               ] satisfies StartTile[]}
             />

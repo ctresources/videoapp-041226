@@ -9,7 +9,7 @@ import { Loader2 } from "lucide-react";
  * own handler for it.
  */
 
-export interface StartTile { key: string; title: string; desc: string; img: string; onClick: () => void; locked?: boolean }
+export interface StartTile { key: string; title: string; desc: string; img: string; onClick: () => void; locked?: boolean; /** The plan it comes with, on the picture. */ tag?: string }
 
 export function StudioStart({ name, onSpeak, onForMe, onMyself, forMeBusy, others }: {
   name: string;
@@ -71,7 +71,7 @@ export function StudioStart({ name, onSpeak, onForMe, onMyself, forMeBusy, other
               >
                 <span className="relative block aspect-[4/3] w-full overflow-hidden bg-[#f3e2bd]">
                   <Image src={t.img} alt="" fill sizes="(min-width: 1024px) 20vw, 50vw" className="object-cover" />
-                  {t.locked && <span className="absolute right-2 top-2 rounded-full bg-[#151517] px-2 py-0.5 text-[11px] font-bold text-[#D4A24C]">Locked</span>}
+                  {(t.locked || t.tag) && <span className="absolute right-2 top-2 rounded-full bg-[#151517] px-2 py-0.5 text-[11px] font-bold text-[#D4A24C]">{t.locked ? "Locked" : t.tag}</span>}
                 </span>
                 <span className="block px-3">
                   <span className="block text-[15px] font-bold text-[#151517]">{t.title}</span>
