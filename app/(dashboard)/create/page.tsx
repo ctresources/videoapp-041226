@@ -434,7 +434,7 @@ function CreatePageInner() {
    * over this page's own state and handlers. "off" is the page as it was, for
    * every route the steps don't cover (blog, listings, camera, a reel).
    */
-  const [studio, setStudio] = useState<"start" | "speak" | "ideas" | StudioStep | "off">("start");
+  const [studio, setStudio] = useState<"start" | "ideas" | StudioStep | "off">("start");
   const studioRef = useRef(studio);
   studioRef.current = studio;
   /** Who is on screen, as the You step asks it. The avatar's two kinds are videoKind. */
@@ -2340,7 +2340,7 @@ function CreatePageInner() {
 
   function goNext() {
     // "Spark it" said, or Send pressed, in Spark Studio's topic box: next step.
-    if (studioRef.current === "speak" || studioRef.current === "topic") {
+    if (studioRef.current === "topic") {
       if (locCustomTopic.trim()) setStudio("you");
       return;
     }
@@ -3168,7 +3168,7 @@ function CreatePageInner() {
                 if (locGenerating || cameraScriptGenerating) return;
                 // Spark Studio: what was said fills the steps (onSlots above),
                 // and it goes on to "How do you want to show up?".
-                if (studioRef.current === "speak" || studioRef.current === "topic") {
+                if (studioRef.current === "topic") {
                   if (sl.onScreen === "camera") setStudioWho("camera");
                   else if (sl.onScreen === "scenes" || sl.onScreen === "voice_only") setStudioWho("voice");
                   else if (sl.onScreen === "avatar") setStudioWho("avatar");
@@ -3984,7 +3984,7 @@ function CreatePageInner() {
 
   /** Next, step by step. Camera and Just my voice leave for their own pages here. */
   function studioNext() {
-    if (studio === "topic" || studio === "speak" || studio === "ideas") {
+    if (studio === "topic" || studio === "ideas") {
       if (!locCustomTopic.trim()) { toast.error("Say or pick what the video is about."); return; }
       setStudio("you");
       return;
@@ -4096,8 +4096,8 @@ function CreatePageInner() {
   }
 
   function renderStudio() {
-    const stepNo = { topic: 1, speak: 1, ideas: 1, you: 2, script: 3, where: 4, review: 5 } as Record<string, number>;
-    const at = studio === "speak" || studio === "ideas" ? "topic" : (studio as StudioStep);
+    const stepNo = { topic: 1, ideas: 1, you: 2, script: 3, where: 4, review: 5 } as Record<string, number>;
+    const at = studio === "ideas" ? "topic" : (studio as StudioStep);
     const preview = (
       <StudioPreview
         title={studioTitle}
@@ -4125,9 +4125,9 @@ function CreatePageInner() {
           {studio === "start" ? (
             <StudioStart
               name={firstName}
-              onSpeak={() => { setInputMode("script"); setLastSparkTab("script"); setStudio("speak"); }}
+              onSpeak={() => { setInputMode("script"); setLastSparkTab("script"); setStudio("topic"); }}
               onForMe={doItForMe}
-              onMyself={() => { setInputMode("script"); setLastSparkTab("script"); setStudio("topic"); }}
+              onReels={() => router.push("/templates")}
               forMeBusy={locGenerating}
               others={[
                 // Straight to Copy a video I love (2026-12-18, the owner's ask):
@@ -4136,7 +4136,6 @@ function CreatePageInner() {
                 { key: "blog", title: "Blog", desc: "A full article for your site.", img: "/studio/blog.webp", onClick: () => pickCreateCard("blog"), locked: blogLocked },
                 { key: "listing", title: "Listings & photos", desc: "A reel from your photos.", img: "/studio/listings.webp", onClick: () => pickCreateCard("listing") },
                 ...(account?.sparkPodcast ? [{ key: "podcast", title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", tag: "Producer plan", onClick: () => router.push("/podcast") }] : []),
-                ...(account?.videoTemplates ? [{ key: "templates", title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", onClick: () => router.push("/templates") }] : []),
               ] satisfies StartTile[]}
             />
           ) : (
@@ -4144,26 +4143,18 @@ function CreatePageInner() {
               <BackToChoices onClick={backToChoices} />
               <StudioStepper current={at} onJump={(s) => (s === "review" ? goReview() : setStudio(s))} />
               <StudioLayout preview={preview}>
-                {(studio === "speak" || studio === "topic") && (
+                {studio === "topic" && (
                   <div className="flex flex-col gap-4">
-                    {studio === "speak" ? (
-                      <div className="rounded-[28px] bg-[#151517] p-5 sm:p-7">
-                        <h2 className="font-display text-[28px] font-bold text-[#D4A24C] sm:text-[32px]">Just talk. Sparklee listens.</h2>
-                        <p className="mb-4 mt-1 text-[16px] text-[#f3e6cf]">Say the topic, the town, and who it&apos;s for.</p>
-                        <div className="rounded-[20px] bg-[#fffdf8] p-2">{renderComposer({ studio: true })}</div>
+                    <section className="overflow-hidden rounded-[24px] border-2 border-[#ecdcbd] bg-[#fffdf8] sm:grid sm:grid-cols-[220px_minmax(0,1fr)]">
+                      <span className="relative block aspect-[16/9] w-full bg-[#f3e2bd] sm:aspect-auto sm:h-full">
+                        <Image src="/studio/speak-it.webp" alt="" fill sizes="(min-width: 640px) 220px, 100vw" className="object-cover" priority />
+                      </span>
+                      <div className="min-w-0 p-5 sm:p-[26px]">
+                        <h2 className="font-display text-[26px] font-bold leading-tight text-[#151517] sm:text-[30px]">What&apos;s your video about?</h2>
+                        <p className="mb-[18px] mt-1.5 text-[16px] text-[#6b6254]">Type it, say it, or pick an idea.</p>
+                        {renderComposer({ studio: true })}
                       </div>
-                    ) : (
-                      <section className="overflow-hidden rounded-[24px] border-2 border-[#ecdcbd] bg-[#fffdf8] sm:grid sm:grid-cols-[220px_minmax(0,1fr)]">
-                        <span className="relative block aspect-[16/9] w-full bg-[#f3e2bd] sm:aspect-auto sm:h-full">
-                          <Image src="/studio/speak-it.webp" alt="" fill sizes="(min-width: 640px) 220px, 100vw" className="object-cover" priority />
-                        </span>
-                        <div className="min-w-0 p-5 sm:p-[26px]">
-                          <h2 className="font-display text-[26px] font-bold leading-tight text-[#151517] sm:text-[30px]">What&apos;s your video about?</h2>
-                          <p className="mb-[18px] mt-1.5 text-[16px] text-[#6b6254]">Type it, say it, or pick an idea.</p>
-                          {renderComposer({ studio: true })}
-                        </div>
-                      </section>
-                    )}
+                    </section>
                     <StudioCard>
                       <IdeasForWeek town={ideaTown} selectedText={locCustomTopic}
                         onPick={(i) => pickStudioIdea(i, false)} onBrowse={() => setStudio("ideas")} />
@@ -4367,12 +4358,12 @@ function CreatePageInner() {
                 <StudioActionBar
                   onBack={() => setStudio(
                     studio === "ideas" ? "topic"
-                      : studio === "speak" || studio === "topic" ? "start"
+                      : studio === "topic" ? "start"
                       : studio === "you" ? "topic" : studio === "script" ? "you" : "script",
                   )}
                   info={`Step ${stepNo[studio] ?? 1} of 5`}
                   onNext={studioNext}
-                  nextDisabled={(studio === "topic" || studio === "speak" || studio === "ideas") && !locCustomTopic.trim()}
+                  nextDisabled={(studio === "topic" || studio === "ideas") && !locCustomTopic.trim()}
                   busy={locGenerating}
                   nextLabel={studio === "you" && studioWho === "camera" ? <>Open the camera <ArrowRight size={17} /></>
                     : studio === "you" && studioWho === "voice" ? <>Write my scenes <ArrowRight size={17} /></>

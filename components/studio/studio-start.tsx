@@ -6,23 +6,25 @@ import { Loader2 } from "lucide-react";
 /**
  * Spark Studio's Start screen (2026-12-12, Grok's design): three ways to
  * start, then the other things to make. Each tile calls the Create page's
- * own handler for it.
+ * own handler for it. Speak it and Do it myself opened the same step, so
+ * they are one card (2026-12-18, docs/mockups/studio-start-two-cards.html).
  */
 
 export interface StartTile { key: string; title: string; desc: string; img: string; onClick: () => void; locked?: boolean; /** The plan it comes with, on the picture. */ tag?: string }
 
-export function StudioStart({ name, onSpeak, onForMe, onMyself, forMeBusy, others }: {
+export function StudioStart({ name, onSpeak, onForMe, onReels, forMeBusy, others }: {
   name: string;
   onSpeak: () => void;
   onForMe: () => void;
-  onMyself: () => void;
+  onReels: () => void;
   forMeBusy?: boolean;
   others: StartTile[];
 }) {
   const main = [
-    { key: "speak", title: "Speak it", desc: "Tell Sparklee what you want, like a voicemail.", img: "/studio/speak-it.webp", onClick: onSpeak },
+    { key: "speak", title: "Speak it or type it", desc: "Tell Sparklee your topic, or pick an idea.", img: "/studio/speak-it.webp", onClick: onSpeak },
     { key: "forme", title: "Do it for me", desc: "Sparklee picks this week's video. You just approve.", img: "/studio/do-it-for-me.webp", onClick: onForMe },
-    { key: "myself", title: "Do it myself", desc: "Pick topic, look and where it posts, step by step.", img: "/studio/do-it-myself.webp", onClick: onMyself },
+    // Up from the small row (2026-12-18, the owner's ask).
+    { key: "templates", title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", onClick: onReels },
   ];
   return (
     <div>

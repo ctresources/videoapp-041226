@@ -134,7 +134,7 @@
 .sr-home .sdesc { margin-top: 8px; padding: 0 20px; font-size: .95rem; color: #6b6254; line-height: 1.45; }
 .sr-home .sdivider { display: flex; align-items: center; gap: 14px; margin: 34px 0 14px; font-family: "Playfair Display", Georgia, serif; font-size: 1.4rem; font-weight: 700; color: #6b6254; white-space: nowrap; }
 .sr-home .sdivider span { height: 1px; flex: 1; background: #ecdcbd; }
-.sr-home .sgrid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sr-home .sgrid4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .sr-home .smini { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; border: 1.5px solid #ecdcbd; background: #fffdf8; padding-bottom: 12px; transition: transform .15s, border-color .15s, box-shadow .15s; }
 .sr-home .smini b { display: block; padding: 10px 12px 0; font-size: .95rem; }
 .sr-home .smini small { display: block; padding: 2px 12px 0; font-size: .8rem; color: #6b6254; }

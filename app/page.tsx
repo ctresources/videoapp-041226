@@ -75,15 +75,14 @@ const segments = [
 // The Start screen's tiles, words as in the app. Do it for me is AutoSparks
 // (paid plans); Spark Podcast is Producer and up (lib/usage/allowance.ts).
 const studioMain = [
-  { title: "Speak it", desc: "Tell Sparklee what you want, like a voicemail.", img: "/studio/speak-it.webp", tag: "" },
+  { title: "Speak it or type it", desc: "Tell Sparklee your topic, or pick an idea.", img: "/studio/speak-it.webp", tag: "" },
   { title: "Do it for me", desc: "Sparklee picks this week's video. You just approve.", img: "/studio/do-it-for-me.webp", tag: "Paid plans" },
-  { title: "Do it myself", desc: "Pick topic, look and where it posts, step by step.", img: "/studio/do-it-myself.webp", tag: "" },
+  { title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", tag: "" },
 ];
 const studioOthers = [
   { title: "Blog", desc: "A full article for your site.", img: "/studio/blog.webp", tag: "" },
   { title: "Listings & photos", desc: "A reel from your photos.", img: "/studio/listings.webp", tag: "" },
   { title: "Spark Podcast", desc: "You at the desk, talking.", img: "/studio/podcast.webp", tag: "Producer plan" },
-  { title: "Quick Reels", desc: "Ready-made templates.", img: "/studio/quick-reels.webp", tag: "" },
 ];
 
 type MarqueeCard = { label: string; len: string; id: string; src?: string };
@@ -299,7 +298,7 @@ export default async function LandingPage() {
           <div className="wgrid">
             {segments.map(({ name, id }) => (
               <div key={name} className="wtile">
-                <Image src={unsplash(id, 700)} alt={name} fill sizes="(max-width: 980px) 50vw, 280px" className="object-cover" />
+                <Image src={unsplash(id, 700)} alt={name} fill sizes="(max-width: 980px) 50vw, 380px" className="object-cover" />
                 <b>{name}</b>
               </div>
             ))}
@@ -356,7 +355,7 @@ export default async function LandingPage() {
             {studioOthers.map((c) => (
               <Link key={c.title} href="/beta" className="smini">
                 <span className="simg">
-                  <Image src={c.img} alt="" fill sizes="(max-width: 980px) 50vw, 280px" className="object-cover" />
+                  <Image src={c.img} alt="" fill sizes="(max-width: 980px) 50vw, 380px" className="object-cover" />
                   {c.tag && <span className="stag">{c.tag}</span>}
                 </span>
                 <b>{c.title}</b>
